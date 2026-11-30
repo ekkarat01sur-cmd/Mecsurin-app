@@ -39,6 +39,8 @@ interface ResourceBookingPanelProps {
   checkouts: ReferenceCheckoutRecord[];
   onCheckoutMaterial: (materialId: string) => void;
   onReturnMaterial: (checkoutId: string) => void;
+  roomOnlyMode?: boolean;
+  onOpenAdminRooms?: () => void;
 }
 
 const ROOM_TYPE_LABELS: Record<RoomResource['roomType'], string> = {
@@ -88,6 +90,8 @@ export function ResourceBookingPanel({
   checkouts,
   onCheckoutMaterial,
   onReturnMaterial,
+  roomOnlyMode = false,
+  onOpenAdminRooms,
 }: ResourceBookingPanelProps) {
   const [activeSubTab, setActiveSubTab] = useState<'rooms' | 'materials'>('rooms');
   const [selectedDate, setSelectedDate] = useState<string>('2026-11-24');
@@ -215,46 +219,67 @@ export function ResourceBookingPanel({
   const selectedModalRoom = rooms.find((r) => r.id === draftRoomId);
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
+    <section className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-6">
       {/* Header + Sub-tab Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-sky-100 pb-5">
         <div>
-          <h2 className="text-lg sm:text-xl font-semibold text-slate-900 flex items-center gap-2">
-            <DoorOpen className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
-            ระบบจองห้องประชุม ห้องติวกลุ่มย่อย และยืม-คืนสื่อการเรียนทางคลินิก
+          <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#04183B] flex items-center gap-2.5">
+            <DoorOpen className="w-5 h-5 text-[#08347A]" aria-hidden="true" />
+            {roomOnlyMode
+              ? 'ระบบจองห้องเรียนและห้องประชุมออนไลน์'
+              : 'ระบบจองห้องประชุม ห้องติวกลุ่มย่อย และยืม-คืนสื่อการเรียนทางคลินิก'}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            ตรวจสอบตารางห้องว่างแบบรายช่วงเวลา จองห้องสำหรับกลุ่มติว/Journal Club และยืมตำราหรืออุปกรณ์ฝึกตรวจทางคลินิก
+          <p className="text-xs sm:text-sm text-slate-600 mt-1">
+            {roomOnlyMode
+              ? 'ตรวจสอบตารางห้องว่างแบบรายช่วงเวลา จองห้องเรียน ห้องประชุมวิชาการ ห้องติว และห้อง Simulation Briefing ออนไลน์ได้ทันที'
+              : 'ตรวจสอบตารางห้องว่างแบบรายช่วงเวลา จองห้องสำหรับกลุ่มติว/Journal Club และยืมตำราหรืออุปกรณ์ฝึกตรวจทางคลินิก'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('rooms')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeSubTab === 'rooms'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>ตารางว่างและจองห้อง ({availableSlotsForDate})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSubTab('materials')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeSubTab === 'materials'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <BookMarked className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>ยืม-คืนตำราและสื่อคลินิก ({activeCheckouts.length} ยืมอยู่)</span>
-            </button>
-          </div>
+          {!roomOnlyMode ? (
+            <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
+              <button
+                type="button"
+                onClick={() => setActiveSubTab('rooms')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeSubTab === 'rooms'
+                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>ตารางว่างและจองห้อง ({availableSlotsForDate})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab('materials')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeSubTab === 'materials'
+                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <BookMarked className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>ยืม-คืนตำราและสื่อคลินิก ({activeCheckouts.length} ยืมอยู่)</span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-[#0284C7] tabular-nums">
+                ช่วงเวลาว่างวันที่เลือก {availableSlotsForDate} ช่องเวลา · {rooms.length} ห้อง
+              </span>
+              {role === 'admin' && onOpenAdminRooms && (
+                <button
+                  type="button"
+                  onClick={onOpenAdminRooms}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer whitespace-nowrap"
+                >
+                  จัดการห้องและรายการจอง (Admin)
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

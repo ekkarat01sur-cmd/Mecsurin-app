@@ -1,10 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { Camera, Check, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { PRESET_INSTITUTIONAL_IMAGES } from '../../data/initialInstitutionalData';
 import { PRESET_MEMBER_PORTRAITS } from '../../data/initialMedicalData';
 import {
   compressAvatarFileToDataUrl,
   sanitizeAvatarUrlInput,
 } from '../../utils/imageUtils';
+import { ResilientImage } from '../ResilientImage';
 import { StudentAvatar } from '../StudentAvatar';
 
 export type CrudFieldType =
@@ -34,6 +36,7 @@ export interface CrudFieldDef {
   step?: number;
   colSpan?: 1 | 2;
   readOnlyOnEdit?: boolean;
+  imageVariant?: 'portrait' | 'cover';
 }
 
 export interface AdminEntityCrudListProps<T> {
@@ -214,9 +217,11 @@ export function AdminEntityCrudList<T>({
 
               if (field.type === 'image') {
                 const currentUrl = String(value ?? '');
+                const isCover = field.imageVariant === 'cover' || field.key === 'imageUrl';
                 const previewName =
-                  String(draft.fullName ?? draft.studentName ?? draft.displayName ?? '') ||
+                  String(draft.title ?? draft.fullName ?? draft.studentName ?? draft.displayName ?? '') ||
                   'สมาชิก';
+                const activePresets = isCover ? PRESET_INSTITUTIONAL_IMAGES : PRESET_MEMBER_PORTRAITS;
 
                 return (
                   <div key={field.key} className={spanClass}>
@@ -226,15 +231,31 @@ export function AdminEntityCrudList<T>({
                     <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-3 min-w-0">
-                          <StudentAvatar
-                            photoUrl={currentUrl}
-                            studentName={previewName}
-                            size="md"
-                          />
+                          {isCover ? (
+                            <div className="w-24 h-16 rounded-lg overflow-hidden bg-slate-200 border border-slate-300 shrink-0">
+                              {currentUrl.trim() ? (
+                                <ResilientImage
+                                  src={currentUrl}
+                                  alt={previewName}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-[10px] text-slate-500">
+                                  ไม่มีรูปภาพ
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <StudentAvatar
+                              photoUrl={currentUrl}
+                              studentName={previewName}
+                              size="md"
+                            />
+                          )}
                           <div className="text-[11px] text-slate-600">
                             <div className="font-medium text-slate-800 flex items-center gap-1">
                               <Camera className="w-3.5 h-3.5 text-[#08347A]" aria-hidden="true" />
-                              <span>ตัวอย่างรูปประจำตัว</span>
+                              <span>{isCover ? 'ตัวอย่างภาพกิจกรรม / ภาพปก' : 'ตัวอย่างรูปประจำตัว'}</span>
                             </div>
                             <div className="text-slate-500">
                               อัปโหลดไฟล์ วางลิงก์ URL หรือเลือกรูปมาตรฐาน
@@ -254,7 +275,11 @@ export function AdminEntityCrudList<T>({
                               if (!file) return;
                               try {
                                 setFormError(null);
-                                const compressed = await compressAvatarFileToDataUrl(file, 320, 0.84);
+                                const compressed = await compressAvatarFileToDataUrl(
+                                  file,
+                                  isCover ? 960 : 320,
+                                  0.84
+                                );
                                 setDraft((prev) => ({ ...prev, [field.key]: compressed }));
                               } catch (err) {
                                 setFormError(
@@ -297,7 +322,7 @@ export function AdminEntityCrudList<T>({
                           className="flex-1 px-2.5 py-1.5 text-[11px] font-mono bg-white border border-slate-300 rounded-md"
                         />
                         <div className="flex flex-wrap items-center gap-1">
-                          {PRESET_MEMBER_PORTRAITS.map((preset) => (
+                          {activePresets.map((preset) => (
                             <button
                               key={preset.url}
                               type="button"

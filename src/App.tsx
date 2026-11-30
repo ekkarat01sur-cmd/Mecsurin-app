@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   AcademicYearLevel,
   ActiveTab,
+  ActivityCalendarEvent,
+  ActivityGalleryItem,
   Announcement,
   AuditLogCategory,
   AuditLogEntry,
@@ -19,13 +21,17 @@ import {
   CpgProtocol,
   DutyShift,
   EpaMilestone,
+  ExecutiveLeaderRecord,
   FacultyFormSubmission,
   FacultyGeneratedQrStation,
+  HistoryMilestone,
+  HomeSubSection,
   LearningStreakState,
   LeaveRequest,
   LogbookEntry,
   LogbookStatus,
   NotificationChannelSettings,
+  OrganizationProfileConfig,
   OsceEvaluationRecord,
   OsceExam,
   PeerReviewComment,
@@ -45,6 +51,7 @@ import {
   SbarHandoffRecord,
   StudentCourseScore,
   StudentPhotoMap,
+  SupportStaffRecord,
   UserRole,
   WelfareRequest,
 } from './types/medicalSchool';
@@ -80,10 +87,19 @@ import {
   ROOM_TIME_SLOTS,
   SURIN_CPG_PROTOCOLS,
 } from './data/initialMedicalData';
+import {
+  INITIAL_ACTIVITY_EVENTS,
+  INITIAL_ACTIVITY_GALLERY,
+  INITIAL_EXECUTIVES,
+  INITIAL_HISTORY_MILESTONES,
+  INITIAL_ORG_PROFILE,
+  INITIAL_SUPPORT_STAFF,
+} from './data/initialInstitutionalData';
 import { createDefaultEnabledItemsMap } from './data/evaluationFormsSchema';
 import { recomputeRowScoresWithConfig } from './utils/gradeEvaluation';
 import { Header } from './components/Header';
 import { WorkspaceBar } from './components/WorkspaceBar';
+import { PortalSubmenuBar } from './components/PortalSubmenuBar';
 import { OverviewSection } from './components/OverviewSection';
 import { CurriculumRosterSection } from './components/CurriculumRosterSection';
 import { LogbookSection } from './components/LogbookSection';
@@ -114,7 +130,10 @@ import {
   WardQrPayload,
 } from './components/WardQrScannerModal';
 import { FacultyQrGeneratorModal } from './components/FacultyQrGeneratorModal';
-import { AdminBackOfficeModal } from './components/AdminBackOfficeModal';
+import {
+  AdminBackOfficeModal,
+  BackOfficeDomain,
+} from './components/AdminBackOfficeModal';
 import { serializeFacultyStationQr } from './utils/qrPayloads';
 import { logoutAccount } from './utils/authClient';
 import {
@@ -245,6 +264,11 @@ function getRequestedShortcutTab(): ActiveTab {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => getRequestedShortcutTab());
+  const [homeSubSection, setHomeSubSection] = useState<HomeSubSection>('all');
+  const [adminInitialTarget, setAdminInitialTarget] = useState<{
+    domain: BackOfficeDomain;
+    subEntity: string;
+  } | null>(null);
   // Session token stays strictly in React memory (never persisted to localStorage)
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<AuthUserProfile | null>(null);
@@ -264,6 +288,62 @@ export default function App() {
   const [qrGeneratorKind, setQrGeneratorKind] = useState<'ward' | 'procedure'>('ward');
   const [externalScanPayload, setExternalScanPayload] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const [orgProfile, setOrgProfile] = useState<OrganizationProfileConfig>(() => {
+    const saved = loadSavedState<OrganizationProfileConfig>(
+      'orgProfile',
+      INITIAL_ORG_PROFILE
+    );
+    return saved && typeof saved === 'object' && saved.institutionName
+      ? {
+          ...INITIAL_ORG_PROFILE,
+          ...saved,
+          missions:
+            Array.isArray(saved.missions) && saved.missions.length > 0
+              ? saved.missions
+              : INITIAL_ORG_PROFILE.missions,
+          coreValues:
+            Array.isArray(saved.coreValues) && saved.coreValues.length > 0
+              ? saved.coreValues
+              : INITIAL_ORG_PROFILE.coreValues,
+        }
+      : INITIAL_ORG_PROFILE;
+  });
+  const [historyMilestones, setHistoryMilestones] = useState<HistoryMilestone[]>(() => {
+    const saved = loadSavedState<HistoryMilestone[]>(
+      'historyMilestones',
+      INITIAL_HISTORY_MILESTONES
+    );
+    return Array.isArray(saved) && saved.length > 0 ? saved : INITIAL_HISTORY_MILESTONES;
+  });
+  const [executives, setExecutives] = useState<ExecutiveLeaderRecord[]>(() => {
+    const saved = loadSavedState<ExecutiveLeaderRecord[]>(
+      'executives',
+      INITIAL_EXECUTIVES
+    );
+    return Array.isArray(saved) && saved.length > 0 ? saved : INITIAL_EXECUTIVES;
+  });
+  const [supportStaff, setSupportStaff] = useState<SupportStaffRecord[]>(() => {
+    const saved = loadSavedState<SupportStaffRecord[]>(
+      'supportStaff',
+      INITIAL_SUPPORT_STAFF
+    );
+    return Array.isArray(saved) && saved.length > 0 ? saved : INITIAL_SUPPORT_STAFF;
+  });
+  const [activityEvents, setActivityEvents] = useState<ActivityCalendarEvent[]>(() => {
+    const saved = loadSavedState<ActivityCalendarEvent[]>(
+      'activityEvents',
+      INITIAL_ACTIVITY_EVENTS
+    );
+    return Array.isArray(saved) && saved.length > 0 ? saved : INITIAL_ACTIVITY_EVENTS;
+  });
+  const [activityGallery, setActivityGallery] = useState<ActivityGalleryItem[]>(() => {
+    const saved = loadSavedState<ActivityGalleryItem[]>(
+      'activityGallery',
+      INITIAL_ACTIVITY_GALLERY
+    );
+    return Array.isArray(saved) && saved.length > 0 ? saved : INITIAL_ACTIVITY_GALLERY;
+  });
 
   const [clinicalPersonnel, setClinicalPersonnel] = useState<ClinicalPersonnelRecord[]>(() => {
     const saved = loadSavedState<ClinicalPersonnelRecord[]>(
@@ -592,6 +672,12 @@ export default function App() {
           auditLogs,
           readNotificationIds,
           notificationSettings,
+          orgProfile,
+          historyMilestones,
+          executives,
+          supportStaff,
+          activityEvents,
+          activityGallery,
           usageEvents: usageEvents.slice(0, 1200),
         })
       );
@@ -635,6 +721,12 @@ export default function App() {
     auditLogs,
     readNotificationIds,
     notificationSettings,
+    orgProfile,
+    historyMilestones,
+    executives,
+    supportStaff,
+    activityEvents,
+    activityGallery,
     usageEvents,
   ]);
 
@@ -674,6 +766,12 @@ export default function App() {
         rotationBlocks,
         gradeSignOffs,
         notificationSettings,
+        orgProfile,
+        historyMilestones,
+        executives,
+        supportStaff,
+        activityEvents,
+        activityGallery,
         usageEvents: usageEvents.slice(0, 1200),
       });
     }, 900);
@@ -714,6 +812,12 @@ export default function App() {
     rotationBlocks,
     gradeSignOffs,
     notificationSettings,
+    orgProfile,
+    historyMilestones,
+    executives,
+    supportStaff,
+    activityEvents,
+    activityGallery,
     usageEvents,
   ]);
 
@@ -858,6 +962,27 @@ export default function App() {
     }
   };
 
+  const handleSelectHomeSubSection = (sub: HomeSubSection) => {
+    setActiveTab('overview');
+    setHomeSubSection(sub);
+    if (authUser) {
+      recordUsageEvent('navigation', 'overview', `เปิดหมวดย่อยหน้าหลัก: ${sub}`);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenAdminSection = (domain: string, subEntity: string) => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, ADMIN_ONLY_ROLES)) {
+      showToast('จำกัดสิทธิ์: ระบบหลังบ้านเข้าถึงได้เฉพาะบัญชีแอดมิน (ระดับ 3B) เท่านั้น');
+      return;
+    }
+    setAdminInitialTarget({
+      domain: domain as BackOfficeDomain,
+      subEntity,
+    });
+    setAdminBackOfficeOpen(true);
+  };
+
   const runAdminOnly = <Args extends unknown[]>(
     actionLabel: string,
     handler: (...args: Args) => void
@@ -953,6 +1078,27 @@ export default function App() {
       }
       if (Array.isArray(s.rotationBlocks)) setRotationBlocks(s.rotationBlocks as RotationScheduleBlock[]);
       if (Array.isArray(s.gradeSignOffs)) setGradeSignOffs(s.gradeSignOffs as CourseGradeSignOff[]);
+      if (s.orgProfile && typeof s.orgProfile === 'object') {
+        setOrgProfile({
+          ...INITIAL_ORG_PROFILE,
+          ...(s.orgProfile as OrganizationProfileConfig),
+        });
+      }
+      if (Array.isArray(s.historyMilestones) && s.historyMilestones.length > 0) {
+        setHistoryMilestones(s.historyMilestones as HistoryMilestone[]);
+      }
+      if (Array.isArray(s.executives) && s.executives.length > 0) {
+        setExecutives(s.executives as ExecutiveLeaderRecord[]);
+      }
+      if (Array.isArray(s.supportStaff) && s.supportStaff.length > 0) {
+        setSupportStaff(s.supportStaff as SupportStaffRecord[]);
+      }
+      if (Array.isArray(s.activityEvents) && s.activityEvents.length > 0) {
+        setActivityEvents(s.activityEvents as ActivityCalendarEvent[]);
+      }
+      if (Array.isArray(s.activityGallery) && s.activityGallery.length > 0) {
+        setActivityGallery(s.activityGallery as ActivityGalleryItem[]);
+      }
       if (Array.isArray(s.usageEvents) && s.usageEvents.length > 0) {
         setUsageEvents(s.usageEvents as PortalUsageEvent[]);
       }
@@ -983,8 +1129,10 @@ export default function App() {
     setSheetsSyncModalOpen(false);
     setQrGeneratorOpen(false);
     setAdminBackOfficeOpen(false);
+    setAdminInitialTarget(null);
     setExternalScanPayload(null);
     setActiveTab('overview');
+    setHomeSubSection('all');
     showToast('ออกจากระบบเรียบร้อยแล้ว');
   };
 
@@ -2403,6 +2551,12 @@ export default function App() {
         peerReviewEntries,
         learningStreak,
         studentPhotos,
+        orgProfile,
+        historyMilestones,
+        executives,
+        supportStaff,
+        activityEvents,
+        activityGallery,
         usageEvents,
       },
     };
@@ -2470,7 +2624,19 @@ export default function App() {
       restoreArray('facultySubmissions', setFacultySubmissions);
       restoreArray('approvedPeerReviewDomains', setApprovedPeerReviewDomains);
       restoreArray('peerReviewEntries', setPeerReviewEntries);
+      restoreArray('historyMilestones', setHistoryMilestones);
+      restoreArray('executives', setExecutives);
+      restoreArray('supportStaff', setSupportStaff);
+      restoreArray('activityEvents', setActivityEvents);
+      restoreArray('activityGallery', setActivityGallery);
 
+      if (data.orgProfile && typeof data.orgProfile === 'object') {
+        setOrgProfile({
+          ...INITIAL_ORG_PROFILE,
+          ...(data.orgProfile as OrganizationProfileConfig),
+        });
+        restoredSections += 1;
+      }
       if (data.learningStreak && typeof data.learningStreak === 'object') {
         setLearningStreak(data.learningStreak as LearningStreakState);
         restoredSections += 1;
@@ -2524,6 +2690,12 @@ export default function App() {
     setFacultySubmissions(INITIAL_FACULTY_SUBMISSIONS);
     setApprovedPeerReviewDomains(INITIAL_APPROVED_PEER_REVIEW_DOMAINS);
     setPeerReviewEntries(INITIAL_PEER_REVIEW_ENTRIES);
+    setOrgProfile(INITIAL_ORG_PROFILE);
+    setHistoryMilestones(INITIAL_HISTORY_MILESTONES);
+    setExecutives(INITIAL_EXECUTIVES);
+    setSupportStaff(INITIAL_SUPPORT_STAFF);
+    setActivityEvents(INITIAL_ACTIVITY_EVENTS);
+    setActivityGallery(INITIAL_ACTIVITY_GALLERY);
     setLearningStreak(buildInitialLearningStreak());
     setStudentPhotos(INITIAL_STUDENT_PHOTOS);
     setUsageEvents(buildInitialUsageEvents());
@@ -2649,8 +2821,10 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-clinical-canvas text-[#0F172A]">
       <Header
         activeTab={activeTab}
+        homeSubSection={homeSubSection}
         isAuthenticated={isAuthenticated}
         onSelectTab={handleSelectTab}
+        onSelectHomeSubSection={handleSelectHomeSubSection}
         onOpenNewLogbook={() => {
           if (isAuthenticated) setLogbookModalOpen(true);
         }}
@@ -2682,6 +2856,7 @@ export default function App() {
         }}
         onOpenAdminBackOffice={() => {
           if (authUser && hasRoleAccess(authUser.role, true, ADMIN_ONLY_ROLES)) {
+            setAdminInitialTarget(null);
             setAdminBackOfficeOpen(true);
           } else {
             showToast('จำกัดสิทธิ์: ระบบหลังบ้านเข้าถึงได้เฉพาะบัญชีแอดมิน (ระดับ 3B) เท่านั้น');
@@ -2702,6 +2877,17 @@ export default function App() {
         onNotify={showToast}
       />
 
+      {isAuthenticated && (
+        <PortalSubmenuBar
+          activeTab={activeTab}
+          homeSubSection={homeSubSection}
+          onSelectHomeSubSection={handleSelectHomeSubSection}
+          onSelectTab={handleSelectTab}
+          onOpenAdminSection={activeRole === 'admin' ? handleOpenAdminSection : undefined}
+          isAdmin={activeRole === 'admin'}
+        />
+      )}
+
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
         {!isAuthenticated ? (
           <PortalAuthGate onAuthenticated={handleAuthenticated} />
@@ -2710,6 +2896,8 @@ export default function App() {
             {activeTab === 'overview' && (
               <OverviewSection
                 role={activeRole}
+                homeSubSection={homeSubSection}
+                onSelectHomeSubSection={handleSelectHomeSubSection}
                 currentStudentId={activeStudentId}
                 currentStudentName={activeStudentName}
                 authenticatedDisplayName={authenticatedDisplayName}
@@ -2717,15 +2905,34 @@ export default function App() {
                 clinicalPersonnel={clinicalPersonnel}
                 studentPhotos={studentPhotos}
                 usageEvents={usageEvents}
+                orgProfile={orgProfile}
+                historyMilestones={historyMilestones}
+                executives={executives}
+                supportStaff={supportStaff}
+                activityEvents={activityEvents}
+                activityGallery={activityGallery}
+                rooms={rooms}
+                roomTimeSlots={ROOM_TIME_SLOTS}
+                roomBookings={roomBookings}
+                onBookRoom={handleBookRoom}
+                onCancelRoomBooking={handleCancelRoomBooking}
+                referenceMaterials={referenceMaterials}
+                referenceCheckouts={referenceCheckouts}
+                onCheckoutMaterial={handleCheckoutMaterial}
+                onReturnMaterial={handleReturnMaterial}
                 onOpenStudentDirectory={() => {
                   if (activeRole !== 'student') setDirectoryModalOpen(true);
                 }}
                 onOpenPersonnelDirectory={handleOpenPersonnelDirectory}
                 onOpenAdminBackOffice={
                   activeRole === 'admin'
-                    ? () => setAdminBackOfficeOpen(true)
+                    ? () => {
+                        setAdminInitialTarget(null);
+                        setAdminBackOfficeOpen(true);
+                      }
                     : undefined
                 }
+                onOpenAdminSection={activeRole === 'admin' ? handleOpenAdminSection : undefined}
                 conferences={conferences}
                 onToggleConferenceCheckIn={handleToggleConferenceCheckIn}
                 announcements={announcements}
@@ -3059,9 +3266,25 @@ export default function App() {
       >
         <AdminBackOfficeModal
           isOpen={adminBackOfficeOpen}
-          onClose={() => setAdminBackOfficeOpen(false)}
+          onClose={() => {
+            setAdminBackOfficeOpen(false);
+            setAdminInitialTarget(null);
+          }}
           role={activeRole}
           currentUserName={currentActorName}
+          initialTarget={adminInitialTarget}
+          orgProfile={orgProfile}
+          onSaveOrgProfile={runAdminOnly('แก้ไขประวัติ วิสัยทัศน์ พันธกิจ อัตลักษณ์ และค่านิยมองค์กร', setOrgProfile)}
+          historyMilestones={historyMilestones}
+          onSaveHistoryMilestones={runAdminOnly('แก้ไขไทม์ไลน์ประวัติความเป็นมาหน่วยงาน', setHistoryMilestones)}
+          executives={executives}
+          onSaveExecutives={runAdminOnly('แก้ไขผังทำเนียบผู้บริหาร', setExecutives)}
+          supportStaff={supportStaff}
+          onSaveSupportStaff={runAdminOnly('แก้ไขรายชื่อเจ้าหน้าที่ศูนย์แพทยฯ', setSupportStaff)}
+          activityEvents={activityEvents}
+          onSaveActivityEvents={runAdminOnly('แก้ไขปฏิทินกิจกรรมหน่วยงาน', setActivityEvents)}
+          activityGallery={activityGallery}
+          onSaveActivityGallery={runAdminOnly('แก้ไขคลังภาพกิจกรรม', setActivityGallery)}
           departments={departments}
           onSaveDepartments={runAdminOnly('แก้ไขข้อมูลรายวิชา/กลุ่มงาน', setDepartments)}
           gradingConfigs={gradingConfigs}

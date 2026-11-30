@@ -1,39 +1,58 @@
-import { useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
+  Building2,
   CalendarDays,
   Camera,
   CheckCircle2,
   ClipboardList,
   Clock,
   LayoutGrid,
+  Megaphone,
   Plus,
+  Search,
+  Settings2,
   Users,
+  X,
 } from 'lucide-react';
 import {
   ActiveTab,
+  ActivityCalendarEvent,
+  ActivityGalleryItem,
   Announcement,
   BedsideCheckInRecord,
   ClinicalMilestoneBadge,
   ClinicalPersonnelRecord,
+  ClinicalReferenceMaterial,
   CohortStudentRecord,
   ConferenceEvent,
   CourseGrade,
   CourseGradingConfig,
   DutyShift,
+  ExecutiveLeaderRecord,
+  HistoryMilestone,
+  HomeSubSection,
   LearningStreakState,
   LogbookEntry,
+  OrganizationProfileConfig,
   OsceEvaluationRecord,
   OsceExam,
   PortalUsageEvent,
   QuizCompletionRecord,
+  ReferenceCheckoutRecord,
+  RoomBooking,
+  RoomResource,
   StudentCourseScore,
   StudentPhotoMap,
+  SupportStaffRecord,
   UserRole,
 } from '../types/medicalSchool';
 import { IMAGE_ASSETS } from '../data/initialMedicalData';
 import { AcademicPortfolioSnapshot } from './AcademicPortfolioSnapshot';
+import { ActivityCalendarPanel } from './ActivityCalendarPanel';
+import { ActivityGalleryPanel } from './ActivityGalleryPanel';
 import { AgencyLogo } from './AgencyLogo';
 import { DirectoryCategoryTab } from './ClinicalPersonnelDirectoryPanel';
 import { BadgeGlyph } from './ClinicalMilestoneBadgesPanel';
@@ -41,8 +60,10 @@ import { ClinicalCaseDensityMap } from './ClinicalCaseDensityMap';
 import { ClinicalCaseDiversityPanel } from './ClinicalCaseDiversityPanel';
 import { ClinicalKnowledgeCheckPanel } from './ClinicalKnowledgeCheckPanel';
 import { DailyMedicalDigestPanel } from './DailyMedicalDigestPanel';
+import { HomeInstitutionalSections } from './HomeInstitutionalSections';
 import { NotificationsPanel } from './NotificationsPanel';
 import { ResilientImage } from './ResilientImage';
+import { ResourceBookingPanel } from './ResourceBookingPanel';
 import { StudentAvatar } from './StudentAvatar';
 import { UsageAnalyticsDashboard } from './UsageAnalyticsDashboard';
 import { WardRotationCalendar } from './WardRotationCalendar';
@@ -50,6 +71,8 @@ import { WorkforceCohortDashboard } from './WorkforceCohortDashboard';
 
 interface OverviewSectionProps {
   role: UserRole;
+  homeSubSection: HomeSubSection;
+  onSelectHomeSubSection: (sub: HomeSubSection) => void;
   currentStudentId: string;
   currentStudentName?: string;
   authenticatedDisplayName?: string;
@@ -57,9 +80,32 @@ interface OverviewSectionProps {
   clinicalPersonnel: ClinicalPersonnelRecord[];
   studentPhotos: StudentPhotoMap;
   usageEvents: PortalUsageEvent[];
+  orgProfile: OrganizationProfileConfig;
+  historyMilestones: HistoryMilestone[];
+  executives: ExecutiveLeaderRecord[];
+  supportStaff: SupportStaffRecord[];
+  activityEvents: ActivityCalendarEvent[];
+  activityGallery: ActivityGalleryItem[];
+  rooms: RoomResource[];
+  roomTimeSlots: string[];
+  roomBookings: RoomBooking[];
+  onBookRoom: (booking: {
+    roomId: string;
+    dateIso: string;
+    timeSlot: string;
+    title: string;
+    attendeesCount: number;
+    purpose: RoomBooking['purpose'];
+  }) => boolean;
+  onCancelRoomBooking: (bookingId: string) => void;
+  referenceMaterials: ClinicalReferenceMaterial[];
+  referenceCheckouts: ReferenceCheckoutRecord[];
+  onCheckoutMaterial: (materialId: string) => void;
+  onReturnMaterial: (checkoutId: string) => void;
   onOpenStudentDirectory: () => void;
   onOpenPersonnelDirectory: (category: DirectoryCategoryTab, yearFilter?: string) => void;
   onOpenAdminBackOffice?: () => void;
+  onOpenAdminSection?: (domain: string, subEntity: string) => void;
   conferences: ConferenceEvent[];
   onToggleConferenceCheckIn: (id: string) => void;
   announcements: Announcement[];
@@ -84,15 +130,24 @@ interface OverviewSectionProps {
   onNotify?: (msg: string) => void;
 }
 
-type HomeFocusGroup =
-  | 'all'
-  | 'directory'
-  | 'usage'
-  | 'schedule'
-  | 'clinical';
+const HOME_SUBSECTION_TITLES: Record<HomeSubSection, string> = {
+  all: 'หน้าหลักทั้งหมด',
+  history: 'ประวัติความเป็นมาของหน่วยงาน',
+  vision: 'วิสัยทัศน์ · พันธกิจ · อัตลักษณ์ · วัฒนธรรมและค่านิยมองค์กร',
+  executives: 'ผังทำเนียบผู้บริหาร',
+  staff: 'เจ้าหน้าที่ศูนย์แพทยศาสตรศึกษาชั้นคลินิก',
+  news: 'ข่าวประชาสัมพันธ์และประกาศศูนย์แพทยฯ',
+  calendar: 'ปฏิทินกิจกรรมและตารางเวรวิชาการ',
+  rooms: 'ระบบจองห้องเรียนและห้องประชุมออนไลน์',
+  gallery: 'ภาพกิจกรรมต่างๆ ศูนย์แพทยฯ',
+  directory: 'รายชื่อ นศพ. / แพทย์ Intern / พี่เลี้ยง / ประจำบ้าน',
+  usage: 'แดชบอร์ดสถิติการเข้าใช้งานระบบ',
+};
 
 export function OverviewSection({
   role,
+  homeSubSection,
+  onSelectHomeSubSection,
   currentStudentId,
   currentStudentName = 'นศพ.ธนภัทร ศรีสุรินทร์',
   authenticatedDisplayName,
@@ -100,9 +155,25 @@ export function OverviewSection({
   clinicalPersonnel,
   studentPhotos,
   usageEvents,
+  orgProfile,
+  historyMilestones,
+  executives,
+  supportStaff,
+  activityEvents,
+  activityGallery,
+  rooms,
+  roomTimeSlots,
+  roomBookings,
+  onBookRoom,
+  onCancelRoomBooking,
+  referenceMaterials,
+  referenceCheckouts,
+  onCheckoutMaterial,
+  onReturnMaterial,
   onOpenStudentDirectory,
   onOpenPersonnelDirectory,
   onOpenAdminBackOffice,
+  onOpenAdminSection,
   conferences,
   onToggleConferenceCheckIn,
   announcements,
@@ -122,22 +193,26 @@ export function OverviewSection({
   onOpenNewLogbook,
   onNotify,
 }: OverviewSectionProps) {
-  const [homeFocus, setHomeFocus] = useState<HomeFocusGroup>('all');
   const [annFilter, setAnnFilter] = useState<'ทั้งหมด' | Announcement['category']>('ทั้งหมด');
+  const [annSearch, setAnnSearch] = useState('');
+  const [selectedNews, setSelectedNews] = useState<Announcement | null>(null);
   const [showNewAnnForm, setShowNewAnnForm] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newCat, setNewCat] = useState<Announcement['category']>('วิชาการ');
   const [newSummary, setNewSummary] = useState('');
 
-  const directoryRef = useRef<HTMLDivElement | null>(null);
-  const usageRef = useRef<HTMLDivElement | null>(null);
-  const scheduleRef = useRef<HTMLDivElement | null>(null);
-  const clinicalRef = useRef<HTMLDivElement | null>(null);
-
-  const filteredAnnouncements =
-    annFilter === 'ทั้งหมด'
-      ? announcements
-      : announcements.filter((a) => a.category === annFilter);
+  const filteredAnnouncements = useMemo(() => {
+    const q = annSearch.trim().toLowerCase();
+    return announcements.filter((a) => {
+      const matchCat = annFilter === 'ทั้งหมด' || a.category === annFilter;
+      const matchQ =
+        !q ||
+        a.title.toLowerCase().includes(q) ||
+        a.summary.toLowerCase().includes(q) ||
+        a.author.toLowerCase().includes(q);
+      return matchCat && matchQ;
+    });
+  }, [announcements, annFilter, annSearch]);
 
   const handleCreateAnnouncement = (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,19 +234,6 @@ export function OverviewSection({
     setShowNewAnnForm(false);
   };
 
-  const focusAndScroll = (group: Exclude<HomeFocusGroup, 'all'>) => {
-    setHomeFocus(group);
-    window.setTimeout(() => {
-      const targetMap = {
-        directory: directoryRef.current,
-        usage: usageRef.current,
-        schedule: scheduleRef.current,
-        clinical: clinicalRef.current,
-      };
-      targetMap[group]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 60);
-  };
-
   const approvedLogbookCount = logbookEntries.filter((e) => e.status === 'approved').length;
   const uploadedPhotoCount = cohortStudents.filter((s) => Boolean(studentPhotos[s.studentId])).length;
   const spotlightStudents = cohortStudents.filter((s) => Boolean(studentPhotos[s.studentId])).slice(0, 6);
@@ -186,97 +248,105 @@ export function OverviewSection({
   const preceptorCount = clinicalPersonnel.filter((p) => p.category === 'preceptor').length;
   const residentCount = clinicalPersonnel.filter((p) => p.category === 'resident').length;
 
-  const showDirectory = homeFocus === 'all' || homeFocus === 'directory';
-  const showUsage = homeFocus === 'all' || homeFocus === 'usage';
-  const showSchedule = homeFocus === 'all' || homeFocus === 'schedule';
-  const showClinical = homeFocus === 'all' || homeFocus === 'clinical';
+  const isAllMode = homeSubSection === 'all';
+  const showHistory = isAllMode || homeSubSection === 'history';
+  const showVision = isAllMode || homeSubSection === 'vision';
+  const showExecutives = isAllMode || homeSubSection === 'executives';
+  const showStaff = isAllMode || homeSubSection === 'staff';
+  const showNews = isAllMode || homeSubSection === 'news';
+  const showCalendar = isAllMode || homeSubSection === 'calendar';
+  const showRooms = isAllMode || homeSubSection === 'rooms';
+  const showGallery = isAllMode || homeSubSection === 'gallery';
+  const showDirectory = isAllMode || homeSubSection === 'directory';
+  const showUsage = isAllMode || homeSubSection === 'usage';
+  const showClinical = isAllMode;
 
   const menuCategories = [
     {
+      id: 'institution',
+      title: '01. ข้อมูลหน่วยงานและทำเนียบ',
+      subtitle: 'ประวัติ · วิสัยทัศน์ · ผู้บริหาร · เจ้าหน้าที่',
+      icon: Building2,
+      items: [
+        {
+          label: 'ประวัติความเป็นมาของหน่วยงาน',
+          onClick: () => onSelectHomeSubSection('history'),
+        },
+        {
+          label: 'วิสัยทัศน์ · พันธกิจ · อัตลักษณ์ · ค่านิยม',
+          onClick: () => onSelectHomeSubSection('vision'),
+        },
+        {
+          label: `ผังทำเนียบผู้บริหาร (${executives.length}) & เจ้าหน้าที่ (${supportStaff.length})`,
+          onClick: () => onSelectHomeSubSection('executives'),
+        },
+      ],
+    },
+    {
+      id: 'news_facilities',
+      title: '02. ข่าวสาร ปฏิทิน & จองห้อง',
+      subtitle: 'ประชาสัมพันธ์ · ปฏิทิน · จองห้อง · ภาพกิจกรรม',
+      icon: CalendarDays,
+      items: [
+        {
+          label: `ข่าวประชาสัมพันธ์ศูนย์ฯ (${announcements.length})`,
+          onClick: () => onSelectHomeSubSection('news'),
+        },
+        {
+          label: `ปฏิทินกิจกรรม (${activityEvents.length}) & ภาพกิจกรรม (${activityGallery.length})`,
+          onClick: () => onSelectHomeSubSection('calendar'),
+        },
+        {
+          label: `ระบบจองห้องเรียน/ประชุมออนไลน์ (${rooms.length} ห้อง)`,
+          onClick: () => onSelectHomeSubSection('rooms'),
+        },
+      ],
+    },
+    {
       id: 'people',
-      title: '01. บุคลากรและสถิติระบบ',
+      title: '03. บุคลากรคลินิกและสถิติระบบ',
       subtitle: 'รายชื่อแยกชั้นปี/บทบาท · สถิติเข้าใช้',
       icon: Users,
       items: [
         {
-          label: 'ค้นหารายชื่อ นศพ. และแพทย์',
-          onClick: () => focusAndScroll('directory'),
+          label: 'ค้นหารายชื่อ นศพ. / Intern / พี่เลี้ยง',
+          onClick: () => onSelectHomeSubSection('directory'),
         },
         {
           label: 'แดชบอร์ดสถิติ ปี / เดือน / วัน',
-          onClick: () => focusAndScroll('usage'),
+          onClick: () => onSelectHomeSubSection('usage'),
         },
         {
-          label: 'ทำเนียบเต็ม & รูปถ่ายสมาชิก',
+          label: 'ทำเนียบเต็ม & รูปถ่ายสมาชิกทั้งหมด',
           onClick: () => onOpenPersonnelDirectory('student', 'ทั้งหมด'),
         },
       ],
     },
     {
-      id: 'schedule',
-      title: '02. หลักสูตรและตารางเวร',
-      subtitle: 'ตารางหมุนเวียน · จองเวร · ประกาศ',
-      icon: CalendarDays,
-      items: [
-        {
-          label: 'ตารางหมุนเวียนวอร์ด & จองเวร',
-          onClick: () => onNavigateTab('curriculum'),
-        },
-        {
-          label: 'สแกน QR Check-in ขึ้นเวร',
-          onClick: () => onNavigateTab('curriculum'),
-        },
-        {
-          label: 'ประชุมวิชาการและประกาศ ศพค.',
-          onClick: () => focusAndScroll('schedule'),
-        },
-      ],
-    },
-    {
       id: 'clinical',
-      title: '03. ปฏิบัติการคลินิกและประเมิน',
-      subtitle: 'E-Logbook · OSCE · ตัดเกรด MPL',
+      title: '04. การเรียนคลินิก ประเมินผล & Admin',
+      subtitle: 'ตารางเวร · E-Logbook · OSCE · หลังบ้าน',
       icon: ClipboardList,
       items: [
         {
-          label: 'บันทึกเคส E-Logbook ใหม่',
-          onClick: onOpenNewLogbook,
+          label: 'ตารางหมุนเวียนวอร์ด & QR Check-in',
+          onClick: () => onNavigateTab('curriculum'),
         },
         {
-          label: 'ตรวจรายการและโควตา E-Logbook',
-          onClick: () => onNavigateTab('logbook'),
-        },
-        {
-          label: 'แบบประเมิน OSCE / EPA & MPL',
+          label: 'E-Logbook · ประเมิน OSCE/EPA & MPL',
           onClick: () => onNavigateTab('assessment'),
-        },
-      ],
-    },
-    {
-      id: 'library',
-      title: '04. คลังความรู้และสนับสนุน',
-      subtitle: 'CPG · วิจัย IRB · ห้องสมุด · Admin',
-      icon: BookOpen,
-      items: [
-        {
-          label: 'แนวทางเวชปฏิบัติ (CPG) & คำนวณ',
-          onClick: () => onNavigateTab('library'),
-        },
-        {
-          label: 'จองห้องประชุมและยืมตำราแพทย์',
-          onClick: () => onNavigateTab('library'),
         },
         ...(role === 'admin' && onOpenAdminBackOffice
           ? [
               {
-                label: 'ศูนย์ควบคุมหลังบ้าน (Admin)',
+                label: 'ระบบหลังบ้านจัดการข้อมูลทั้งหมด (Admin)',
                 onClick: onOpenAdminBackOffice,
               },
             ]
           : [
               {
-                label: 'สรุปความก้าวหน้าและแบบทดสอบ',
-                onClick: () => focusAndScroll('clinical'),
+                label: 'คลัง CPG · วิจัย R2R & ยืมตำราแพทย์',
+                onClick: () => onNavigateTab('library'),
               },
             ]),
       ],
@@ -285,516 +355,454 @@ export function OverviewSection({
 
   return (
     <div className="space-y-9">
-      {/* Institutional Hero Split — Futuristic Royal Cobalt, Cerulean Cyan & Surin Gold */}
-      <section className="rounded-2xl overflow-hidden border border-[#0D58CF]/25 shadow-[0_22px_50px_-22px_rgba(4,24,59,0.55)] bg-white animate-med-fade-up">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch bg-[#04183B]">
-          <div className="lg:col-span-6 p-6 sm:p-10 lg:p-12 flex flex-col justify-between med-hero-surface text-white relative overflow-hidden">
-            <div className="absolute inset-0 med-hex-grid opacity-55 pointer-events-none" aria-hidden="true" />
-            <div
-              className="absolute inset-y-0 left-0 w-40 bg-gradient-to-r from-transparent via-[#38BDF8]/15 to-transparent pointer-events-none animate-med-scan"
-              aria-hidden="true"
-            />
-
-            <div className="space-y-5 relative z-10">
-              <div className="flex flex-wrap items-center gap-3.5">
-                <AgencyLogo size="lg" className="animate-med-float" />
-                <div className="space-y-1">
-                  <div className="text-xs font-semibold text-[#7DD3FC] tracking-wide">
-                    โครงการผลิตแพทย์เพิ่มเพื่อชาวชนบท (CPIRD) · โรงพยาบาลสุรินทร์
-                  </div>
-                  <svg
-                    viewBox="0 0 120 24"
-                    className="w-24 h-5 text-[#38BDF8]"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M0 12 H28 L34 12 L38 4 L43 20 L48 8 L53 15 L57 12 H88 L93 5 L98 18 L103 12 H120"
-                      stroke="currentColor"
-                      strokeWidth="1.75"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="animate-med-ecg"
-                    />
-                  </svg>
-                </div>
-              </div>
-
-              <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.65rem] font-bold leading-[1.2] text-white [text-wrap:balance] drop-shadow-[0_2px_12px_rgba(4,24,59,0.55)]">
-                ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์
-              </h1>
-
-              <p className="text-base text-sky-100/90 leading-relaxed max-w-xl">
-                ศูนย์กลางการเรียนการสอนชั้นคลินิก (ชั้นปีที่ 4–6) มุ่งผลิตบัณฑิตแพทย์ที่มีความเชี่ยวชาญทางคลินิกตามมาตรฐานแพทยสภา ยึดมั่นในจริยธรรมวิชาชีพ และเข้าใจบริบทสุขภาพชุมชนอีสานใต้
-              </p>
-            </div>
-
-            <div className="pt-8 flex flex-wrap items-center gap-3.5 relative z-10">
+      {/* Focused Submenu Breadcrumb Header when user selects a specific submenu */}
+      {!isAllMode && (
+        <div className="clinical-surface rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border border-sky-200/90 animate-med-fade-up">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs font-semibold text-[#0284C7]">กำลังแสดงหมวด:</span>
+            <h2 className="text-sm sm:text-base font-bold text-[#04183B]">
+              {HOME_SUBSECTION_TITLES[homeSubSection]}
+            </h2>
+          </div>
+          <div className="flex items-center gap-2">
+            {homeSubSection === 'executives' && (
               <button
                 type="button"
-                onClick={onOpenNewLogbook}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-all duration-200 hover:-translate-y-0.5 shadow-[0_6px_20px_-4px_rgba(56,189,248,0.6)] cursor-pointer whitespace-nowrap shrink-0"
+                onClick={() => onSelectHomeSubSection('staff')}
+                className="px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer"
               >
-                บันทึกเคส E-Logbook
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                ดูทำเนียบเจ้าหน้าที่ →
               </button>
-
+            )}
+            {homeSubSection === 'calendar' && (
               <button
                 type="button"
-                onClick={() => onNavigateTab('curriculum')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-white/10 border border-sky-200/30 rounded-lg hover:bg-white/20 hover:border-sky-200/50 transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
+                onClick={() => onSelectHomeSubSection('gallery')}
+                className="px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer"
               >
-                ดูปฏิทินตารางเวร
+                ดูภาพกิจกรรมต่างๆ →
               </button>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6 relative min-h-[280px] lg:min-h-[430px] bg-[#072B66] overflow-hidden group">
-            <ResilientImage
-              src={IMAGE_ASSETS.heroSurinMec}
-              alt="อาคารศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์ และนักศึกษาแพทย์ขณะปฏิบัติงาน"
-              className="w-full h-full lg:h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-            />
-            <div
-              className="hidden lg:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#0D58CF]/85 to-transparent pointer-events-none"
-              aria-hidden="true"
-            />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#04183B]/95 via-[#04183B]/55 to-transparent p-6 text-white">
-              <p className="text-xs text-sky-100">
-                ศูนย์การเรียนรู้ทางคลินิกและหุ่นจำลองอัจฉริยะ · โรงพยาบาลศูนย์ระดับตติยภูมิขนาด 1,000+ เตียง จังหวัดสุรินทร์
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="med-gold-hairline" aria-hidden="true" />
-
-        {/* 4-Column Institutional Metrics Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-sky-100 bg-white">
-          <button
-            type="button"
-            onClick={() => onOpenPersonnelDirectory('student', 'ทั้งหมด')}
-            className="p-5 sm:p-6 text-left hover:bg-sky-50/70 transition-colors cursor-pointer group"
-          >
-            <div className="text-xs font-medium text-slate-500">นักศึกษาแพทย์ชั้นคลินิก</div>
-            <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#08347A] group-hover:text-[#0D58CF] transition-colors tabular-nums">
-              {cohortStudents.length} คน
-            </div>
-            <div className="mt-1 text-xs text-slate-500 tabular-nums">
-              ปี 4: {year4Count} · ปี 5: {year5Count} · ปี 6: {year6Count}
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenPersonnelDirectory('preceptor', 'ทั้งหมด')}
-            className="p-5 sm:p-6 text-left border-l border-sky-100 lg:border-l-0 hover:bg-sky-50/70 transition-colors cursor-pointer group"
-          >
-            <div className="text-xs font-medium text-slate-500">แพทย์พี่เลี้ยง (Preceptors)</div>
-            <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#08347A] group-hover:text-[#0D58CF] transition-colors tabular-nums">
-              {preceptorCount} ท่าน
-            </div>
-            <div className="mt-1 text-xs text-slate-500">ครอบคลุมทุกกลุ่มงานคลินิกหลัก</div>
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenPersonnelDirectory('intern', 'ทั้งหมด')}
-            className="p-5 sm:p-6 text-left hover:bg-sky-50/70 transition-colors cursor-pointer group"
-          >
-            <div className="text-xs font-medium text-slate-500">แพทย์ Intern & แพทย์ประจำบ้าน</div>
-            <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#08347A] group-hover:text-[#0D58CF] transition-colors tabular-nums">
-              {internCount + residentCount} ท่าน
-            </div>
-            <div className="mt-1 text-xs text-slate-500 tabular-nums">
-              Intern {internCount} ท่าน · ประจำบ้าน {residentCount} ท่าน
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => focusAndScroll('usage')}
-            className="p-5 sm:p-6 text-left border-l border-sky-100 lg:border-l-0 hover:bg-sky-50/70 transition-colors cursor-pointer group"
-          >
-            <div className="text-xs font-medium text-slate-500">ยอดเข้าใช้งานพอร์ทัลสะสม</div>
-            <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#0284C7] group-hover:text-[#08347A] transition-colors tabular-nums">
-              {usageEvents.length.toLocaleString('th-TH')} ครั้ง
-            </div>
-            <div className="mt-1 text-xs text-slate-500">ดูสถิติรอบปี · รอบเดือน · รอบวัน →</div>
-          </button>
-        </div>
-      </section>
-
-      {/* Categorized Menu Directory Hub (จัดระเบียบเมนูแยกตามจำพวกเดียวกัน) */}
-      <section className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-5 animate-med-fade-up-delay-1">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-sky-100">
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-[#08347A] shrink-0 mt-0.5">
-              <LayoutGrid className="w-4 h-4" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="font-serif text-lg sm:text-xl font-bold text-[#04183B]">
-                ศูนย์รวมเมนูจัดหมวดหมู่ตามกลุ่มงาน (Menu Directory)
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600">
-                เข้าถึงเมนูสำคัญทั้งหมดได้ใน 1 คลิก แยกตาม 4 หมวดหลัก หรือเลือกแสดงเฉพาะหมวดบนหน้าหลัก
-              </p>
-            </div>
-          </div>
-
-          {/* Home Focus Switcher */}
-          <div
-            className="flex flex-wrap items-center gap-1 p-1 bg-sky-50/90 border border-sky-200/80 rounded-lg self-start lg:self-auto"
-            role="tablist"
-            aria-label="เลือกหมวดข้อมูลที่แสดงบนหน้าหลัก"
-          >
-            {(
-              [
-                { id: 'all', label: 'แสดงทั้งหมด' },
-                { id: 'directory', label: 'บุคลากร & ค้นหาชื่อ' },
-                { id: 'usage', label: 'สถิติเข้าใช้งาน' },
-                { id: 'schedule', label: 'ตารางเวร & ประกาศ' },
-                { id: 'clinical', label: 'ผลคลินิก & OSCE' },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={homeFocus === tab.id}
-                onClick={() => setHomeFocus(tab.id)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  homeFocus === tab.id
-                    ? 'bg-[#08347A] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-[#08347A]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-          {menuCategories.map((cat) => {
-            const Icon = cat.icon;
-            return (
-              <div
-                key={cat.id}
-                className="rounded-xl border border-sky-200/80 bg-gradient-to-b from-sky-50/50 to-white p-4 flex flex-col justify-between gap-3"
-              >
-                <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-sky-100">
-                  <div>
-                    <h3 className="text-sm font-bold text-[#04183B]">{cat.title}</h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">{cat.subtitle}</p>
-                  </div>
-                  <Icon className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" aria-hidden="true" />
-                </div>
-
-                <div className="space-y-1.5">
-                  {cat.items.map((item) => (
-                    <button
-                      key={item.label}
-                      type="button"
-                      onClick={item.onClick}
-                      className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-sky-100 hover:border-[#0284C7] hover:bg-sky-50/70 text-xs font-medium text-slate-700 hover:text-[#08347A] transition-colors cursor-pointer text-left"
-                    >
-                      <span className="truncate">{item.label}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#0284C7] shrink-0" aria-hidden="true" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Student Profile Card & Cohort Portrait Directory Strip */}
-      <section className="clinical-surface clinical-surface-interactive rounded-2xl p-6 sm:p-7 animate-med-fade-up-delay-1">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="flex items-start sm:items-center gap-4 sm:gap-5">
-            <StudentAvatar
-              studentId={currentStudentId}
-              studentName={currentStudentName}
-              studentPhotos={studentPhotos}
-              size="xl"
-            />
-            <div className="space-y-1">
-              <div className="text-xs font-semibold text-[#0284C7]">
-                {isBackOfficeManager
-                  ? 'ฐานข้อมูลทำเนียบนักศึกษาและรูปถ่ายประจำตัว'
-                  : 'ข้อมูลนักศึกษาแพทย์ประจำตัว (Clinical Student Profile)'}
-              </div>
-              <h2 className="text-lg sm:text-xl font-semibold text-[#04183B]">
-                {currentStudentName}
-              </h2>
-              <div className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
-                <span>รหัสนักศึกษา {currentStudentId}</span>
-                <span aria-hidden="true" className="text-slate-300">·</span>
-                <span>
-                  {activeStudent
-                    ? `ชั้นปีที่ ${activeStudent.yearLevel}${activeStudent.yearLevel === '6' ? ' (Extern)' : ''} ${activeStudent.group}`
-                    : 'ชั้นปีที่ 6 (Extern) กลุ่ม A'}
-                </span>
-                <span aria-hidden="true" className="text-slate-300">·</span>
-                <span>อาจารย์ที่ปรึกษา: นพ.เอกรัตน์ วัฒนสุรินทร์</span>
-              </div>
-              <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums">
-                <span>GPAX สะสม: <strong className="text-[#08347A]">3.82</strong></span>
-                <span>E-Logbook รับรองแล้ว: <strong className="text-[#0284C7]">{approvedLogbookCount} เคส</strong></span>
-                <span>Learning Streak: <strong className="text-amber-700">{learningStreak.currentStreakDays} วัน ({learningStreak.totalPoints.toLocaleString('th-TH')} คะแนน)</strong></span>
-                <span>รูปถ่ายนักศึกษาในระบบ: <strong className="text-slate-900">{uploadedPhotoCount}/{cohortStudents.length} คน</strong></span>
-              </div>
-
-              <div className="pt-2.5 flex flex-wrap items-center gap-2">
-                {earnedBadges.map((badge) => (
-                  <div
-                    key={badge.id}
-                    title={`${badge.title} — ${badge.criteriaText}`}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium ${
-                      badge.tier === 'gold'
-                        ? 'bg-amber-50 border-amber-200 text-amber-900'
-                        : badge.tier === 'teal'
-                          ? 'bg-sky-50 border-sky-200 text-[#0284C7]'
-                          : 'bg-indigo-50/70 border-indigo-200 text-[#08347A]'
-                    }`}
-                  >
-                    <BadgeGlyph iconKey={badge.iconKey} className="w-3.5 h-3.5 shrink-0" />
-                    <span>{badge.shortTitle}</span>
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab('curriculum')}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#0284C7] hover:text-[#08347A] underline underline-offset-2 cursor-pointer tabular-nums"
-                >
-                  <span>ดูเหรียญความสำเร็จ ({earnedBadges.length}/{badges.length})</span>
-                  <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 shrink-0">
-            <div className="flex items-center -space-x-2">
-              {spotlightStudents.map((st) => (
-                <StudentAvatar
-                  key={st.studentId}
-                  studentId={st.studentId}
-                  studentName={st.studentName}
-                  studentPhotos={studentPhotos}
-                  size="sm"
-                  className="ring-2 ring-white"
-                />
-              ))}
-            </div>
-
+            )}
             <button
               type="button"
-              onClick={onOpenStudentDirectory}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
-                isBackOfficeManager
-                  ? 'bg-[#08347A] text-white hover:bg-[#0D58CF] shadow-xs'
-                  : 'bg-sky-50/80 text-[#08347A] border border-sky-200 hover:bg-sky-100'
-              }`}
+              onClick={() => onSelectHomeSubSection('all')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg cursor-pointer"
             >
-              {isBackOfficeManager ? (
-                <Camera className="w-4 h-4" aria-hidden="true" />
-              ) : (
-                <Users className="w-4 h-4" aria-hidden="true" />
-              )}
-              <span>
-                {isBackOfficeManager
-                  ? 'อัปโหลดและจัดการรูปนักศึกษา'
-                  : 'ดูทำเนียบนักศึกษาทั้งหมด'}
-              </span>
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>กลับหน้าหลักทั้งหมด</span>
             </button>
           </div>
         </div>
-      </section>
-
-      {/* Category 01: Workforce & Home Roster Filterable by Role, Year, and Name Search */}
-      {showDirectory && (
-        <div ref={directoryRef} className="space-y-4">
-          <WorkforceCohortDashboard
-            role={role}
-            cohortStudents={cohortStudents}
-            clinicalPersonnel={clinicalPersonnel}
-            studentPhotos={studentPhotos}
-            onOpenPersonnelDirectory={onOpenPersonnelDirectory}
-            onOpenAdminBackOffice={onOpenAdminBackOffice}
-          />
-        </div>
       )}
 
-      {/* Category 02: Usage Analytics Dashboard (Yearly / Monthly / Daily) */}
-      {showUsage && (
-        <div ref={usageRef} className="space-y-4">
-          <UsageAnalyticsDashboard
-            usageEvents={usageEvents}
-            onNotify={onNotify}
-          />
-        </div>
-      )}
+      {/* Institutional Hero Split (Visible on All mode) */}
+      {isAllMode && (
+        <>
+          <section className="rounded-2xl overflow-hidden border border-[#0D58CF]/25 shadow-[0_22px_50px_-22px_rgba(4,24,59,0.55)] bg-white animate-med-fade-up">
+            <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch bg-[#04183B]">
+              <div className="lg:col-span-6 p-6 sm:p-10 lg:p-12 flex flex-col justify-between med-hero-surface text-white relative overflow-hidden">
+                <div className="absolute inset-0 med-hex-grid opacity-55 pointer-events-none" aria-hidden="true" />
+                <div
+                  className="absolute inset-y-0 left-0 w-40 bg-gradient-to-r from-transparent via-[#38BDF8]/15 to-transparent pointer-events-none animate-med-scan"
+                  aria-hidden="true"
+                />
 
-      {/* Category 03: Schedule, Notifications, Ward Rotation Calendar & Announcements */}
-      {showSchedule && (
-        <div ref={scheduleRef} className="space-y-8">
-          <NotificationsPanel
-            exams={exams}
-            logbookEntries={logbookEntries}
-            shifts={shifts}
-            currentStudentName={currentStudentName}
-            onNavigateTab={onNavigateTab}
-          />
-
-          <WardRotationCalendar
-            role={role}
-            shifts={shifts}
-            studentPhotos={studentPhotos}
-            currentStudentName={currentStudentName}
-            onNavigateCurriculum={() => onNavigateTab('curriculum')}
-          />
-
-          {/* Two-column Operational & Announcements Grid */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-7 clinical-surface rounded-2xl p-6 sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-200">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900">
-                    กิจกรรมวิชาการทางคลินิกประจำวัน
-                  </h2>
-                  <p className="text-sm text-slate-500 mt-1">
-                    Morning Report, Grand Round และ M&M Conference
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab('curriculum')}
-                  className="text-sm font-medium text-[#0D58CF] hover:underline cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  ดูตารางเวรทั้งหมด
-                </button>
-              </div>
-
-              <div className="divide-y divide-slate-200">
-                {conferences.map((conf) => (
-                  <div
-                    key={conf.id}
-                    className="py-5 first:pt-5 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-                        <span className="font-mono font-medium text-slate-900 tabular-nums">
-                          {conf.time}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{conf.type}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{conf.department}</span>
+                <div className="space-y-5 relative z-10">
+                  <div className="flex flex-wrap items-center gap-3.5">
+                    <AgencyLogo size="lg" className="animate-med-float" />
+                    <div className="space-y-1">
+                      <div className="text-xs font-semibold text-[#7DD3FC] tracking-wide">
+                        โครงการผลิตแพทย์เพิ่มเพื่อชาวชนบท (CPIRD) · โรงพยาบาลสุรินทร์
                       </div>
-                      <h3 className="text-base font-medium text-slate-900 leading-snug">
-                        {conf.title}
-                      </h3>
-                      <div className="text-xs text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span>วิทยากร: {conf.speaker}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>สถานที่: {conf.location}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">ผู้ลงชื่อแล้ว {conf.attendeeCount} คน</span>
-                      </div>
-                    </div>
-
-                    <div className="shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => onToggleConferenceCheckIn(conf.id)}
-                        className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                          conf.checkedIn
-                            ? 'bg-sky-50 text-[#0284C7] border border-sky-200 hover:bg-sky-100'
-                            : 'bg-[#08347A] text-white hover:bg-[#0D58CF]'
-                        }`}
+                      <svg
+                        viewBox="0 0 120 24"
+                        className="w-24 h-5 text-[#38BDF8]"
+                        fill="none"
+                        aria-hidden="true"
                       >
-                        {conf.checkedIn ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            ลงชื่อเข้าร่วมแล้ว
-                          </>
-                        ) : (
-                          <>
-                            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                            ลงชื่อเข้าร่วม (Check-in)
-                          </>
-                        )}
-                      </button>
+                        <path
+                          d="M0 12 H28 L34 12 L38 4 L43 20 L48 8 L53 15 L57 12 H88 L93 5 L98 18 L103 12 H120"
+                          stroke="currentColor"
+                          strokeWidth="1.75"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="animate-med-ecg"
+                        />
+                      </svg>
                     </div>
                   </div>
-                ))}
+
+                  <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.65rem] font-bold leading-[1.2] text-white [text-wrap:balance] drop-shadow-[0_2px_12px_rgba(4,24,59,0.55)]">
+                    {orgProfile.institutionName}
+                  </h1>
+
+                  <p className="text-base text-sky-100/90 leading-relaxed max-w-xl">
+                    “{orgProfile.vision}”
+                  </p>
+                </div>
+
+                <div className="pt-8 flex flex-wrap items-center gap-3 relative z-10">
+                  <button
+                    type="button"
+                    onClick={() => onSelectHomeSubSection('rooms')}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-all duration-200 hover:-translate-y-0.5 shadow-[0_6px_20px_-4px_rgba(56,189,248,0.6)] cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    จองห้องเรียน/ประชุมออนไลน์
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onOpenNewLogbook}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-white/10 border border-sky-200/30 rounded-lg hover:bg-white/20 hover:border-sky-200/50 transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    บันทึกเคส E-Logbook
+                  </button>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 relative min-h-[280px] lg:min-h-[430px] bg-[#072B66] overflow-hidden group">
+                <ResilientImage
+                  src={orgProfile.heroImageUrl || IMAGE_ASSETS.heroSurinMec}
+                  alt="อาคารศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์ และนักศึกษาแพทย์ขณะปฏิบัติงาน"
+                  className="w-full h-full lg:h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                />
+                <div
+                  className="hidden lg:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#0D58CF]/85 to-transparent pointer-events-none"
+                  aria-hidden="true"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#04183B]/95 via-[#04183B]/55 to-transparent p-6 text-white">
+                  <p className="text-xs text-sky-100">
+                    ศูนย์การเรียนรู้ทางคลินิกและหุ่นจำลองอัจฉริยะ · ก่อตั้ง {orgProfile.foundingYearBe} · โรงพยาบาลสุรินทร์
+                  </p>
+                </div>
               </div>
             </div>
 
-            <div className="lg:col-span-5 clinical-surface rounded-2xl p-6 sm:p-7">
-              <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-200">
-                <h2 className="text-xl font-semibold text-slate-900">
-                  ประกาศศูนย์แพทยฯ
-                </h2>
+            <div className="med-gold-hairline" aria-hidden="true" />
+
+            {/* 4-Column Institutional Metrics Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-sky-100 bg-white">
+              <button
+                type="button"
+                onClick={() => onOpenPersonnelDirectory('student', 'ทั้งหมด')}
+                className="p-5 sm:p-6 text-left hover:bg-sky-50/70 transition-colors cursor-pointer group"
+              >
+                <div className="text-xs font-medium text-slate-500">นักศึกษาแพทย์ชั้นคลินิก</div>
+                <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#08347A] group-hover:text-[#0D58CF] transition-colors tabular-nums">
+                  {cohortStudents.length} คน
+                </div>
+                <div className="mt-1 text-xs text-slate-500 tabular-nums">
+                  ปี 4: {year4Count} · ปี 5: {year5Count} · ปี 6: {year6Count}
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenPersonnelDirectory('preceptor', 'ทั้งหมด')}
+                className="p-5 sm:p-6 text-left border-l border-sky-100 lg:border-l-0 hover:bg-sky-50/70 transition-colors cursor-pointer group"
+              >
+                <div className="text-xs font-medium text-slate-500">แพทย์พี่เลี้ยง (Preceptors)</div>
+                <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#08347A] group-hover:text-[#0D58CF] transition-colors tabular-nums">
+                  {preceptorCount} ท่าน
+                </div>
+                <div className="mt-1 text-xs text-slate-500">ครอบคลุมทุกกลุ่มงานคลินิกหลัก</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenPersonnelDirectory('intern', 'ทั้งหมด')}
+                className="p-5 sm:p-6 text-left hover:bg-sky-50/70 transition-colors cursor-pointer group"
+              >
+                <div className="text-xs font-medium text-slate-500">แพทย์ Intern & แพทย์ประจำบ้าน</div>
+                <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#08347A] group-hover:text-[#0D58CF] transition-colors tabular-nums">
+                  {internCount + residentCount} ท่าน
+                </div>
+                <div className="mt-1 text-xs text-slate-500 tabular-nums">
+                  Intern {internCount} ท่าน · ประจำบ้าน {residentCount} ท่าน
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectHomeSubSection('usage')}
+                className="p-5 sm:p-6 text-left border-l border-sky-100 lg:border-l-0 hover:bg-sky-50/70 transition-colors cursor-pointer group"
+              >
+                <div className="text-xs font-medium text-slate-500">ยอดเข้าใช้งานพอร์ทัลสะสม</div>
+                <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#0284C7] group-hover:text-[#08347A] transition-colors tabular-nums">
+                  {usageEvents.length.toLocaleString('th-TH')} ครั้ง
+                </div>
+                <div className="mt-1 text-xs text-slate-500">ดูสถิติรอบปี · รอบเดือน · รอบวัน →</div>
+              </button>
+            </div>
+          </section>
+
+          {/* Categorized Menu Directory Hub */}
+          <section className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-5 animate-med-fade-up-delay-1">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-sky-100">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-[#08347A] shrink-0 mt-0.5">
+                  <LayoutGrid className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="font-serif text-lg sm:text-xl font-bold text-[#04183B]">
+                    ศูนย์รวมเมนูหน้าหลักจัดหมวดหมู่ตามกลุ่มงาน (Menu & Submenu Hub)
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600">
+                    เข้าถึงข้อมูลหน่วยงาน ผู้บริหาร เจ้าหน้าที่ ข่าวสาร ปฏิทิน จองห้อง และคลังภาพได้ทันทีจากซับเมนู
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+              {menuCategories.map((cat) => {
+                const Icon = cat.icon;
+                return (
+                  <div
+                    key={cat.id}
+                    className="rounded-xl border border-sky-200/80 bg-gradient-to-b from-sky-50/50 to-white p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-sky-100">
+                      <div>
+                        <h3 className="text-sm font-bold text-[#04183B]">{cat.title}</h3>
+                        <p className="text-[11px] text-slate-500 mt-0.5">{cat.subtitle}</p>
+                      </div>
+                      <Icon className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" aria-hidden="true" />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      {cat.items.map((item) => (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={item.onClick}
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-sky-100 hover:border-[#0284C7] hover:bg-sky-50/70 text-xs font-medium text-slate-700 hover:text-[#08347A] transition-colors cursor-pointer text-left"
+                        >
+                          <span className="truncate">{item.label}</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-[#0284C7] shrink-0" aria-hidden="true" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Student Profile Card & Cohort Portrait Directory Strip */}
+          <section className="clinical-surface clinical-surface-interactive rounded-2xl p-6 sm:p-7 animate-med-fade-up-delay-1">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="flex items-start sm:items-center gap-4 sm:gap-5">
+                <StudentAvatar
+                  studentId={currentStudentId}
+                  studentName={currentStudentName}
+                  studentPhotos={studentPhotos}
+                  size="xl"
+                />
+                <div className="space-y-1">
+                  <div className="text-xs font-semibold text-[#0284C7]">
+                    {isBackOfficeManager
+                      ? 'ฐานข้อมูลทำเนียบนักศึกษาและรูปถ่ายประจำตัว'
+                      : 'ข้อมูลนักศึกษาแพทย์ประจำตัว (Clinical Student Profile)'}
+                  </div>
+                  <h2 className="text-lg sm:text-xl font-semibold text-[#04183B]">
+                    {currentStudentName}
+                  </h2>
+                  <div className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
+                    <span>รหัสนักศึกษา {currentStudentId}</span>
+                    <span aria-hidden="true" className="text-slate-300">·</span>
+                    <span>
+                      {activeStudent
+                        ? `ชั้นปีที่ ${activeStudent.yearLevel}${activeStudent.yearLevel === '6' ? ' (Extern)' : ''} ${activeStudent.group}`
+                        : 'ชั้นปีที่ 6 (Extern) กลุ่ม A'}
+                    </span>
+                    <span aria-hidden="true" className="text-slate-300">·</span>
+                    <span>อาจารย์ที่ปรึกษา: นพ.เอกรัตน์ วัฒนสุรินทร์</span>
+                  </div>
+                  <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums">
+                    <span>GPAX สะสม: <strong className="text-[#08347A]">3.82</strong></span>
+                    <span>E-Logbook รับรองแล้ว: <strong className="text-[#0284C7]">{approvedLogbookCount} เคส</strong></span>
+                    <span>Learning Streak: <strong className="text-amber-700">{learningStreak.currentStreakDays} วัน ({learningStreak.totalPoints.toLocaleString('th-TH')} คะแนน)</strong></span>
+                    <span>รูปถ่ายนักศึกษาในระบบ: <strong className="text-slate-900">{uploadedPhotoCount}/{cohortStudents.length} คน</strong></span>
+                  </div>
+
+                  <div className="pt-2.5 flex flex-wrap items-center gap-2">
+                    {earnedBadges.map((badge) => (
+                      <div
+                        key={badge.id}
+                        title={`${badge.title} — ${badge.criteriaText}`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium ${
+                          badge.tier === 'gold'
+                            ? 'bg-amber-50 border-amber-200 text-amber-900'
+                            : badge.tier === 'teal'
+                              ? 'bg-sky-50 border-sky-200 text-[#0284C7]'
+                              : 'bg-indigo-50/70 border-indigo-200 text-[#08347A]'
+                        }`}
+                      >
+                        <BadgeGlyph iconKey={badge.iconKey} className="w-3.5 h-3.5 shrink-0" />
+                        <span>{badge.shortTitle}</span>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => onNavigateTab('curriculum')}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#0284C7] hover:text-[#08347A] underline underline-offset-2 cursor-pointer tabular-nums"
+                    >
+                      <span>ดูเหรียญความสำเร็จ ({earnedBadges.length}/{badges.length})</span>
+                      <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 shrink-0">
+                <div className="flex items-center -space-x-2">
+                  {spotlightStudents.map((st) => (
+                    <StudentAvatar
+                      key={st.studentId}
+                      studentId={st.studentId}
+                      studentName={st.studentName}
+                      studentPhotos={studentPhotos}
+                      size="sm"
+                      className="ring-2 ring-white"
+                    />
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onOpenStudentDirectory}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
+                    isBackOfficeManager
+                      ? 'bg-[#08347A] text-white hover:bg-[#0D58CF] shadow-xs'
+                      : 'bg-sky-50/80 text-[#08347A] border border-sky-200 hover:bg-sky-100'
+                  }`}
+                >
+                  {isBackOfficeManager ? (
+                    <Camera className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <Users className="w-4 h-4" aria-hidden="true" />
+                  )}
+                  <span>
+                    {isBackOfficeManager
+                      ? 'อัปโหลดและจัดการรูปนักศึกษา'
+                      : 'ดูทำเนียบนักศึกษาทั้งหมด'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
+
+      {/* Institutional Sections 1–4: History, Vision/Mission/Culture/CoreValues, Executive Org Chart, Support Staff */}
+      {(showHistory || showVision || showExecutives || showStaff) && (
+        <HomeInstitutionalSections
+          role={role}
+          orgProfile={orgProfile}
+          historyMilestones={historyMilestones}
+          executives={executives}
+          supportStaff={supportStaff}
+          showHistory={showHistory}
+          showVision={showVision}
+          showExecutives={showExecutives}
+          showStaff={showStaff}
+          onOpenAdminSection={onOpenAdminSection}
+        />
+      )}
+
+      {/* 5. ข่าวประชาสัมพันธ์และกิจกรรมวิชาการประจำวัน */}
+      {showNews && (
+        <section
+          id="home-section-news"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-med-fade-up"
+        >
+          <div className="lg:col-span-7 clinical-surface rounded-2xl p-6 sm:p-7 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-sky-100">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-lg bg-[#04183B] text-[#38BDF8] flex items-center justify-center shrink-0">
+                  <Megaphone className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="font-serif text-xl font-bold text-[#04183B]">
+                    ข่าวประชาสัมพันธ์ศูนย์แพทยฯ ({announcements.length})
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    ข่าวสารวิชาการ กำหนดการสอบ และประกาศหอพัก/สวัสดิการ
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {(role === 'faculty' || role === 'course_officer' || role === 'admin') && (
                   <button
                     type="button"
                     onClick={() => setShowNewAnnForm((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                    เพิ่มประกาศ
+                    เพิ่มข่าว/ประกาศ
+                  </button>
+                )}
+                {role === 'admin' && onOpenAdminSection && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenAdminSection('institutional', 'announcements')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg cursor-pointer whitespace-nowrap"
+                  >
+                    <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>จัดการข่าว (CRUD)</span>
                   </button>
                 )}
               </div>
+            </div>
 
-              {showNewAnnForm && (
-                <form
-                  onSubmit={handleCreateAnnouncement}
-                  className="mt-4 p-4 bg-sky-50/50 border border-sky-200/80 rounded-lg space-y-3"
+            {showNewAnnForm && (
+              <form
+                onSubmit={handleCreateAnnouncement}
+                className="p-4 bg-sky-50/50 border border-sky-200/80 rounded-xl space-y-3"
+              >
+                <input
+                  type="text"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder="หัวข้อข่าวประชาสัมพันธ์ / ประกาศ..."
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                />
+                <select
+                  value={newCat}
+                  onChange={(e) => setNewCat(e.target.value as Announcement['category'])}
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
                 >
-                  <input
-                    type="text"
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    placeholder="หัวข้อประกาศ..."
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                  />
-                  <select
-                    value={newCat}
-                    onChange={(e) => setNewCat(e.target.value as Announcement['category'])}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                  <option value="วิชาการ">วิชาการ</option>
+                  <option value="ตารางสอบ">ตารางสอบ</option>
+                  <option value="หอพักและสวัสดิการ">หอพักและสวัสดิการ</option>
+                </select>
+                <textarea
+                  rows={2}
+                  value={newSummary}
+                  onChange={(e) => setNewSummary(e.target.value)}
+                  placeholder="เนื้อหาข่าวประชาสัมพันธ์..."
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowNewAnnForm(false)}
+                    className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
                   >
-                    <option value="วิชาการ">วิชาการ</option>
-                    <option value="ตารางสอบ">ตารางสอบ</option>
-                    <option value="หอพักและสวัสดิการ">หอพักและสวัสดิการ</option>
-                  </select>
-                  <textarea
-                    rows={2}
-                    value={newSummary}
-                    onChange={(e) => setNewSummary(e.target.value)}
-                    placeholder="รายละเอียดประกาศ..."
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                  />
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowNewAnnForm(false)}
-                      className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
-                    >
-                      ยกเลิก
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#08347A] rounded-lg hover:bg-[#0D58CF] cursor-pointer"
-                    >
-                      เผยแพร่ประกาศ
-                    </button>
-                  </div>
-                </form>
-              )}
+                    ยกเลิก
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#08347A] rounded-lg hover:bg-[#0D58CF] cursor-pointer"
+                  >
+                    เผยแพร่ข่าว
+                  </button>
+                </div>
+              </form>
+            )}
 
-              <div className="mt-4 flex flex-wrap gap-1 p-1 bg-sky-50/80 rounded-lg border border-sky-100">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex flex-wrap gap-1 p-1 bg-sky-50/80 rounded-lg border border-sky-100">
                 {(['ทั้งหมด', 'วิชาการ', 'ตารางสอบ', 'หอพักและสวัสดิการ'] as const).map((cat) => (
                   <button
                     key={cat}
@@ -811,38 +819,260 @@ export function OverviewSection({
                 ))}
               </div>
 
-              <div className="mt-2 divide-y divide-slate-200">
-                {filteredAnnouncements.map((ann) => (
-                  <article key={ann.id} className="py-4 last:pb-1 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-                      <span className={ann.urgent ? 'text-amber-700 font-semibold' : 'font-medium text-slate-700'}>
-                        {ann.category}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">{ann.date}</span>
-                      {ann.urgent && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-amber-700 font-medium">เร่งด่วน</span>
-                        </>
-                      )}
-                    </div>
-                    <h3 className="text-sm font-semibold text-slate-900 leading-snug">
-                      {ann.title}
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{ann.summary}</p>
-                    <div className="text-xs text-slate-400">โดย {ann.author}</div>
-                  </article>
-                ))}
+              <div className="relative">
+                <Search
+                  className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  value={annSearch}
+                  onChange={(e) => setAnnSearch(e.target.value)}
+                  placeholder="ค้นหาข่าว..."
+                  className="pl-8 pr-3 py-1.5 text-xs bg-white border border-sky-200 rounded-lg w-full sm:w-44"
+                />
               </div>
             </div>
-          </section>
+
+            <div className="divide-y divide-slate-200">
+              {filteredAnnouncements.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-500">
+                  ไม่พบข่าวประชาสัมพันธ์ที่ตรงกับเงื่อนไข
+                </div>
+              ) : (
+                filteredAnnouncements.map((ann) => (
+                  <article key={ann.id} className="py-4 last:pb-1 flex flex-col sm:flex-row gap-4">
+                    {ann.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedNews(ann)}
+                        className="w-full sm:w-32 aspect-[4/3] rounded-lg overflow-hidden bg-sky-50 border border-sky-100 shrink-0 cursor-pointer"
+                      >
+                        <ResilientImage
+                          src={ann.imageUrl}
+                          alt={ann.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    )}
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                        <span className={ann.urgent ? 'text-amber-700 font-semibold' : 'font-semibold text-[#0284C7]'}>
+                          {ann.category}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">{ann.date}</span>
+                        {ann.urgent && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-amber-700 font-semibold">เร่งด่วน</span>
+                          </>
+                        )}
+                      </div>
+                      <h3 className="text-sm sm:text-base font-bold text-[#04183B] leading-snug">
+                        {ann.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-2">
+                        {ann.summary}
+                      </p>
+                      <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
+                        <span className="text-slate-400">โดย {ann.author}</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedNews(ann)}
+                          className="font-semibold text-[#08347A] hover:underline cursor-pointer shrink-0"
+                        >
+                          อ่านรายละเอียด →
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Right column: กิจกรรมวิชาการทางคลินิกประจำวัน */}
+          <div className="lg:col-span-5 clinical-surface rounded-2xl p-6 sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+              <div>
+                <h2 className="text-lg sm:text-xl font-semibold text-slate-900">
+                  กิจกรรมวิชาการทางคลินิกประจำวัน
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Morning Report, Grand Round และ M&M Conference
+                </p>
+              </div>
+              {role === 'admin' && onOpenAdminSection ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenAdminSection('calendar', 'conferences')}
+                  className="text-xs font-semibold text-[#08347A] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  จัดการตารางประชุม
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('curriculum')}
+                  className="text-xs font-medium text-[#0D58CF] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  ดูตารางเวรทั้งหมด
+                </button>
+              )}
+            </div>
+
+            <div className="divide-y divide-slate-200">
+              {conferences.map((conf) => (
+                <div
+                  key={conf.id}
+                  className="py-4 first:pt-4 last:pb-1 space-y-2"
+                >
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                    <span className="font-mono font-medium text-slate-900 tabular-nums">
+                      {conf.time}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{conf.type}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{conf.department}</span>
+                  </div>
+                  <h3 className="text-sm font-semibold text-slate-900 leading-snug">
+                    {conf.title}
+                  </h3>
+                  <div className="text-xs text-slate-600">
+                    วิทยากร: {conf.speaker} · {conf.location}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span className="text-xs text-slate-500 tabular-nums">
+                      ผู้ลงชื่อแล้ว {conf.attendeeCount} คน
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onToggleConferenceCheckIn(conf.id)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        conf.checkedIn
+                          ? 'bg-sky-50 text-[#0284C7] border border-sky-200 hover:bg-sky-100'
+                          : 'bg-[#08347A] text-white hover:bg-[#0D58CF]'
+                      }`}
+                    >
+                      {conf.checkedIn ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          ลงชื่อเข้าร่วมแล้ว
+                        </>
+                      ) : (
+                        <>
+                          <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                          ลงชื่อ Check-in
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 6. ปฏิทินกิจกรรมองค์กร และปฏิทินหมุนเวียนวอร์ด */}
+      {showCalendar && (
+        <div className="space-y-8">
+          <ActivityCalendarPanel
+            role={role}
+            events={activityEvents}
+            exams={exams}
+            onOpenAdminCalendar={
+              onOpenAdminSection
+                ? () => onOpenAdminSection('institutional', 'activityEvents')
+                : undefined
+            }
+          />
+
+          <NotificationsPanel
+            exams={exams}
+            logbookEntries={logbookEntries}
+            shifts={shifts}
+            currentStudentName={currentStudentName}
+            onNavigateTab={onNavigateTab}
+          />
+
+          <WardRotationCalendar
+            role={role}
+            shifts={shifts}
+            studentPhotos={studentPhotos}
+            currentStudentName={currentStudentName}
+            onNavigateCurriculum={() => onNavigateTab('curriculum')}
+          />
         </div>
       )}
 
-      {/* Category 04: Clinical Progress, Logbook Analytics, Quiz & Facilities */}
+      {/* 7. ระบบจองห้องเรียนห้องประชุมออนไลน์ */}
+      {showRooms && (
+        <div id="home-section-rooms" className="animate-med-fade-up">
+          <ResourceBookingPanel
+            role={role}
+            currentUserName={authenticatedDisplayName ?? currentStudentName}
+            rooms={rooms}
+            timeSlots={roomTimeSlots}
+            bookings={roomBookings}
+            onBookRoom={onBookRoom}
+            onCancelBooking={onCancelRoomBooking}
+            materials={referenceMaterials}
+            checkouts={referenceCheckouts}
+            onCheckoutMaterial={onCheckoutMaterial}
+            onReturnMaterial={onReturnMaterial}
+            roomOnlyMode={true}
+            onOpenAdminRooms={
+              onOpenAdminSection
+                ? () => onOpenAdminSection('shifts', 'roomBookings')
+                : undefined
+            }
+          />
+        </div>
+      )}
+
+      {/* 8. ภาพกิจกรรมต่างๆ */}
+      {showGallery && (
+        <ActivityGalleryPanel
+          role={role}
+          galleryItems={activityGallery}
+          onOpenAdminGallery={
+            onOpenAdminSection
+              ? () => onOpenAdminSection('institutional', 'activityGallery')
+              : undefined
+          }
+        />
+      )}
+
+      {/* Workforce & Home Roster Filterable by Role, Year, and Name Search */}
+      {showDirectory && (
+        <div id="home-section-directory" className="space-y-4">
+          <WorkforceCohortDashboard
+            role={role}
+            cohortStudents={cohortStudents}
+            clinicalPersonnel={clinicalPersonnel}
+            studentPhotos={studentPhotos}
+            onOpenPersonnelDirectory={onOpenPersonnelDirectory}
+            onOpenAdminBackOffice={onOpenAdminBackOffice}
+          />
+        </div>
+      )}
+
+      {/* Usage Analytics Dashboard (Yearly / Monthly / Daily) */}
+      {showUsage && (
+        <div id="home-section-usage" className="space-y-4">
+          <UsageAnalyticsDashboard
+            usageEvents={usageEvents}
+            onNotify={onNotify}
+          />
+        </div>
+      )}
+
+      {/* Clinical Progress, Logbook Analytics, Quiz & Facilities */}
       {showClinical && (
-        <div ref={clinicalRef} className="space-y-8">
+        <div className="space-y-8">
           <DailyMedicalDigestPanel
             currentStudentName={currentStudentName}
             shifts={shifts}
@@ -994,6 +1224,60 @@ export function OverviewSection({
               </div>
             </div>
           </section>
+        </div>
+      )}
+
+      {/* News Detail Reader Modal */}
+      {selectedNews && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedNews.title}
+        >
+          <div className="bg-white border border-sky-200 rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl animate-med-fade-up">
+            <div className="px-6 py-4 bg-[#04183B] text-white flex items-center justify-between gap-3">
+              <div className="text-xs text-[#7DD3FC]">
+                {selectedNews.category} · {selectedNews.date}
+                {selectedNews.urgent ? ' · ประกาศเร่งด่วน' : ''}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedNews(null)}
+                aria-label="ปิดหน้าต่างข่าว"
+                className="p-1 text-sky-200 hover:text-white rounded cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {selectedNews.imageUrl && (
+              <div className="aspect-[16/9] bg-sky-50 overflow-hidden border-b border-sky-100">
+                <ResilientImage
+                  src={selectedNews.imageUrl}
+                  alt={selectedNews.title}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+            <div className="p-6 space-y-3">
+              <h3 className="font-serif text-lg sm:text-xl font-bold text-[#04183B] leading-snug">
+                {selectedNews.title}
+              </h3>
+              <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                {selectedNews.summary}
+              </p>
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>หน่วยงานผู้ประกาศ: {selectedNews.author}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedNews(null)}
+                  className="px-4 py-1.5 font-semibold text-white bg-[#08347A] rounded-lg hover:bg-[#0D58CF] cursor-pointer"
+                >
+                  ปิดหน้าต่าง
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -29,6 +29,19 @@ export type ActiveTab =
   | 'assessment'
   | 'library';
 
+export type HomeSubSection =
+  | 'all'
+  | 'history'
+  | 'vision'
+  | 'executives'
+  | 'staff'
+  | 'news'
+  | 'calendar'
+  | 'rooms'
+  | 'gallery'
+  | 'directory'
+  | 'usage';
+
 export type AcademicYearLevel = '4' | '5' | '6';
 
 export type LogbookStatus = 'pending' | 'approved' | 'revision';
@@ -57,6 +70,7 @@ export interface Announcement {
   author: string;
   summary: string;
   urgent?: boolean;
+  imageUrl?: string;
 }
 
 export interface ClinicalDepartment {
@@ -730,3 +744,107 @@ export interface PortalUsageEvent {
   actionLabel: string;
 }
 
+export interface CoreValueItem {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+}
+
+export interface OrganizationProfileConfig {
+  institutionName: string;
+  institutionNameEn: string;
+  parentAffiliation: string;
+  foundingYearBe: string;
+  historyIntro: string;
+  vision: string;
+  missions: string[];
+  identity: string;
+  motto: string;
+  cultureSummary: string;
+  coreValues: CoreValueItem[];
+  heroImageUrl: string;
+}
+
+export interface HistoryMilestone {
+  id: string;
+  yearBe: string;
+  title: string;
+  description: string;
+  highlight?: string;
+  orderIndex: number;
+}
+
+export type ExecutiveTier = 'top_executive' | 'director' | 'deputy' | 'department_head';
+
+export interface ExecutiveLeaderRecord {
+  id: string;
+  fullName: string;
+  positionTitle: string;
+  roleTier: ExecutiveTier;
+  department: string;
+  qualifications?: string;
+  phone?: string;
+  email?: string;
+  photoUrl?: string;
+  bio?: string;
+  orderIndex: number;
+}
+
+export type SupportStaffDivision =
+  | 'ฝ่ายบริหารทั่วไป'
+  | 'ฝ่ายวิชาการและหลักสูตร'
+  | 'ฝ่ายเทคโนโลยีการศึกษาและ Simulation'
+  | 'ฝ่ายกิจการนักศึกษาและหอพัก';
+
+export interface SupportStaffRecord {
+  id: string;
+  staffCode: string;
+  fullName: string;
+  positionTitle: string;
+  division: SupportStaffDivision;
+  responsibility: string;
+  phone?: string;
+  email?: string;
+  photoUrl?: string;
+  status: 'ปฏิบัติงานปกติ' | 'ลาศึกษาต่อ/อบรม';
+}
+
+export type ActivityCalendarCategory =
+  | 'วิชาการ'
+  | 'พิธีการ/องค์กร'
+  | 'กิจการนักศึกษา'
+  | 'ประชุม/อบรม'
+  | 'สอบ/ประเมินผล';
+
+export interface ActivityCalendarEvent {
+  id: string;
+  title: string;
+  category: ActivityCalendarCategory;
+  isoDate: string;
+  endDateIso?: string;
+  timeRange: string;
+  location: string;
+  organizer: string;
+  targetAudience: string;
+  description: string;
+  status: 'เปิดรับลงทะเบียน' | 'กำลังจะมาถึง' | 'เสร็จสิ้น';
+}
+
+export type ActivityGalleryCategory =
+  | 'อบรม Simulation'
+  | 'กิจกรรมวิชาการ'
+  | 'บริการชุมชน/ปฐมนิเทศ'
+  | 'ผลงานและรางวัล';
+
+export interface ActivityGalleryItem {
+  id: string;
+  title: string;
+  category: ActivityGalleryCategory;
+  dateLabel: string;
+  location: string;
+  caption: string;
+  imageUrl: string;
+  organizerUnit: string;
+  featured?: boolean;
+}

@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
+  Building2,
   CalendarDays,
   ClipboardCheck,
   Clock,
@@ -18,6 +19,10 @@ import {
 } from 'lucide-react';
 import {
   AcademicYearLevel,
+  ActivityCalendarCategory,
+  ActivityCalendarEvent,
+  ActivityGalleryCategory,
+  ActivityGalleryItem,
   Announcement,
   BedsideCheckInRecord,
   ClinicalDepartment,
@@ -33,10 +38,14 @@ import {
   CpgProtocol,
   DutyShift,
   EpaMilestone,
+  ExecutiveLeaderRecord,
+  ExecutiveTier,
   FacultyGeneratedQrStation,
+  HistoryMilestone,
   LeaveRequest,
   LogbookEntry,
   LogbookStatus,
+  OrganizationProfileConfig,
   OsceEvaluationRecord,
   OsceExam,
   PersonnelYearTag,
@@ -48,15 +57,20 @@ import {
   RoomResource,
   StudentCourseScore,
   StudentPhotoMap,
+  SupportStaffDivision,
+  SupportStaffRecord,
   UserRole,
   WelfareRequest,
 } from '../types/medicalSchool';
+import { PRESET_INSTITUTIONAL_IMAGES } from '../data/initialInstitutionalData';
 import { PRESET_MEMBER_PORTRAITS } from '../data/initialMedicalData';
 import { createDefaultEnabledItemsMap } from '../data/evaluationFormsSchema';
 import { sanitizeAvatarUrlInput } from '../utils/imageUtils';
 import { AdminEntityCrudList } from './admin/AdminEntityCrudList';
+import { AdminOrgProfileEditor } from './admin/AdminOrgProfileEditor';
 
-type BackOfficeDomain =
+export type BackOfficeDomain =
+  | 'institutional'
   | 'assessments'
   | 'calendar'
   | 'shifts'
@@ -70,6 +84,19 @@ interface AdminBackOfficeModalProps {
   onClose: () => void;
   role: UserRole;
   currentUserName: string;
+  initialTarget?: { domain: BackOfficeDomain; subEntity: string } | null;
+  orgProfile: OrganizationProfileConfig;
+  onSaveOrgProfile: (next: OrganizationProfileConfig) => void;
+  historyMilestones: HistoryMilestone[];
+  onSaveHistoryMilestones: (next: HistoryMilestone[]) => void;
+  executives: ExecutiveLeaderRecord[];
+  onSaveExecutives: (next: ExecutiveLeaderRecord[]) => void;
+  supportStaff: SupportStaffRecord[];
+  onSaveSupportStaff: (next: SupportStaffRecord[]) => void;
+  activityEvents: ActivityCalendarEvent[];
+  onSaveActivityEvents: (next: ActivityCalendarEvent[]) => void;
+  activityGallery: ActivityGalleryItem[];
+  onSaveActivityGallery: (next: ActivityGalleryItem[]) => void;
   departments: ClinicalDepartment[];
   onSaveDepartments: (next: ClinicalDepartment[]) => void;
   gradingConfigs: CourseGradingConfig[];
@@ -136,6 +163,7 @@ const DOMAIN_TABS: Array<{
   label: string;
   icon: typeof ClipboardCheck;
 }> = [
+  { id: 'institutional', label: 'หน้าหลัก & ประชาสัมพันธ์', icon: Building2 },
   { id: 'assessments', label: 'แบบประเมิน & เกรด', icon: ClipboardCheck },
   { id: 'calendar', label: 'ปฏิทิน & ประกาศ', icon: CalendarDays },
   { id: 'shifts', label: 'ตารางเวร ลา & ห้อง', icon: Clock },
@@ -164,6 +192,19 @@ export function AdminBackOfficeModal({
   onClose,
   role,
   currentUserName,
+  initialTarget = null,
+  orgProfile,
+  onSaveOrgProfile,
+  historyMilestones,
+  onSaveHistoryMilestones,
+  executives,
+  onSaveExecutives,
+  supportStaff,
+  onSaveSupportStaff,
+  activityEvents,
+  onSaveActivityEvents,
+  activityGallery,
+  onSaveActivityGallery,
   departments,
   onSaveDepartments,
   gradingConfigs,
@@ -224,10 +265,17 @@ export function AdminBackOfficeModal({
   onResetFactoryDefaults,
   onNotify,
 }: AdminBackOfficeModalProps) {
-  const [domain, setDomain] = useState<BackOfficeDomain>('assessments');
-  const [subEntity, setSubEntity] = useState<string>('gradingConfigs');
+  const [domain, setDomain] = useState<BackOfficeDomain>('institutional');
+  const [subEntity, setSubEntity] = useState<string>('orgProfile');
   const [confirmFactoryReset, setConfirmFactoryReset] = useState(false);
   const backupFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (isOpen && initialTarget) {
+      setDomain(initialTarget.domain);
+      setSubEntity(initialTarget.subEntity);
+    }
+  }, [isOpen, initialTarget]);
 
   if (!isOpen) return null;
 
@@ -262,7 +310,8 @@ export function AdminBackOfficeModal({
 
   const switchDomain = (nextDomain: BackOfficeDomain) => {
     setDomain(nextDomain);
-    if (nextDomain === 'assessments') setSubEntity('gradingConfigs');
+    if (nextDomain === 'institutional') setSubEntity('orgProfile');
+    else if (nextDomain === 'assessments') setSubEntity('gradingConfigs');
     else if (nextDomain === 'calendar') setSubEntity('conferences');
     else if (nextDomain === 'shifts') setSubEntity('shifts');
     else if (nextDomain === 'courses') setSubEntity('departments');
@@ -338,6 +387,43 @@ export function AdminBackOfficeModal({
         {/* Sub-Entity Selector Bar */}
         {domain !== 'system' && (
           <div className="px-5 sm:px-6 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center gap-1.5">
+            {domain === 'institutional' && (
+              <>
+                {[
+                  { id: 'orgProfile', label: 'ประวัติ · วิสัยทัศน์ · พันธกิจ · อัตลักษณ์ · ค่านิยม' },
+                  { id: 'historyMilestones', label: `ไทม์ไลน์ประวัติ (${historyMilestones.length})` },
+                  { id: 'executives', label: `ทำเนียบผู้บริหาร (${executives.length})` },
+                  { id: 'supportStaff', label: `เจ้าหน้าที่ (${supportStaff.length})` },
+                  { id: 'announcements', label: `ข่าวประชาสัมพันธ์ (${announcements.length})` },
+                  { id: 'activityEvents', label: `ปฏิทินกิจกรรม (${activityEvents.length})` },
+                  { id: 'activityGallery', label: `ภาพกิจกรรมต่างๆ (${activityGallery.length})` },
+                ].map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setSubEntity(sub.id)}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
+                      subEntity === sub.id
+                        ? 'bg-[#0F766E] text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDomain('shifts');
+                    setSubEntity('roomBookings');
+                  }}
+                  className="px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer bg-sky-50 text-[#08347A] border border-sky-200 hover:bg-sky-100"
+                >
+                  จองห้องเรียน/ประชุม ({roomBookings.length}) →
+                </button>
+              </>
+            )}
+
             {domain === 'assessments' && (
               <>
                 {[
@@ -492,6 +578,450 @@ export function AdminBackOfficeModal({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+          {/* 0. INSTITUTIONAL & HOME CMS */}
+          {domain === 'institutional' && subEntity === 'orgProfile' && (
+            <AdminOrgProfileEditor
+              profile={orgProfile}
+              onSaveProfile={onSaveOrgProfile}
+              onNotify={onNotify}
+            />
+          )}
+
+          {domain === 'institutional' && subEntity === 'historyMilestones' && (
+            <AdminEntityCrudList<HistoryMilestone>
+              title="ลำดับพัฒนาการและประวัติความเป็นมา (History Milestones)"
+              subtitle="เพิ่ม แก้ไข เรียงลำดับ หรือลบเหตุการณ์สำคัญในประวัติความเป็นมาของหน่วยงาน"
+              items={[...historyMilestones].sort((a, b) => a.orderIndex - b.orderIndex)}
+              getId={(m) => m.id}
+              getBadge={(m) => `พ.ศ. ${m.yearBe} · ลำดับที่ ${m.orderIndex}`}
+              getTitle={(m) => m.title}
+              getMeta={(m) => `${m.highlight ? `${m.highlight} · ` : ''}${m.description}`}
+              fields={[
+                { key: 'yearBe', label: 'ปี พ.ศ.', type: 'text', required: true },
+                { key: 'orderIndex', label: 'ลำดับการแสดงผล', type: 'number', min: 1, max: 99 },
+                { key: 'title', label: 'หัวข้อเหตุการณ์สำคัญ', type: 'text', required: true, colSpan: 2 },
+                { key: 'highlight', label: 'ข้อความสรุปสั้น (Highlight)', type: 'text', colSpan: 2 },
+                { key: 'description', label: 'รายละเอียดเหตุการณ์', type: 'textarea', required: true, colSpan: 2 },
+              ]}
+              createDefaults={() => ({
+                yearBe: '2569',
+                orderIndex: historyMilestones.length + 1,
+                title: '',
+                highlight: '',
+                description: '',
+              })}
+              toFormValues={(m) => ({
+                ...m,
+                highlight: m.highlight ?? '',
+              })}
+              fromFormValues={(v, existing) => ({
+                id: existing?.id ?? `hm-${Date.now()}`,
+                yearBe: String(v.yearBe).trim(),
+                orderIndex: Number(v.orderIndex) || 1,
+                title: String(v.title).trim(),
+                highlight: String(v.highlight ?? '').trim() || undefined,
+                description: String(v.description).trim(),
+              })}
+              onCreate={(item) => {
+                onSaveHistoryMilestones([...historyMilestones, item]);
+                onNotify('เพิ่มประวัติพัฒนาการใหม่เรียบร้อยแล้ว');
+              }}
+              onUpdate={(item) => {
+                onSaveHistoryMilestones(
+                  historyMilestones.map((x) => (x.id === item.id ? item : x))
+                );
+                onNotify('อัปเดตประวัติพัฒนาการเรียบร้อยแล้ว');
+              }}
+              onDelete={(id) => {
+                onSaveHistoryMilestones(historyMilestones.filter((x) => x.id !== id));
+                onNotify('ลบรายการประวัติพัฒนาการแล้ว');
+              }}
+            />
+          )}
+
+          {domain === 'institutional' && subEntity === 'executives' && (
+            <AdminEntityCrudList<ExecutiveLeaderRecord>
+              title="ผังทำเนียบผู้บริหารศูนย์แพทยฯ (Executive Organization Chart)"
+              subtitle="เพิ่ม แก้ไข ลบรูปถ่าย ตำแหน่ง และลำดับชั้นผู้บริหารในผังองค์กร"
+              items={[...executives].sort((a, b) => a.orderIndex - b.orderIndex)}
+              getId={(ex) => ex.id}
+              getAvatarUrl={(ex) => ex.photoUrl}
+              getAvatarName={(ex) => ex.fullName}
+              getBadge={(ex) => `ลำดับ ${ex.orderIndex} · ${ex.roleTier}`}
+              getTitle={(ex) => `${ex.fullName} — ${ex.positionTitle}`}
+              getMeta={(ex) => `${ex.department}${ex.phone ? ` · โทร ${ex.phone}` : ''}`}
+              fields={[
+                { key: 'photoUrl', label: 'รูปประจำตัวผู้บริหาร', type: 'image', colSpan: 2 },
+                { key: 'fullName', label: 'ชื่อ-สกุล (พร้อมคำนำหน้า)', type: 'text', required: true },
+                { key: 'positionTitle', label: 'ตำแหน่งบริหาร', type: 'text', required: true },
+                {
+                  key: 'roleTier',
+                  label: 'ระดับในผังทำเนียบ',
+                  type: 'select',
+                  options: [
+                    { value: 'top_executive', label: 'ผู้อำนวยการโรงพยาบาล (ระดับ 1)' },
+                    { value: 'director', label: 'ผู้อำนวยการศูนย์แพทยฯ (ระดับ 2)' },
+                    { value: 'deputy', label: 'รองผู้อำนวยการศูนย์แพทยฯ (ระดับ 3)' },
+                    { value: 'department_head', label: 'หัวหน้ากลุ่มงาน / กรรมการ ศพค. (ระดับ 4)' },
+                  ],
+                },
+                { key: 'orderIndex', label: 'ลำดับการแสดงผล', type: 'number', min: 1, max: 99 },
+                { key: 'department', label: 'หน่วยงาน / กลุ่มงาน', type: 'text', required: true },
+                { key: 'qualifications', label: 'คุณวุฒิทางการแพทย์', type: 'text' },
+                { key: 'phone', label: 'โทรศัพท์ภายใน', type: 'text' },
+                { key: 'email', label: 'อีเมลติดต่อ', type: 'text' },
+                { key: 'bio', label: 'บทบาทและความรับผิดชอบ', type: 'textarea', colSpan: 2 },
+              ]}
+              createDefaults={() => ({
+                photoUrl: PRESET_MEMBER_PORTRAITS[0]?.url ?? '',
+                fullName: '',
+                positionTitle: '',
+                roleTier: 'deputy',
+                orderIndex: executives.length + 1,
+                department: 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
+                qualifications: 'พบ., วว.',
+                phone: '044-511-757',
+                email: '',
+                bio: '',
+              })}
+              toFormValues={(ex) => ({
+                ...ex,
+                photoUrl: ex.photoUrl ?? '',
+                qualifications: ex.qualifications ?? '',
+                phone: ex.phone ?? '',
+                email: ex.email ?? '',
+                bio: ex.bio ?? '',
+              })}
+              fromFormValues={(v, existing) => ({
+                id: existing?.id ?? `exec-${Date.now()}`,
+                photoUrl: sanitizeAvatarUrlInput(String(v.photoUrl ?? '')) ?? '',
+                fullName: String(v.fullName).trim(),
+                positionTitle: String(v.positionTitle).trim(),
+                roleTier: v.roleTier as ExecutiveTier,
+                orderIndex: Number(v.orderIndex) || 1,
+                department: String(v.department).trim(),
+                qualifications: String(v.qualifications ?? '').trim() || undefined,
+                phone: String(v.phone ?? '').trim() || undefined,
+                email: String(v.email ?? '').trim() || undefined,
+                bio: String(v.bio ?? '').trim() || undefined,
+              })}
+              onCreate={(item) => {
+                onSaveExecutives([...executives, item]);
+                onNotify(`เพิ่มผู้บริหาร ${item.fullName} เรียบร้อยแล้ว`);
+              }}
+              onUpdate={(item) => {
+                onSaveExecutives(executives.map((x) => (x.id === item.id ? item : x)));
+                onNotify(`อัปเดตข้อมูลผู้บริหาร ${item.fullName} เรียบร้อยแล้ว`);
+              }}
+              onDelete={(id) => {
+                onSaveExecutives(executives.filter((x) => x.id !== id));
+                onNotify('ลบรายชื่อผู้บริหารออกจากทำเนียบแล้ว');
+              }}
+            />
+          )}
+
+          {domain === 'institutional' && subEntity === 'supportStaff' && (
+            <AdminEntityCrudList<SupportStaffRecord>
+              title="ทำเนียบเจ้าหน้าที่ศูนย์แพทยศาสตรศึกษาชั้นคลินิก"
+              subtitle="เพิ่ม แก้ไข หรือลบข้อมูลเจ้าหน้าที่ฝ่ายบริหาร วิชาการ เทคโนโลยีการศึกษา และกิจการนักศึกษา"
+              items={supportStaff}
+              getId={(s) => s.id}
+              getAvatarUrl={(s) => s.photoUrl}
+              getAvatarName={(s) => s.fullName}
+              getBadge={(s) => `${s.staffCode} · ${s.division}`}
+              getTitle={(s) => `${s.fullName} (${s.positionTitle})`}
+              getMeta={(s) => `${s.responsibility} · ${s.phone ?? '-'} · ${s.status}`}
+              fields={[
+                { key: 'photoUrl', label: 'รูปประจำตัวเจ้าหน้าที่', type: 'image', colSpan: 2 },
+                { key: 'staffCode', label: 'รหัสเจ้าหน้าที่', type: 'text', required: true },
+                { key: 'fullName', label: 'ชื่อ-สกุล', type: 'text', required: true },
+                { key: 'positionTitle', label: 'ตำแหน่ง', type: 'text', required: true },
+                {
+                  key: 'division',
+                  label: 'ฝ่ายสังกัด',
+                  type: 'select',
+                  options: [
+                    { value: 'ฝ่ายบริหารทั่วไป', label: 'ฝ่ายบริหารทั่วไป' },
+                    { value: 'ฝ่ายวิชาการและหลักสูตร', label: 'ฝ่ายวิชาการและหลักสูตร' },
+                    { value: 'ฝ่ายเทคโนโลยีการศึกษาและ Simulation', label: 'ฝ่ายเทคโนโลยีการศึกษาและ Simulation' },
+                    { value: 'ฝ่ายกิจการนักศึกษาและหอพัก', label: 'ฝ่ายกิจการนักศึกษาและหอพัก' },
+                  ],
+                },
+                { key: 'phone', label: 'โทรศัพท์ภายใน', type: 'text' },
+                { key: 'email', label: 'อีเมล', type: 'text' },
+                {
+                  key: 'status',
+                  label: 'สถานะปฏิบัติงาน',
+                  type: 'select',
+                  options: [
+                    { value: 'ปฏิบัติงานปกติ', label: 'ปฏิบัติงานปกติ' },
+                    { value: 'ลาศึกษาต่อ/อบรม', label: 'ลาศึกษาต่อ/อบรม' },
+                  ],
+                },
+                { key: 'responsibility', label: 'หน้าที่ความรับผิดชอบ', type: 'textarea', required: true, colSpan: 2 },
+              ]}
+              createDefaults={() => ({
+                photoUrl: PRESET_MEMBER_PORTRAITS[2]?.url ?? '',
+                staffCode: `MEC-STF-${String(supportStaff.length + 1).padStart(2, '0')}`,
+                fullName: '',
+                positionTitle: 'นักวิชาการศึกษา',
+                division: 'ฝ่ายวิชาการและหลักสูตร',
+                phone: '044-511-757 ต่อ ',
+                email: '',
+                status: 'ปฏิบัติงานปกติ',
+                responsibility: '',
+              })}
+              toFormValues={(s) => ({
+                ...s,
+                photoUrl: s.photoUrl ?? '',
+                phone: s.phone ?? '',
+                email: s.email ?? '',
+              })}
+              fromFormValues={(v, existing) => ({
+                id: existing?.id ?? `stf-${Date.now()}`,
+                photoUrl: sanitizeAvatarUrlInput(String(v.photoUrl ?? '')) ?? '',
+                staffCode: String(v.staffCode).trim(),
+                fullName: String(v.fullName).trim(),
+                positionTitle: String(v.positionTitle).trim(),
+                division: v.division as SupportStaffDivision,
+                responsibility: String(v.responsibility).trim(),
+                phone: String(v.phone ?? '').trim() || undefined,
+                email: String(v.email ?? '').trim() || undefined,
+                status: v.status as SupportStaffRecord['status'],
+              })}
+              onCreate={(item) => {
+                onSaveSupportStaff([...supportStaff, item]);
+                onNotify(`เพิ่มเจ้าหน้าที่ ${item.fullName} เรียบร้อยแล้ว`);
+              }}
+              onUpdate={(item) => {
+                onSaveSupportStaff(supportStaff.map((x) => (x.id === item.id ? item : x)));
+                onNotify(`อัปเดตข้อมูลเจ้าหน้าที่ ${item.fullName} เรียบร้อยแล้ว`);
+              }}
+              onDelete={(id) => {
+                onSaveSupportStaff(supportStaff.filter((x) => x.id !== id));
+                onNotify('ลบรายชื่อเจ้าหน้าที่เรียบร้อยแล้ว');
+              }}
+            />
+          )}
+
+          {domain === 'institutional' && subEntity === 'activityEvents' && (
+            <AdminEntityCrudList<ActivityCalendarEvent>
+              title="ปฏิทินกิจกรรมศูนย์แพทยศาสตรศึกษาชั้นคลินิก"
+              subtitle="เพิ่ม แก้ไข หรือลบกิจกรรมในปฏิทินประจำเดือนของหน่วยงาน"
+              items={activityEvents}
+              getId={(e) => e.id}
+              getBadge={(e) => `${e.isoDate} · ${e.category} · ${e.status}`}
+              getTitle={(e) => e.title}
+              getMeta={(e) => `${e.timeRange} · ${e.location} · ผู้จัด: ${e.organizer}`}
+              fields={[
+                { key: 'title', label: 'ชื่อกิจกรรม', type: 'text', required: true, colSpan: 2 },
+                {
+                  key: 'category',
+                  label: 'หมวดหมู่กิจกรรม',
+                  type: 'select',
+                  options: [
+                    { value: 'วิชาการ', label: 'วิชาการ' },
+                    { value: 'ประชุม/อบรม', label: 'ประชุม/อบรม' },
+                    { value: 'สอบ/ประเมินผล', label: 'สอบ/ประเมินผล' },
+                    { value: 'พิธีการ/องค์กร', label: 'พิธีการ/องค์กร' },
+                    { value: 'กิจการนักศึกษา', label: 'กิจการนักศึกษา' },
+                  ],
+                },
+                {
+                  key: 'status',
+                  label: 'สถานะกิจกรรม',
+                  type: 'select',
+                  options: [
+                    { value: 'เปิดรับลงทะเบียน', label: 'เปิดรับลงทะเบียน' },
+                    { value: 'กำลังจะมาถึง', label: 'กำลังจะมาถึง' },
+                    { value: 'เสร็จสิ้น', label: 'เสร็จสิ้น' },
+                  ],
+                },
+                { key: 'isoDate', label: 'วันที่จัด (YYYY-MM-DD)', type: 'date', required: true },
+                { key: 'timeRange', label: 'ช่วงเวลา', type: 'text', required: true, placeholder: 'เช่น 08:30 - 16:00 น.' },
+                { key: 'location', label: 'สถานที่', type: 'text', required: true },
+                { key: 'organizer', label: 'หน่วยงานผู้จัด', type: 'text', required: true },
+                { key: 'targetAudience', label: 'กลุ่มเป้าหมาย', type: 'text', colSpan: 2 },
+                { key: 'description', label: 'รายละเอียดกิจกรรม', type: 'textarea', required: true, colSpan: 2 },
+              ]}
+              createDefaults={() => ({
+                title: '',
+                category: 'วิชาการ',
+                status: 'กำลังจะมาถึง',
+                isoDate: '2026-11-28',
+                timeRange: '09:00 - 12:00 น.',
+                location: 'ห้องประชุมชั้น 4 อาคารศูนย์แพทยฯ รพ.สุรินทร์',
+                organizer: 'ฝ่ายวิชาการ ศพค. รพ.สุรินทร์',
+                targetAudience: 'นักศึกษาแพทย์ ปี 4–6 และอาจารย์แพทย์',
+                description: '',
+              })}
+              toFormValues={(e) => ({ ...e })}
+              fromFormValues={(v, existing) => ({
+                id: existing?.id ?? `evt-${Date.now()}`,
+                title: String(v.title).trim(),
+                category: v.category as ActivityCalendarCategory,
+                isoDate: String(v.isoDate).trim(),
+                timeRange: String(v.timeRange).trim(),
+                location: String(v.location).trim(),
+                organizer: String(v.organizer).trim(),
+                targetAudience: String(v.targetAudience ?? '').trim() || 'บุคลากรและนักศึกษาแพทย์',
+                description: String(v.description).trim(),
+                status: v.status as ActivityCalendarEvent['status'],
+              })}
+              onCreate={(item) => {
+                onSaveActivityEvents([item, ...activityEvents]);
+                onNotify('เพิ่มกิจกรรมลงปฏิทินเรียบร้อยแล้ว');
+              }}
+              onUpdate={(item) => {
+                onSaveActivityEvents(activityEvents.map((x) => (x.id === item.id ? item : x)));
+                onNotify('อัปเดตกิจกรรมในปฏิทินเรียบร้อยแล้ว');
+              }}
+              onDelete={(id) => {
+                onSaveActivityEvents(activityEvents.filter((x) => x.id !== id));
+                onNotify('ลบกิจกรรมออกจากปฏิทินเรียบร้อยแล้ว');
+              }}
+            />
+          )}
+
+          {domain === 'institutional' && subEntity === 'activityGallery' && (
+            <AdminEntityCrudList<ActivityGalleryItem>
+              title="คลังภาพกิจกรรมต่างๆ ของศูนย์แพทยฯ"
+              subtitle="อัปโหลดภาพถ่าย วางลิงก์ แก้ไขคำบรรยาย หรือลบอัลบั้มภาพกิจกรรมหน้าหลัก"
+              items={activityGallery}
+              getId={(g) => g.id}
+              getAvatarUrl={(g) => g.imageUrl}
+              getAvatarName={(g) => g.title}
+              getBadge={(g) => `${g.category} · ${g.dateLabel}${g.featured ? ' · เด่น' : ''}`}
+              getTitle={(g) => g.title}
+              getMeta={(g) => `${g.location} · ${g.organizerUnit}`}
+              fields={[
+                { key: 'imageUrl', label: 'ภาพกิจกรรม (อัปโหลด / URL / ภาพมาตรฐาน)', type: 'image', imageVariant: 'cover', required: true, colSpan: 2 },
+                { key: 'title', label: 'หัวข้อภาพกิจกรรม', type: 'text', required: true, colSpan: 2 },
+                {
+                  key: 'category',
+                  label: 'หมวดหมู่ภาพกิจกรรม',
+                  type: 'select',
+                  options: [
+                    { value: 'อบรม Simulation', label: 'อบรม Simulation' },
+                    { value: 'กิจกรรมวิชาการ', label: 'กิจกรรมวิชาการ' },
+                    { value: 'บริการชุมชน/ปฐมนิเทศ', label: 'บริการชุมชน/ปฐมนิเทศ' },
+                    { value: 'ผลงานและรางวัล', label: 'ผลงานและรางวัล' },
+                  ],
+                },
+                { key: 'dateLabel', label: 'วันที่จัดกิจกรรม', type: 'text', required: true },
+                { key: 'location', label: 'สถานที่', type: 'text', required: true },
+                { key: 'organizerUnit', label: 'หน่วยงานผู้จัด', type: 'text', required: true },
+                { key: 'featured', label: 'ปักหมุดเป็นกิจกรรมเด่น (Featured)', type: 'checkbox' },
+                { key: 'caption', label: 'คำบรรยายภาพกิจกรรม', type: 'textarea', required: true, colSpan: 2 },
+              ]}
+              createDefaults={() => ({
+                imageUrl: PRESET_INSTITUTIONAL_IMAGES[0]?.url ?? '',
+                title: '',
+                category: 'กิจกรรมวิชาการ',
+                dateLabel: '25 พ.ย. 2569',
+                location: 'อาคารศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
+                organizerUnit: 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
+                featured: false,
+                caption: '',
+              })}
+              toFormValues={(g) => ({
+                ...g,
+                featured: Boolean(g.featured),
+              })}
+              fromFormValues={(v, existing) => ({
+                id: existing?.id ?? `gal-${Date.now()}`,
+                imageUrl: sanitizeAvatarUrlInput(String(v.imageUrl ?? '')) ?? existing?.imageUrl ?? '',
+                title: String(v.title).trim(),
+                category: v.category as ActivityGalleryCategory,
+                dateLabel: String(v.dateLabel).trim(),
+                location: String(v.location).trim(),
+                organizerUnit: String(v.organizerUnit).trim(),
+                caption: String(v.caption).trim(),
+                featured: Boolean(v.featured),
+              })}
+              onCreate={(item) => {
+                onSaveActivityGallery([item, ...activityGallery]);
+                onNotify('เพิ่มภาพกิจกรรมใหม่เรียบร้อยแล้ว');
+              }}
+              onUpdate={(item) => {
+                onSaveActivityGallery(activityGallery.map((x) => (x.id === item.id ? item : x)));
+                onNotify('อัปเดตภาพกิจกรรมเรียบร้อยแล้ว');
+              }}
+              onDelete={(id) => {
+                onSaveActivityGallery(activityGallery.filter((x) => x.id !== id));
+                onNotify('ลบภาพกิจกรรมเรียบร้อยแล้ว');
+              }}
+            />
+          )}
+
+          {(domain === 'institutional' || domain === 'calendar') && subEntity === 'announcements' && (
+            <AdminEntityCrudList<Announcement>
+              title="ข่าวประชาสัมพันธ์และประกาศศูนย์แพทยฯ"
+              subtitle="เพิ่ม แก้ไข แนบภาพปก ตั้งสถานะเร่งด่วน หรือลบข่าวประชาสัมพันธ์บนหน้าแรก"
+              items={announcements}
+              getId={(a) => a.id}
+              getAvatarUrl={(a) => a.imageUrl}
+              getAvatarName={(a) => a.title}
+              getBadge={(a) => `${a.category} · ${a.date}${a.urgent ? ' · ด่วน' : ''}`}
+              getTitle={(a) => a.title}
+              getMeta={(a) => `${a.author} — ${a.summary}`}
+              fields={[
+                { key: 'imageUrl', label: 'ภาพปกข่าวประชาสัมพันธ์ (ไม่บังคับ)', type: 'image', imageVariant: 'cover', colSpan: 2 },
+                { key: 'title', label: 'หัวข้อข่าว / ประกาศ', type: 'text', required: true, colSpan: 2 },
+                {
+                  key: 'category',
+                  label: 'หมวดหมู่',
+                  type: 'select',
+                  options: [
+                    { value: 'วิชาการ', label: 'วิชาการ' },
+                    { value: 'ตารางสอบ', label: 'ตารางสอบ' },
+                    { value: 'หอพักและสวัสดิการ', label: 'หอพักและสวัสดิการ' },
+                  ],
+                },
+                { key: 'date', label: 'วันที่ประกาศ', type: 'text', required: true },
+                { key: 'author', label: 'หน่วยงาน / ผู้ประกาศ', type: 'text', required: true },
+                { key: 'urgent', label: 'ทำเครื่องหมายเป็นประกาศด่วน (Urgent)', type: 'checkbox' },
+                { key: 'summary', label: 'เนื้อหาข่าวประชาสัมพันธ์', type: 'textarea', required: true, colSpan: 2 },
+              ]}
+              createDefaults={() => ({
+                imageUrl: '',
+                title: '',
+                category: 'วิชาการ',
+                date: '24 พ.ย. 2569',
+                author: 'ฝ่ายวิชาการ ศพค. รพ.สุรินทร์',
+                urgent: false,
+                summary: '',
+              })}
+              toFormValues={(a) => ({
+                ...a,
+                imageUrl: a.imageUrl ?? '',
+                urgent: Boolean(a.urgent),
+              })}
+              fromFormValues={(v, existing) => ({
+                id: existing?.id ?? `ann-${Date.now()}`,
+                imageUrl: sanitizeAvatarUrlInput(String(v.imageUrl ?? '')) ?? undefined,
+                title: String(v.title).trim(),
+                category: v.category as Announcement['category'],
+                date: String(v.date).trim(),
+                author: String(v.author).trim(),
+                summary: String(v.summary).trim(),
+                urgent: Boolean(v.urgent),
+              })}
+              onCreate={(item) => {
+                onSaveAnnouncements([item, ...announcements]);
+                onNotify('เผยแพร่ข่าวประชาสัมพันธ์ใหม่เรียบร้อยแล้ว');
+              }}
+              onUpdate={(item) => {
+                onSaveAnnouncements(announcements.map((x) => (x.id === item.id ? item : x)));
+                onNotify('อัปเดตข่าวประชาสัมพันธ์เรียบร้อยแล้ว');
+              }}
+              onDelete={(id) => {
+                onSaveAnnouncements(announcements.filter((x) => x.id !== id));
+                onNotify('ลบข่าวประชาสัมพันธ์เรียบร้อยแล้ว');
+              }}
+            />
+          )}
+
           {/* 1. ASSESSMENTS */}
           {domain === 'assessments' && subEntity === 'gradingConfigs' && (
             <AdminEntityCrudList<CourseGradingConfig>
@@ -1112,68 +1642,6 @@ export function AdminBackOfficeModal({
               onDelete={(id) => {
                 onSaveConferences(conferences.filter((x) => x.id !== id));
                 onNotify('ลบกิจกรรมวิชาการออกจากปฏิทินแล้ว');
-              }}
-            />
-          )}
-
-          {domain === 'calendar' && subEntity === 'announcements' && (
-            <AdminEntityCrudList<Announcement>
-              title="ประกาศข่าวสารและปฏิทินแจ้งเตือนศูนย์แพทยฯ"
-              subtitle="เพิ่ม แก้ไข ตั้งสถานะเร่งด่วน หรือลบประกาศในหน้าแรก"
-              items={announcements}
-              getId={(a) => a.id}
-              getBadge={(a) => `${a.category} · ${a.date}${a.urgent ? ' · ด่วน' : ''}`}
-              getTitle={(a) => a.title}
-              getMeta={(a) => `${a.author} — ${a.summary}`}
-              fields={[
-                { key: 'title', label: 'หัวข้อประกาศ', type: 'text', required: true, colSpan: 2 },
-                {
-                  key: 'category',
-                  label: 'หมวดหมู่',
-                  type: 'select',
-                  options: [
-                    { value: 'วิชาการ', label: 'วิชาการ' },
-                    { value: 'ตารางสอบ', label: 'ตารางสอบ' },
-                    { value: 'หอพักและสวัสดิการ', label: 'หอพักและสวัสดิการ' },
-                  ],
-                },
-                { key: 'date', label: 'วันที่ประกาศ', type: 'text', required: true },
-                { key: 'author', label: 'หน่วยงาน / ผู้ประกาศ', type: 'text', required: true },
-                { key: 'urgent', label: 'ทำเครื่องหมายเป็นประกาศด่วน (Urgent)', type: 'checkbox' },
-                { key: 'summary', label: 'เนื้อหาประกาศ', type: 'textarea', required: true, colSpan: 2 },
-              ]}
-              createDefaults={() => ({
-                title: '',
-                category: 'วิชาการ',
-                date: '24 พ.ย. 2569',
-                author: 'ฝ่ายวิชาการ ศพค. รพ.สุรินทร์',
-                urgent: false,
-                summary: '',
-              })}
-              toFormValues={(a) => ({
-                ...a,
-                urgent: Boolean(a.urgent),
-              })}
-              fromFormValues={(v, existing) => ({
-                id: existing?.id ?? `ann-${Date.now()}`,
-                title: String(v.title).trim(),
-                category: v.category as Announcement['category'],
-                date: String(v.date).trim(),
-                author: String(v.author).trim(),
-                summary: String(v.summary).trim(),
-                urgent: Boolean(v.urgent),
-              })}
-              onCreate={(item) => {
-                onSaveAnnouncements([item, ...announcements]);
-                onNotify('เผยแพร่ประกาศใหม่เรียบร้อยแล้ว');
-              }}
-              onUpdate={(item) => {
-                onSaveAnnouncements(announcements.map((x) => (x.id === item.id ? item : x)));
-                onNotify('อัปเดตประกาศเรียบร้อยแล้ว');
-              }}
-              onDelete={(id) => {
-                onSaveAnnouncements(announcements.filter((x) => x.id !== id));
-                onNotify('ลบประกาศเรียบร้อยแล้ว');
               }}
             />
           )}
