@@ -53,3 +53,18 @@ export function sanitizeAvatarUrlInput(raw?: string): string | undefined {
   }
   return undefined;
 }
+
+export function sanitizeExternalLinkUrl(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('./') ||
+    trimmed.startsWith('/')
+  ) {
+    return trimmed;
+  }
+  return undefined;
+}

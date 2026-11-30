@@ -22,11 +22,13 @@ import { ADMIN_OFFICER_ROLES, hasRoleAccess } from './RoleAccessGuard';
 
 interface RotationAutoSchedulerProps {
   role: UserRole;
+  isAuthenticated?: boolean;
   departments: ClinicalDepartment[];
   rotationBlocks: RotationScheduleBlock[];
   onSaveRotationBlocks: (blocks: RotationScheduleBlock[]) => void;
   shifts: DutyShift[];
   onPublishBlocksToShifts: (newShifts: DutyShift[], year: AcademicYearLevel) => void;
+  onRequireLogin?: () => void;
   onNotify?: (msg: string) => void;
 }
 
@@ -98,14 +100,16 @@ function findHolidayInRange(startIso: string, endIso: string): string | null {
 
 export function RotationAutoScheduler({
   role,
+  isAuthenticated = true,
   departments,
   rotationBlocks,
   onSaveRotationBlocks,
   shifts,
   onPublishBlocksToShifts,
+  onRequireLogin,
   onNotify,
 }: RotationAutoSchedulerProps) {
-  const canManage = hasRoleAccess(role, true, ADMIN_OFFICER_ROLES);
+  const canManage = isAuthenticated && hasRoleAccess(role, true, ADMIN_OFFICER_ROLES);
   const [selectedYear, setSelectedYear] = useState<AcademicYearLevel>('6');
   const [startDateIso, setStartDateIso] = useState('2026-11-30');
   const [weeksPerBlock, setWeeksPerBlock] = useState(4);
@@ -268,6 +272,10 @@ export function RotationAutoScheduler({
   };
 
   const handleExportExcel = () => {
+    if (!isAuthenticated) {
+      onRequireLogin?.();
+      return;
+    }
     if (activeBlocks.length === 0) {
       onNotify?.('ยังไม่มีข้อมูลตารางหมุนเวียนสำหรับส่งออก');
       return;
@@ -307,14 +315,27 @@ export function RotationAutoScheduler({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>ส่งออก Excel</span>
-            </button>
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>ส่งออก Excel</span>
+              </button>
+            ) : (
+              onRequireLogin && (
+                <button
+                  type="button"
+                  onClick={onRequireLogin}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F2A4A] bg-slate-100 border border-slate-300 hover:bg-slate-200 rounded-lg cursor-pointer"
+                >
+                  <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>เข้าสู่ระบบเพื่อส่งออก Excel</span>
+                </button>
+              )
+            )}
             {canManage ? (
               <>
                 <button
@@ -463,7 +484,9 @@ export function RotationAutoScheduler({
                         {grp.studentNames.length} คน
                       </div>
                       <div className="text-[11px] text-slate-500 mt-1 max-w-[180px] whitespace-normal leading-relaxed">
-                        {grp.studentNames.join(', ')}
+                        {isAuthenticated
+                          ? grp.studentNames.join(', ')
+                          : 'รายชื่อนักศึกษาสงวนสิทธิ์ตาม PDPA'}
                       </div>
                     </td>
 

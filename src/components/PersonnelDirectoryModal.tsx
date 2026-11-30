@@ -14,6 +14,7 @@ interface PersonnelDirectoryModalProps {
   isOpen: boolean;
   onClose: () => void;
   role: UserRole;
+  isAuthenticated?: boolean;
   personnel: ClinicalPersonnelRecord[];
   cohortStudents: CohortStudentRecord[];
   studentPhotos: StudentPhotoMap;
@@ -21,12 +22,14 @@ interface PersonnelDirectoryModalProps {
   initialYearFilter: string;
   onOpenAdminBackOffice?: () => void;
   onOpenStudentPhotoDirectory?: () => void;
+  onRequireLogin?: () => void;
 }
 
 export function PersonnelDirectoryModal({
   isOpen,
   onClose,
   role,
+  isAuthenticated = true,
   personnel,
   cohortStudents,
   studentPhotos,
@@ -34,6 +37,7 @@ export function PersonnelDirectoryModal({
   initialYearFilter,
   onOpenAdminBackOffice,
   onOpenStudentPhotoDirectory,
+  onRequireLogin,
 }: PersonnelDirectoryModalProps) {
   if (!isOpen) return null;
 
@@ -55,7 +59,9 @@ export function PersonnelDirectoryModal({
                 ทำเนียบรายชื่อแต่ละปีและข้อมูลพื้นฐาน (แพทย์ Intern · แพทย์พี่เลี้ยง · แพทย์ประจำบ้าน · นศพ.)
               </h2>
               <p className="text-xs text-slate-300 mt-0.5 tabular-nums">
-                แพทย์และพี่เลี้ยง {personnel.length} ท่าน · นักศึกษาแพทย์ชั้นคลินิก {cohortStudents.length} คน
+                {isAuthenticated
+                  ? `แพทย์และพี่เลี้ยง ${personnel.length} ท่าน · นักศึกษาแพทย์ชั้นคลินิก ${cohortStudents.length} คน`
+                  : `แพทย์และพี่เลี้ยง ${personnel.length} ท่าน · ข้อมูลนักศึกษาแพทย์และเบอร์ติดต่อส่วนบุคคลสงวนสิทธิ์ตาม PDPA`}
               </p>
             </div>
           </div>
@@ -74,13 +80,22 @@ export function PersonnelDirectoryModal({
           <ClinicalPersonnelDirectoryPanel
             key={`${initialCategory}-${initialYearFilter}`}
             role={role}
+            isAuthenticated={isAuthenticated}
+            onRequireLogin={
+              onRequireLogin
+                ? () => {
+                    onClose();
+                    onRequireLogin();
+                  }
+                : undefined
+            }
             personnel={personnel}
             cohortStudents={cohortStudents}
             studentPhotos={studentPhotos}
             initialCategory={initialCategory}
             initialYearFilter={initialYearFilter}
             onOpenAdminBackOffice={
-              onOpenAdminBackOffice
+              isAuthenticated && onOpenAdminBackOffice
                 ? () => {
                     onClose();
                     onOpenAdminBackOffice();
@@ -88,7 +103,7 @@ export function PersonnelDirectoryModal({
                 : undefined
             }
             onOpenStudentPhotoDirectory={
-              onOpenStudentPhotoDirectory
+              isAuthenticated && onOpenStudentPhotoDirectory
                 ? () => {
                     onClose();
                     onOpenStudentPhotoDirectory();

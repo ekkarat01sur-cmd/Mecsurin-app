@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, CheckCircle2, FileText, Plus, Search, X } from 'lucide-react';
+import { BookOpen, CheckCircle2, FileText, Lock, Plus, Search, X } from 'lucide-react';
 import {
   ClinicalReferenceMaterial,
   CpgProtocol,
@@ -16,6 +16,7 @@ import { ResourceBookingPanel } from './ResourceBookingPanel';
 
 interface LibraryResearchSectionProps {
   role?: UserRole;
+  isAuthenticated?: boolean;
   currentUserName?: string;
   cpgProtocols: CpgProtocol[];
   researchProjects: ResearchProject[];
@@ -39,10 +40,12 @@ interface LibraryResearchSectionProps {
   referenceCheckouts: ReferenceCheckoutRecord[];
   onCheckoutMaterial: (materialId: string) => void;
   onReturnMaterial: (checkoutId: string) => void;
+  onRequireLogin?: () => void;
 }
 
 export function LibraryResearchSection({
   role = 'student',
+  isAuthenticated = true,
   currentUserName = 'นศพ.ธนภัทร ศรีสุรินทร์',
   cpgProtocols,
   researchProjects,
@@ -59,6 +62,7 @@ export function LibraryResearchSection({
   referenceCheckouts,
   onCheckoutMaterial,
   onReturnMaterial,
+  onRequireLogin,
 }: LibraryResearchSectionProps) {
   const [cpgSearch, setCpgSearch] = useState('');
   const [selectedCpg, setSelectedCpg] = useState<CpgProtocol | null>(null);
@@ -94,7 +98,8 @@ export function LibraryResearchSection({
       : researchProjects.filter((p) => p.year === selectedResearchYear);
 
   const canManageIrbStatus =
-    role === 'faculty' || role === 'course_officer' || role === 'admin';
+    isAuthenticated &&
+    (role === 'faculty' || role === 'course_officer' || role === 'admin');
 
   const handleResearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -194,6 +199,7 @@ export function LibraryResearchSection({
       {/* Resource & Conference Room Booking + Reference Material Checkout */}
       <ResourceBookingPanel
         role={role}
+        isAuthenticated={isAuthenticated}
         currentUserName={currentUserName}
         rooms={rooms}
         timeSlots={timeSlots}
@@ -204,6 +210,7 @@ export function LibraryResearchSection({
         checkouts={referenceCheckouts}
         onCheckoutMaterial={onCheckoutMaterial}
         onReturnMaterial={onReturnMaterial}
+        onRequireLogin={onRequireLogin}
       />
 
       {/* Research & IRB Analytics Dashboard (Recharts PieChart & Yearly Statistics) */}
@@ -229,15 +236,30 @@ export function LibraryResearchSection({
             </div>
             <button
               type="button"
-              onClick={() => setShowResearchForm((prev) => !prev)}
+              onClick={() => {
+                if (!isAuthenticated) {
+                  onRequireLogin?.();
+                  return;
+                }
+                setShowResearchForm((prev) => !prev);
+              }}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              ยื่นข้อเสนอวิจัยใหม่
+              {isAuthenticated ? (
+                <>
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>ยื่นข้อเสนอวิจัยใหม่</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>เข้าสู่ระบบเพื่อยื่นวิจัย</span>
+                </>
+              )}
             </button>
           </div>
 
-          {showResearchForm && (
+          {isAuthenticated && showResearchForm && (
             <form
               onSubmit={handleResearchSubmit}
               className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3"
@@ -365,83 +387,111 @@ export function LibraryResearchSection({
             </p>
           </div>
 
-          <form onSubmit={handleWelfareSubmit} className="space-y-3.5">
-            <div className="inline-flex w-full p-1 bg-slate-100 rounded-lg">
-              {(['นัดพบอาจารย์ที่ปรึกษา', 'แจ้งซ่อมหอพัก'] as const).map((t) => (
+          {!isAuthenticated ? (
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 text-center space-y-3">
+              <div className="w-10 h-10 rounded-lg bg-[#0F2A4A]/10 text-[#0F2A4A] inline-flex items-center justify-center mx-auto">
+                <Lock className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold text-slate-900">
+                  สงวนสิทธิ์ข้อมูลหอพักและคำร้องปรึกษาอาจารย์ (PDPA)
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  ข้อมูลการแจ้งซ่อมห้องพักนักศึกษาและคำขอนัดหมายอาจารย์ที่ปรึกษาเป็นข้อมูลส่วนบุคคล กรุณาเข้าสู่ระบบเพื่อยื่นคำร้องและติดตามสถานะ
+                </p>
+              </div>
+              {onRequireLogin && (
                 <button
-                  key={t}
                   type="button"
-                  onClick={() => setWelType(t)}
-                  className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                    welType === t
-                      ? 'bg-white text-[#0F2A4A] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  onClick={onRequireLogin}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg cursor-pointer"
                 >
-                  {t}
+                  <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>เข้าสู่ระบบสมาชิก ศพค.</span>
                 </button>
-              ))}
+              )}
             </div>
-
-            <input
-              type="text"
-              value={welSubject}
-              onChange={(e) => setWelSubject(e.target.value)}
-              placeholder={
-                welType === 'นัดพบอาจารย์ที่ปรึกษา'
-                  ? 'หัวข้อที่ต้องการปรึกษา...'
-                  : 'รายการแจ้งซ่อม เช่น หลอดไฟห้องน้ำ / เครื่องปรับอากาศ...'
-              }
-              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-            />
-            <input
-              type="text"
-              value={welPreferred}
-              onChange={(e) => setWelPreferred(e.target.value)}
-              placeholder={
-                welType === 'นัดพบอาจารย์ที่ปรึกษา'
-                  ? 'วันและเวลาที่สะดวก'
-                  : 'อาคารและหมายเลขห้องพัก (เช่น อาคาร B ห้อง 508)'
-              }
-              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-            />
-            <textarea
-              rows={2}
-              value={welDetail}
-              onChange={(e) => setWelDetail(e.target.value)}
-              placeholder="รายละเอียดเพิ่มเติม..."
-              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-            />
-            <button
-              type="submit"
-              className="w-full py-2 text-sm font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer"
-            >
-              ส่งคำร้องถึงงานกิจการนักศึกษา
-            </button>
-          </form>
-
-          <div className="pt-2 border-t border-slate-200 space-y-3">
-            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              ประวัติคำร้องล่าสุด
-            </h3>
-            <div className="divide-y divide-slate-200">
-              {welfareRequests.map((req) => (
-                <div key={req.id} className="py-3 first:pt-0 last:pb-0 space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[#0F2A4A]">{req.type}</span>
-                    <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      {req.status}
-                    </span>
-                  </div>
-                  <div className="text-sm font-medium text-slate-900">{req.subject}</div>
-                  <div className="text-xs text-slate-500">
-                    {req.preferredDateOrRoom} · ส่งเมื่อ {req.submittedAt}
-                  </div>
+          ) : (
+            <>
+              <form onSubmit={handleWelfareSubmit} className="space-y-3.5">
+                <div className="inline-flex w-full p-1 bg-slate-100 rounded-lg">
+                  {(['นัดพบอาจารย์ที่ปรึกษา', 'แจ้งซ่อมหอพัก'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setWelType(t)}
+                      className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                        welType === t
+                          ? 'bg-white text-[#0F2A4A] shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
+
+                <input
+                  type="text"
+                  value={welSubject}
+                  onChange={(e) => setWelSubject(e.target.value)}
+                  placeholder={
+                    welType === 'นัดพบอาจารย์ที่ปรึกษา'
+                      ? 'หัวข้อที่ต้องการปรึกษา...'
+                      : 'รายการแจ้งซ่อม เช่น หลอดไฟห้องน้ำ / เครื่องปรับอากาศ...'
+                  }
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                />
+                <input
+                  type="text"
+                  value={welPreferred}
+                  onChange={(e) => setWelPreferred(e.target.value)}
+                  placeholder={
+                    welType === 'นัดพบอาจารย์ที่ปรึกษา'
+                      ? 'วันและเวลาที่สะดวก'
+                      : 'อาคารและหมายเลขห้องพัก (เช่น อาคาร B ห้อง 508)'
+                  }
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                />
+                <textarea
+                  rows={2}
+                  value={welDetail}
+                  onChange={(e) => setWelDetail(e.target.value)}
+                  placeholder="รายละเอียดเพิ่มเติม..."
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                />
+                <button
+                  type="submit"
+                  className="w-full py-2 text-sm font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer"
+                >
+                  ส่งคำร้องถึงงานกิจการนักศึกษา
+                </button>
+              </form>
+
+              <div className="pt-2 border-t border-slate-200 space-y-3">
+                <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  ประวัติคำร้องล่าสุด
+                </h3>
+                <div className="divide-y divide-slate-200">
+                  {welfareRequests.map((req) => (
+                    <div key={req.id} className="py-3 first:pt-0 last:pb-0 space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-[#0F2A4A]">{req.type}</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          {req.status}
+                        </span>
+                      </div>
+                      <div className="text-sm font-medium text-slate-900">{req.subject}</div>
+                      <div className="text-xs text-slate-500">
+                        {req.preferredDateOrRoom} · ส่งเมื่อ {req.submittedAt}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
         </section>
       </div>
 

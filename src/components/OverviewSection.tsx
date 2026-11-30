@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Clock,
   LayoutGrid,
+  Lock,
   Megaphone,
   Plus,
   Search,
@@ -71,6 +72,7 @@ import { WorkforceCohortDashboard } from './WorkforceCohortDashboard';
 
 interface OverviewSectionProps {
   role: UserRole;
+  isAuthenticated?: boolean;
   homeSubSection: HomeSubSection;
   onSelectHomeSubSection: (sub: HomeSubSection) => void;
   currentStudentId: string;
@@ -86,6 +88,7 @@ interface OverviewSectionProps {
   supportStaff: SupportStaffRecord[];
   activityEvents: ActivityCalendarEvent[];
   activityGallery: ActivityGalleryItem[];
+  onSaveActivityGallery?: (next: ActivityGalleryItem[]) => void;
   rooms: RoomResource[];
   roomTimeSlots: string[];
   roomBookings: RoomBooking[];
@@ -127,6 +130,7 @@ interface OverviewSectionProps {
   }) => QuizCompletionRecord;
   onNavigateTab: (tab: ActiveTab) => void;
   onOpenNewLogbook: () => void;
+  onRequireLogin?: () => void;
   onNotify?: (msg: string) => void;
 }
 
@@ -146,6 +150,7 @@ const HOME_SUBSECTION_TITLES: Record<HomeSubSection, string> = {
 
 export function OverviewSection({
   role,
+  isAuthenticated = true,
   homeSubSection,
   onSelectHomeSubSection,
   currentStudentId,
@@ -161,6 +166,7 @@ export function OverviewSection({
   supportStaff,
   activityEvents,
   activityGallery,
+  onSaveActivityGallery,
   rooms,
   roomTimeSlots,
   roomBookings,
@@ -191,6 +197,7 @@ export function OverviewSection({
   onCompleteClinicalQuiz,
   onNavigateTab,
   onOpenNewLogbook,
+  onRequireLogin,
   onNotify,
 }: OverviewSectionProps) {
   const [annFilter, setAnnFilter] = useState<'ทั้งหมด' | Announcement['category']>('ทั้งหมด');
@@ -238,7 +245,8 @@ export function OverviewSection({
   const uploadedPhotoCount = cohortStudents.filter((s) => Boolean(studentPhotos[s.studentId])).length;
   const spotlightStudents = cohortStudents.filter((s) => Boolean(studentPhotos[s.studentId])).slice(0, 6);
   const activeStudent = cohortStudents.find((s) => s.studentId === currentStudentId);
-  const isBackOfficeManager = role === 'admin' || role === 'course_officer';
+  const isBackOfficeManager =
+    isAuthenticated && (role === 'admin' || role === 'course_officer');
   const earnedBadges = badges.filter((b) => b.earned);
 
   const year4Count = cohortStudents.filter((s) => s.yearLevel === '4').length;
@@ -317,8 +325,13 @@ export function OverviewSection({
           onClick: () => onSelectHomeSubSection('usage'),
         },
         {
-          label: 'ทำเนียบเต็ม & รูปถ่ายสมาชิกทั้งหมด',
-          onClick: () => onOpenPersonnelDirectory('student', 'ทั้งหมด'),
+          label: isAuthenticated
+            ? 'ทำเนียบเต็ม & รูปถ่ายสมาชิกทั้งหมด'
+            : 'ทำเนียบแพทย์ Intern · พี่เลี้ยง · ประจำบ้าน',
+          onClick: () =>
+            isAuthenticated
+              ? onOpenPersonnelDirectory('student', 'ทั้งหมด')
+              : onOpenPersonnelDirectory('intern', 'ทั้งหมด'),
         },
       ],
     },
@@ -329,14 +342,16 @@ export function OverviewSection({
       icon: ClipboardList,
       items: [
         {
-          label: 'ตารางหมุนเวียนวอร์ด & QR Check-in',
+          label: 'ตารางหมุนเวียนวอร์ด & หลักสูตร',
           onClick: () => onNavigateTab('curriculum'),
         },
         {
-          label: 'E-Logbook · ประเมิน OSCE/EPA & MPL',
+          label: isAuthenticated
+            ? 'E-Logbook · ประเมิน OSCE/EPA & MPL'
+            : 'E-Logbook · ประเมิน OSCE/EPA (ต้องเข้าสู่ระบบ)',
           onClick: () => onNavigateTab('assessment'),
         },
-        ...(role === 'admin' && onOpenAdminBackOffice
+        ...(isAuthenticated && role === 'admin' && onOpenAdminBackOffice
           ? [
               {
                 label: 'ระบบหลังบ้านจัดการข้อมูลทั้งหมด (Admin)',
@@ -453,10 +468,13 @@ export function OverviewSection({
 
                   <button
                     type="button"
-                    onClick={onOpenNewLogbook}
+                    onClick={isAuthenticated ? onOpenNewLogbook : () => onRequireLogin?.()}
                     className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-white/10 border border-sky-200/30 rounded-lg hover:bg-white/20 hover:border-sky-200/50 transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    บันทึกเคส E-Logbook
+                    {!isAuthenticated && <Lock className="w-4 h-4 text-[#7DD3FC]" aria-hidden="true" />}
+                    <span>
+                      {isAuthenticated ? 'บันทึกเคส E-Logbook' : 'เข้าสู่ระบบ (E-Logbook · ประเมินผล)'}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -485,7 +503,11 @@ export function OverviewSection({
             <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-sky-100 bg-white">
               <button
                 type="button"
-                onClick={() => onOpenPersonnelDirectory('student', 'ทั้งหมด')}
+                onClick={() =>
+                  isAuthenticated
+                    ? onOpenPersonnelDirectory('student', 'ทั้งหมด')
+                    : onSelectHomeSubSection('directory')
+                }
                 className="p-5 sm:p-6 text-left hover:bg-sky-50/70 transition-colors cursor-pointer group"
               >
                 <div className="text-xs font-medium text-slate-500">นักศึกษาแพทย์ชั้นคลินิก</div>
@@ -587,109 +609,152 @@ export function OverviewSection({
             </div>
           </section>
 
-          {/* Student Profile Card & Cohort Portrait Directory Strip */}
-          <section className="clinical-surface clinical-surface-interactive rounded-2xl p-6 sm:p-7 animate-med-fade-up-delay-1">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="flex items-start sm:items-center gap-4 sm:gap-5">
-                <StudentAvatar
-                  studentId={currentStudentId}
-                  studentName={currentStudentName}
-                  studentPhotos={studentPhotos}
-                  size="xl"
-                />
-                <div className="space-y-1">
-                  <div className="text-xs font-semibold text-[#0284C7]">
-                    {isBackOfficeManager
-                      ? 'ฐานข้อมูลทำเนียบนักศึกษาและรูปถ่ายประจำตัว'
-                      : 'ข้อมูลนักศึกษาแพทย์ประจำตัว (Clinical Student Profile)'}
-                  </div>
-                  <h2 className="text-lg sm:text-xl font-semibold text-[#04183B]">
-                    {currentStudentName}
-                  </h2>
-                  <div className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
-                    <span>รหัสนักศึกษา {currentStudentId}</span>
-                    <span aria-hidden="true" className="text-slate-300">·</span>
-                    <span>
-                      {activeStudent
-                        ? `ชั้นปีที่ ${activeStudent.yearLevel}${activeStudent.yearLevel === '6' ? ' (Extern)' : ''} ${activeStudent.group}`
-                        : 'ชั้นปีที่ 6 (Extern) กลุ่ม A'}
-                    </span>
-                    <span aria-hidden="true" className="text-slate-300">·</span>
-                    <span>อาจารย์ที่ปรึกษา: นพ.เอกรัตน์ วัฒนสุรินทร์</span>
-                  </div>
-                  <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums">
-                    <span>GPAX สะสม: <strong className="text-[#08347A]">3.82</strong></span>
-                    <span>E-Logbook รับรองแล้ว: <strong className="text-[#0284C7]">{approvedLogbookCount} เคส</strong></span>
-                    <span>Learning Streak: <strong className="text-amber-700">{learningStreak.currentStreakDays} วัน ({learningStreak.totalPoints.toLocaleString('th-TH')} คะแนน)</strong></span>
-                    <span>รูปถ่ายนักศึกษาในระบบ: <strong className="text-slate-900">{uploadedPhotoCount}/{cohortStudents.length} คน</strong></span>
-                  </div>
+          {/* Student Profile Card (Authenticated) OR PDPA Member Access Banner (Public Visitor) */}
+          {isAuthenticated ? (
+            <section className="clinical-surface clinical-surface-interactive rounded-2xl p-6 sm:p-7 animate-med-fade-up-delay-1">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="flex items-start sm:items-center gap-4 sm:gap-5">
+                  <StudentAvatar
+                    studentId={currentStudentId}
+                    studentName={currentStudentName}
+                    studentPhotos={studentPhotos}
+                    size="xl"
+                  />
+                  <div className="space-y-1">
+                    <div className="text-xs font-semibold text-[#0284C7]">
+                      {isBackOfficeManager
+                        ? 'ฐานข้อมูลทำเนียบนักศึกษาและรูปถ่ายประจำตัว'
+                        : 'ข้อมูลนักศึกษาแพทย์ประจำตัว (Clinical Student Profile)'}
+                    </div>
+                    <h2 className="text-lg sm:text-xl font-semibold text-[#04183B]">
+                      {currentStudentName}
+                    </h2>
+                    <div className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
+                      <span>รหัสนักศึกษา {currentStudentId}</span>
+                      <span aria-hidden="true" className="text-slate-300">·</span>
+                      <span>
+                        {activeStudent
+                          ? `ชั้นปีที่ ${activeStudent.yearLevel}${activeStudent.yearLevel === '6' ? ' (Extern)' : ''} ${activeStudent.group}`
+                          : 'ชั้นปีที่ 6 (Extern) กลุ่ม A'}
+                      </span>
+                      <span aria-hidden="true" className="text-slate-300">·</span>
+                      <span>อาจารย์ที่ปรึกษา: นพ.เอกรัตน์ วัฒนสุรินทร์</span>
+                    </div>
+                    <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums">
+                      <span>GPAX สะสม: <strong className="text-[#08347A]">3.82</strong></span>
+                      <span>E-Logbook รับรองแล้ว: <strong className="text-[#0284C7]">{approvedLogbookCount} เคส</strong></span>
+                      <span>Learning Streak: <strong className="text-amber-700">{learningStreak.currentStreakDays} วัน ({learningStreak.totalPoints.toLocaleString('th-TH')} คะแนน)</strong></span>
+                      <span>รูปถ่ายนักศึกษาในระบบ: <strong className="text-slate-900">{uploadedPhotoCount}/{cohortStudents.length} คน</strong></span>
+                    </div>
 
-                  <div className="pt-2.5 flex flex-wrap items-center gap-2">
-                    {earnedBadges.map((badge) => (
-                      <div
-                        key={badge.id}
-                        title={`${badge.title} — ${badge.criteriaText}`}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium ${
-                          badge.tier === 'gold'
-                            ? 'bg-amber-50 border-amber-200 text-amber-900'
-                            : badge.tier === 'teal'
-                              ? 'bg-sky-50 border-sky-200 text-[#0284C7]'
-                              : 'bg-indigo-50/70 border-indigo-200 text-[#08347A]'
-                        }`}
+                    <div className="pt-2.5 flex flex-wrap items-center gap-2">
+                      {earnedBadges.map((badge) => (
+                        <div
+                          key={badge.id}
+                          title={`${badge.title} — ${badge.criteriaText}`}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium ${
+                            badge.tier === 'gold'
+                              ? 'bg-amber-50 border-amber-200 text-amber-900'
+                              : badge.tier === 'teal'
+                                ? 'bg-sky-50 border-sky-200 text-[#0284C7]'
+                                : 'bg-indigo-50/70 border-indigo-200 text-[#08347A]'
+                          }`}
+                        >
+                          <BadgeGlyph iconKey={badge.iconKey} className="w-3.5 h-3.5 shrink-0" />
+                          <span>{badge.shortTitle}</span>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => onNavigateTab('curriculum')}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#0284C7] hover:text-[#08347A] underline underline-offset-2 cursor-pointer tabular-nums"
                       >
-                        <BadgeGlyph iconKey={badge.iconKey} className="w-3.5 h-3.5 shrink-0" />
-                        <span>{badge.shortTitle}</span>
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => onNavigateTab('curriculum')}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#0284C7] hover:text-[#08347A] underline underline-offset-2 cursor-pointer tabular-nums"
-                    >
-                      <span>ดูเหรียญความสำเร็จ ({earnedBadges.length}/{badges.length})</span>
-                      <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                    </button>
+                        <span>ดูเหรียญความสำเร็จ ({earnedBadges.length}/{badges.length})</span>
+                        <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 shrink-0">
-                <div className="flex items-center -space-x-2">
-                  {spotlightStudents.map((st) => (
-                    <StudentAvatar
-                      key={st.studentId}
-                      studentId={st.studentId}
-                      studentName={st.studentName}
-                      studentPhotos={studentPhotos}
-                      size="sm"
-                      className="ring-2 ring-white"
-                    />
-                  ))}
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 shrink-0">
+                  <div className="flex items-center -space-x-2">
+                    {spotlightStudents.map((st) => (
+                      <StudentAvatar
+                        key={st.studentId}
+                        studentId={st.studentId}
+                        studentName={st.studentName}
+                        studentPhotos={studentPhotos}
+                        size="sm"
+                        className="ring-2 ring-white"
+                      />
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={onOpenStudentDirectory}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
+                      isBackOfficeManager
+                        ? 'bg-[#08347A] text-white hover:bg-[#0D58CF] shadow-xs'
+                        : 'bg-sky-50/80 text-[#08347A] border border-sky-200 hover:bg-sky-100'
+                    }`}
+                  >
+                    {isBackOfficeManager ? (
+                      <Camera className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Users className="w-4 h-4" aria-hidden="true" />
+                    )}
+                    <span>
+                      {isBackOfficeManager
+                        ? 'อัปโหลดและจัดการรูปนักศึกษา'
+                        : 'ดูทำเนียบนักศึกษาทั้งหมด'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          ) : (
+            <section className="clinical-surface rounded-2xl p-6 sm:p-7 border border-sky-200/90 bg-gradient-to-r from-sky-50/80 via-white to-sky-50/60 animate-med-fade-up-delay-1">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div className="flex items-start gap-4">
+                  <div className="w-11 h-11 rounded-xl bg-[#08347A] text-[#38BDF8] flex items-center justify-center shrink-0 shadow-xs">
+                    <Lock className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-xs font-semibold text-[#0284C7]">
+                      มาตรฐานความปลอดภัยข้อมูลและการคุ้มครองข้อมูลส่วนบุคคล (PDPA)
+                    </div>
+                    <h2 className="text-base sm:text-lg font-bold text-[#04183B]">
+                      พื้นที่สมาชิก: E-Logbook, ระบบประเมินผล OSCE/EPA และข้อมูลส่วนบุคคล
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
+                      บุคคลทั่วไปสามารถเข้าชมข้อมูลหน่วยงาน หน้าหลัก หลักสูตรและเวร และคลังความรู้ได้ทันทีโดยไม่ต้องเข้าสู่ระบบ
+                      สำหรับระบบ E-Logbook แบบประเมินผล และรายชื่อนักศึกษาแพทย์จะเปิดเฉพาะสมาชิกที่ยืนยันตัวตนเท่านั้น
+                    </p>
+                  </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={onOpenStudentDirectory}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
-                    isBackOfficeManager
-                      ? 'bg-[#08347A] text-white hover:bg-[#0D58CF] shadow-xs'
-                      : 'bg-sky-50/80 text-[#08347A] border border-sky-200 hover:bg-sky-100'
-                  }`}
-                >
-                  {isBackOfficeManager ? (
-                    <Camera className="w-4 h-4" aria-hidden="true" />
-                  ) : (
-                    <Users className="w-4 h-4" aria-hidden="true" />
-                  )}
-                  <span>
-                    {isBackOfficeManager
-                      ? 'อัปโหลดและจัดการรูปนักศึกษา'
-                      : 'ดูทำเนียบนักศึกษาทั้งหมด'}
-                  </span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('logbook')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+                    <span>เข้าสู่ระบบ E-Logbook</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('assessment')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#08347A] bg-white hover:bg-sky-50 border border-sky-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <span>เข้าสู่ระบบแบบประเมิน</span>
+                  </button>
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          )}
         </>
       )}
 
@@ -732,17 +797,18 @@ export function OverviewSection({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {(role === 'faculty' || role === 'course_officer' || role === 'admin') && (
-                  <button
-                    type="button"
-                    onClick={() => setShowNewAnnForm((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                    เพิ่มข่าว/ประกาศ
-                  </button>
-                )}
-                {role === 'admin' && onOpenAdminSection && (
+                {isAuthenticated &&
+                  (role === 'faculty' || role === 'course_officer' || role === 'admin') && (
+                    <button
+                      type="button"
+                      onClick={() => setShowNewAnnForm((prev) => !prev)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      เพิ่มข่าว/ประกาศ
+                    </button>
+                  )}
+                {isAuthenticated && role === 'admin' && onOpenAdminSection && (
                   <button
                     type="button"
                     onClick={() => onOpenAdminSection('institutional', 'announcements')}
@@ -949,14 +1015,21 @@ export function OverviewSection({
                     </span>
                     <button
                       type="button"
-                      onClick={() => onToggleConferenceCheckIn(conf.id)}
+                      onClick={() =>
+                        isAuthenticated ? onToggleConferenceCheckIn(conf.id) : onRequireLogin?.()
+                      }
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                        conf.checkedIn
+                        isAuthenticated && conf.checkedIn
                           ? 'bg-sky-50 text-[#0284C7] border border-sky-200 hover:bg-sky-100'
                           : 'bg-[#08347A] text-white hover:bg-[#0D58CF]'
                       }`}
                     >
-                      {conf.checkedIn ? (
+                      {!isAuthenticated ? (
+                        <>
+                          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                          เข้าสู่ระบบเพื่อ Check-in
+                        </>
+                      ) : conf.checkedIn ? (
                         <>
                           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                           ลงชื่อเข้าร่วมแล้ว
@@ -984,22 +1057,25 @@ export function OverviewSection({
             events={activityEvents}
             exams={exams}
             onOpenAdminCalendar={
-              onOpenAdminSection
+              isAuthenticated && onOpenAdminSection
                 ? () => onOpenAdminSection('institutional', 'activityEvents')
                 : undefined
             }
           />
 
-          <NotificationsPanel
-            exams={exams}
-            logbookEntries={logbookEntries}
-            shifts={shifts}
-            currentStudentName={currentStudentName}
-            onNavigateTab={onNavigateTab}
-          />
+          {isAuthenticated && (
+            <NotificationsPanel
+              exams={exams}
+              logbookEntries={logbookEntries}
+              shifts={shifts}
+              currentStudentName={currentStudentName}
+              onNavigateTab={onNavigateTab}
+            />
+          )}
 
           <WardRotationCalendar
             role={role}
+            isAuthenticated={isAuthenticated}
             shifts={shifts}
             studentPhotos={studentPhotos}
             currentStudentName={currentStudentName}
@@ -1013,6 +1089,7 @@ export function OverviewSection({
         <div id="home-section-rooms" className="animate-med-fade-up">
           <ResourceBookingPanel
             role={role}
+            isAuthenticated={isAuthenticated}
             currentUserName={authenticatedDisplayName ?? currentStudentName}
             rooms={rooms}
             timeSlots={roomTimeSlots}
@@ -1025,10 +1102,11 @@ export function OverviewSection({
             onReturnMaterial={onReturnMaterial}
             roomOnlyMode={true}
             onOpenAdminRooms={
-              onOpenAdminSection
+              isAuthenticated && onOpenAdminSection
                 ? () => onOpenAdminSection('shifts', 'roomBookings')
                 : undefined
             }
+            onRequireLogin={onRequireLogin}
           />
         </div>
       )}
@@ -1037,9 +1115,11 @@ export function OverviewSection({
       {showGallery && (
         <ActivityGalleryPanel
           role={role}
+          isAuthenticated={isAuthenticated}
           galleryItems={activityGallery}
+          onSaveGalleryItems={onSaveActivityGallery}
           onOpenAdminGallery={
-            onOpenAdminSection
+            isAuthenticated && onOpenAdminSection
               ? () => onOpenAdminSection('institutional', 'activityGallery')
               : undefined
           }
@@ -1051,11 +1131,13 @@ export function OverviewSection({
         <div id="home-section-directory" className="space-y-4">
           <WorkforceCohortDashboard
             role={role}
+            isAuthenticated={isAuthenticated}
             cohortStudents={cohortStudents}
             clinicalPersonnel={clinicalPersonnel}
             studentPhotos={studentPhotos}
             onOpenPersonnelDirectory={onOpenPersonnelDirectory}
-            onOpenAdminBackOffice={onOpenAdminBackOffice}
+            onOpenAdminBackOffice={isAuthenticated ? onOpenAdminBackOffice : undefined}
+            onRequireLogin={onRequireLogin}
           />
         </div>
       )}
@@ -1064,8 +1146,10 @@ export function OverviewSection({
       {showUsage && (
         <div id="home-section-usage" className="space-y-4">
           <UsageAnalyticsDashboard
+            isAuthenticated={isAuthenticated}
             usageEvents={usageEvents}
             onNotify={onNotify}
+            onRequireLogin={onRequireLogin}
           />
         </div>
       )}
@@ -1073,51 +1157,55 @@ export function OverviewSection({
       {/* Clinical Progress, Logbook Analytics, Quiz & Facilities */}
       {showClinical && (
         <div className="space-y-8">
-          <DailyMedicalDigestPanel
-            currentStudentName={currentStudentName}
-            shifts={shifts}
-            logbookEntries={logbookEntries}
-          />
+          {isAuthenticated && (
+            <>
+              <DailyMedicalDigestPanel
+                currentStudentName={currentStudentName}
+                shifts={shifts}
+                logbookEntries={logbookEntries}
+              />
 
-          <ClinicalKnowledgeCheckPanel
-            currentStudentName={currentStudentName}
-            yearLevel={activeStudent?.yearLevel ?? '6'}
-            shifts={shifts}
-            logbookEntries={logbookEntries}
-            learningStreak={learningStreak}
-            onCompleteQuiz={onCompleteClinicalQuiz}
-          />
+              <ClinicalKnowledgeCheckPanel
+                currentStudentName={currentStudentName}
+                yearLevel={activeStudent?.yearLevel ?? '6'}
+                shifts={shifts}
+                logbookEntries={logbookEntries}
+                learningStreak={learningStreak}
+                onCompleteQuiz={onCompleteClinicalQuiz}
+              />
 
-          <ClinicalCaseDiversityPanel
-            logbookEntries={logbookEntries}
-            onOpenNewLogbook={onOpenNewLogbook}
-            onNavigateLogbook={() => onNavigateTab('logbook')}
-          />
+              <ClinicalCaseDiversityPanel
+                logbookEntries={logbookEntries}
+                onOpenNewLogbook={onOpenNewLogbook}
+                onNavigateLogbook={() => onNavigateTab('logbook')}
+              />
 
-          <ClinicalCaseDensityMap
-            currentStudentName={currentStudentName}
-            shifts={shifts}
-            logbookEntries={logbookEntries}
-            bedsideCheckIns={bedsideCheckIns}
-            conferences={conferences}
-            onOpenNewLogbook={onOpenNewLogbook}
-            onNavigateTab={onNavigateTab}
-          />
+              <ClinicalCaseDensityMap
+                currentStudentName={currentStudentName}
+                shifts={shifts}
+                logbookEntries={logbookEntries}
+                bedsideCheckIns={bedsideCheckIns}
+                conferences={conferences}
+                onOpenNewLogbook={onOpenNewLogbook}
+                onNavigateTab={onNavigateTab}
+              />
 
-          <AcademicPortfolioSnapshot
-            role={role}
-            currentStudentId={currentStudentId}
-            currentStudentName={currentStudentName}
-            courseGrades={courseGrades}
-            studentScores={studentScores}
-            gradingConfigs={gradingConfigs}
-            evaluations={evaluations}
-            exams={exams}
-            shifts={shifts}
-            conferences={conferences}
-            bedsideCheckIns={bedsideCheckIns}
-            onNavigateTab={onNavigateTab}
-          />
+              <AcademicPortfolioSnapshot
+                role={role}
+                currentStudentId={currentStudentId}
+                currentStudentName={currentStudentName}
+                courseGrades={courseGrades}
+                studentScores={studentScores}
+                gradingConfigs={gradingConfigs}
+                evaluations={evaluations}
+                exams={exams}
+                shifts={shifts}
+                conferences={conferences}
+                bedsideCheckIns={bedsideCheckIns}
+                onNavigateTab={onNavigateTab}
+              />
+            </>
+          )}
 
           <section className="space-y-6 animate-med-fade-up-delay-2">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">

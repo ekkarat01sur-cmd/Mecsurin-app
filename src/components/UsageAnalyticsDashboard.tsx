@@ -34,8 +34,10 @@ import {
 } from '../utils/usageAnalytics';
 
 interface UsageAnalyticsDashboardProps {
+  isAuthenticated?: boolean;
   usageEvents: PortalUsageEvent[];
   onNotify?: (msg: string) => void;
+  onRequireLogin?: () => void;
 }
 
 type TimeGranularity = 'yearly' | 'monthly' | 'daily';
@@ -64,8 +66,10 @@ function formatThaiTime(isoTimestamp: string): string {
 }
 
 export function UsageAnalyticsDashboard({
+  isAuthenticated = true,
   usageEvents,
   onNotify,
+  onRequireLogin,
 }: UsageAnalyticsDashboardProps) {
   const nowParts = useMemo(() => getBangkokParts(), []);
   const yesterdayParts = useMemo(
@@ -294,6 +298,10 @@ export function UsageAnalyticsDashboard({
           <button
             type="button"
             onClick={() => {
+              if (!isAuthenticated) {
+                onRequireLogin?.();
+                return;
+              }
               exportUsageAnalyticsCsv(
                 periodEvents,
                 `surin-mec-usage-${granularity}`
@@ -779,7 +787,9 @@ export function UsageAnalyticsDashboard({
                         {formatThaiTime(ev.isoTimestamp)}
                       </td>
                       <td className="py-2.5 px-4">
-                        <div className="font-medium text-slate-900">{ev.actorName}</div>
+                        <div className="font-medium text-slate-900">
+                          {isAuthenticated ? ev.actorName : `${ROLE_THAI_LABELS[ev.role]} (สงวนนาม PDPA)`}
+                        </div>
                         <div className="text-[11px] text-slate-500">
                           {ROLE_THAI_LABELS[ev.role]}
                         </div>

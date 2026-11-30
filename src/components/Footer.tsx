@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react';
 import { ActiveTab } from '../types/medicalSchool';
 import { AgencyLogo } from './AgencyLogo';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -9,11 +10,7 @@ interface FooterProps {
 
 export function Footer({ isAuthenticated = true, onSelectTab }: FooterProps) {
   return (
-    <footer
-      className={`mt-16 bg-gradient-to-r from-[#04183B] via-[#073070] to-[#08347A] text-sky-100/85 ${
-        isAuthenticated ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0' : 'pb-0'
-      }`}
-    >
+    <footer className="mt-16 bg-gradient-to-r from-[#04183B] via-[#073070] to-[#08347A] text-sky-100/85 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="med-gold-hairline w-full" aria-hidden="true" />
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-3.5">
@@ -29,45 +26,43 @@ export function Footer({ isAuthenticated = true, onSelectTab }: FooterProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-sky-100/85">
-          {isAuthenticated && (
-            <>
-              <button
-                type="button"
-                onClick={() => onSelectTab('overview')}
-                className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                หน้าหลัก
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectTab('curriculum')}
-                className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                หลักสูตรและตารางเวร
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectTab('logbook')}
-                className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                E-Logbook
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectTab('assessment')}
-                className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                ประเมินผล OSCE / EPA
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectTab('library')}
-                className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                คลังแนวทางเวชปฏิบัติ (CPG)
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            onClick={() => onSelectTab('overview')}
+            className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            หน้าหลัก
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectTab('curriculum')}
+            className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            หลักสูตรและตารางเวร
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectTab('logbook')}
+            className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
+          >
+            <span>E-Logbook</span>
+            {!isAuthenticated && <Lock className="w-3 h-3 text-amber-300" aria-hidden="true" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectTab('assessment')}
+            className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
+          >
+            <span>ประเมินผล OSCE / EPA</span>
+            {!isAuthenticated && <Lock className="w-3 h-3 text-amber-300" aria-hidden="true" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectTab('library')}
+            className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            คลังแนวทางเวชปฏิบัติ (CPG)
+          </button>
           <PWAInstallButton variant="footer" />
         </div>
       </div>

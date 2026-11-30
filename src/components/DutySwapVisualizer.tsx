@@ -17,11 +17,13 @@ import { StudentAvatar } from './StudentAvatar';
 
 interface DutySwapVisualizerProps {
   role: UserRole;
+  isAuthenticated?: boolean;
   shifts: DutyShift[];
   studentPhotos: StudentPhotoMap;
   currentStudentName?: string;
   onApproveSwap: (shiftId: string) => void;
   onOpenSwapModal: (shift: DutyShift) => void;
+  onRequireLogin?: () => void;
 }
 
 type SwapStatusFilter = 'all' | 'requested' | 'approved';
@@ -88,11 +90,13 @@ function isShiftInvolvingStudent(shift: DutyShift, studentName?: string): boolea
 
 export function DutySwapVisualizer({
   role,
+  isAuthenticated = true,
   shifts,
   studentPhotos,
   currentStudentName,
   onApproveSwap,
   onOpenSwapModal,
+  onRequireLogin,
 }: DutySwapVisualizerProps) {
   const [statusFilter, setStatusFilter] = useState<SwapStatusFilter>('all');
   const [scopeFilter, setScopeFilter] = useState<SwapScopeFilter>('all');
@@ -104,7 +108,9 @@ export function DutySwapVisualizer({
   const [canScrollRight, setCanScrollRight] = useState(false);
 
   const canApproveSwaps =
-    role === 'faculty' || role === 'course_officer' || role === 'admin';
+    isAuthenticated &&
+    (role === 'faculty' || role === 'course_officer' || role === 'admin');
+  const effectiveStudentName = isAuthenticated ? currentStudentName : undefined;
 
   // All shifts that have an active or completed swap exchange, ordered chronologically
   const allSwapShifts = useMemo(() => {
@@ -126,7 +132,7 @@ export function DutySwapVisualizer({
     for (const s of allSwapShifts) {
       if (s.swapStatus === 'requested') requested += 1;
       if (s.swapStatus === 'approved') approved += 1;
-      if (isShiftInvolvingStudent(s, currentStudentName)) involvingMe += 1;
+      if (isShiftInvolvingStudent(s, effectiveStudentName)) involvingMe += 1;
     }
     return {
       total: allSwapShifts.length,
@@ -134,20 +140,21 @@ export function DutySwapVisualizer({
       approved,
       involvingMe,
     };
-  }, [allSwapShifts, currentStudentName]);
+  }, [allSwapShifts, effectiveStudentName]);
 
   const filteredSwapShifts = useMemo(() => {
     return allSwapShifts.filter((s) => {
       if (statusFilter !== 'all' && s.swapStatus !== statusFilter) return false;
       if (
+        isAuthenticated &&
         scopeFilter === 'mine' &&
-        !isShiftInvolvingStudent(s, currentStudentName)
+        !isShiftInvolvingStudent(s, effectiveStudentName)
       ) {
         return false;
       }
       return true;
     });
-  }, [allSwapShifts, statusFilter, scopeFilter, currentStudentName]);
+  }, [allSwapShifts, statusFilter, isAuthenticated, scopeFilter, effectiveStudentName]);
 
   const activeSelectedShift = useMemo(() => {
     if (filteredSwapShifts.length === 0) return null;
@@ -253,7 +260,7 @@ export function DutySwapVisualizer({
           </div>
 
           {/* Scope Filter */}
-          {currentStudentName && (
+          {effectiveStudentName && (
             <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
               <button
                 type="button"
@@ -284,18 +291,24 @@ export function DutySwapVisualizer({
           {eligibleForNewSwap.length > 0 && (
             <button
               type="button"
-              onClick={() => setShowNewSwapPicker((prev) => !prev)}
+              onClick={() => {
+                if (!isAuthenticated) {
+                  onRequireLogin?.();
+                  return;
+                }
+                setShowNewSwapPicker((prev) => !prev);
+              }}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>ยื่นขอแลกเวรใหม่</span>
+              <span>{isAuthenticated ? 'ยื่นขอแลกเวรใหม่' : 'เข้าสู่ระบบเพื่อขอแลกเวร'}</span>
             </button>
           )}
         </div>
       </div>
 
       {/* Optional Quick Picker for initiating a new swap right from the Visualizer */}
-      {showNewSwapPicker && eligibleForNewSwap.length > 0 && (
+      {isAuthenticated && showNewSwapPicker && eligibleForNewSwap.length > 0 && (
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-slate-800">
@@ -353,9 +366,11 @@ export function DutySwapVisualizer({
           </div>
         </div>
         <div className="px-5 py-3.5 border-l border-slate-200 lg:border-l-0">
-          <div className="text-xs text-slate-500">เวรแลกเปลี่ยนที่เกี่ยวข้องกับฉัน</div>
+          <div className="text-xs text-slate-500">
+            {isAuthenticated ? 'เวรแลกเปลี่ยนที่เกี่ยวข้องกับฉัน' : 'ข้อมูลคู่แลกเปลี่ยนรายบุคคล (PDPA)'}
+          </div>
           <div className="mt-0.5 text-xl font-bold text-[#0F2A4A] tabular-nums">
-            {summary.involvingMe} รายการ
+            {isAuthenticated ? `${summary.involvingMe} รายการ` : 'สงวนสิทธิ์'}
           </div>
         </div>
       </div>
@@ -445,9 +460,13 @@ export function DutySwapVisualizer({
                   const isUpcoming = isoDate >= TODAY_ISO;
                   const involvesMe = isShiftInvolvingStudent(
                     shift,
-                    currentStudentName
+                    effectiveStudentName
                   );
                   const partner = resolveSwapPartner(shift);
+                  const maskedStudentLabel = `นศพ. ปี ${shift.studentYear} (PDPA)`;
+                  const maskedPartnerLabel = partner.yearLevel
+                    ? `คู่แลกเวร ปี ${partner.yearLevel}`
+                    : 'คู่แลกเวร (PDPA)';
 
                   return (
                     <div
@@ -557,14 +576,16 @@ export function DutySwapVisualizer({
                             <div className="flex items-center justify-between gap-2">
                               {/* Student 1 */}
                               <div className="flex items-center gap-2 min-w-0 flex-1">
-                                <StudentAvatar
-                                  studentName={shift.assignedStudent}
-                                  studentPhotos={studentPhotos}
-                                  size="xs"
-                                />
+                                {isAuthenticated && (
+                                  <StudentAvatar
+                                    studentName={shift.assignedStudent}
+                                    studentPhotos={studentPhotos}
+                                    size="xs"
+                                  />
+                                )}
                                 <div className="min-w-0">
                                   <div className="text-xs font-medium text-slate-900 truncate">
-                                    {shift.assignedStudent}
+                                    {isAuthenticated ? shift.assignedStudent : maskedStudentLabel}
                                   </div>
                                   <div className="text-[10px] text-slate-500 tabular-nums">
                                     ผู้ถือเวร · ปี {shift.studentYear}
@@ -581,7 +602,7 @@ export function DutySwapVisualizer({
                               <div className="flex items-center justify-end gap-2 min-w-0 flex-1 text-right">
                                 <div className="min-w-0">
                                   <div className="text-xs font-medium text-slate-900 truncate">
-                                    {partner.name}
+                                    {isAuthenticated ? partner.name : maskedPartnerLabel}
                                   </div>
                                   <div className="text-[10px] text-slate-500 tabular-nums">
                                     {partner.yearLevel
@@ -589,11 +610,13 @@ export function DutySwapVisualizer({
                                       : 'คู่แลกเวร'}
                                   </div>
                                 </div>
-                                <StudentAvatar
-                                  studentName={partner.name}
-                                  studentPhotos={studentPhotos}
-                                  size="xs"
-                                />
+                                {isAuthenticated && (
+                                  <StudentAvatar
+                                    studentName={partner.name}
+                                    studentPhotos={studentPhotos}
+                                    size="xs"
+                                  />
+                                )}
                               </div>
                             </div>
 
@@ -606,7 +629,7 @@ export function DutySwapVisualizer({
                           </div>
 
                           {/* Reason / Note */}
-                          {shift.swapNote && (
+                          {isAuthenticated && shift.swapNote && (
                             <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
                               {shift.swapNote}
                             </p>
@@ -671,7 +694,9 @@ export function DutySwapVisualizer({
                         </span>
                       </div>
                       <h3 className="text-base font-semibold text-slate-900 mt-1">
-                        รายละเอียดคำขอแลกเวร: {activeSelectedShift.assignedStudent} ↔ {partner.name}
+                        {isAuthenticated
+                          ? `รายละเอียดคำขอแลกเวร: ${activeSelectedShift.assignedStudent} ↔ ${partner.name}`
+                          : `รายละเอียดคำขอแลกเวร: นศพ. ชั้นปีที่ ${activeSelectedShift.studentYear} ↔ คู่แลกเวร (สงวนนาม PDPA)`}
                       </h3>
                     </div>
 
@@ -718,7 +743,9 @@ export function DutySwapVisualizer({
                           1. ยื่นคำขอแลกเวรและระบุคู่แลกเปลี่ยน
                         </div>
                         <div className="text-slate-500 mt-0.5">
-                          {activeSelectedShift.assignedStudent} ↔ {partner.name}
+                          {isAuthenticated
+                            ? `${activeSelectedShift.assignedStudent} ↔ ${partner.name}`
+                            : `นศพ. ชั้นปีที่ ${activeSelectedShift.studentYear} ↔ คู่แลกเวร (สงวนนาม PDPA)`}
                         </div>
                       </div>
                     </div>
@@ -782,7 +809,7 @@ export function DutySwapVisualizer({
                     </div>
                   </div>
 
-                  {activeSelectedShift.swapNote && (
+                  {isAuthenticated && activeSelectedShift.swapNote && (
                     <div className="text-xs text-slate-700 bg-white border border-slate-200 rounded-lg px-4 py-3 leading-relaxed">
                       <span className="font-semibold text-slate-900">
                         บันทึกเหตุผลและข้อมูลการแลกเวร:{' '}

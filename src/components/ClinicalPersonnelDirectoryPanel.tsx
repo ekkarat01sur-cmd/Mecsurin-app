@@ -6,6 +6,7 @@ import {
   GraduationCap,
   LayoutGrid,
   List,
+  Lock,
   Mail,
   Phone,
   Search,
@@ -31,6 +32,7 @@ export type DirectoryCategoryTab =
 
 interface ClinicalPersonnelDirectoryPanelProps {
   role: UserRole;
+  isAuthenticated?: boolean;
   personnel: ClinicalPersonnelRecord[];
   cohortStudents: CohortStudentRecord[];
   studentPhotos: StudentPhotoMap;
@@ -38,6 +40,7 @@ interface ClinicalPersonnelDirectoryPanelProps {
   initialYearFilter?: string;
   onOpenAdminBackOffice?: () => void;
   onOpenStudentPhotoDirectory?: () => void;
+  onRequireLogin?: () => void;
 }
 
 const CATEGORY_LABELS: Record<ClinicalPersonnelCategory, string> = {
@@ -66,6 +69,7 @@ function escapeCsvCell(val: string): string {
 
 export function ClinicalPersonnelDirectoryPanel({
   role,
+  isAuthenticated = true,
   personnel,
   cohortStudents,
   studentPhotos,
@@ -73,6 +77,7 @@ export function ClinicalPersonnelDirectoryPanel({
   initialYearFilter = 'ทั้งหมด',
   onOpenAdminBackOffice,
   onOpenStudentPhotoDirectory,
+  onRequireLogin,
 }: ClinicalPersonnelDirectoryPanelProps) {
   const [categoryTab, setCategoryTab] = useState<DirectoryCategoryTab>(initialCategory);
   const [yearFilter, setYearFilter] = useState<string>(initialYearFilter);
@@ -128,7 +133,7 @@ export function ClinicalPersonnelDirectoryPanel({
   }, [personnel, categoryTab, yearFilter, deptFilter, searchQuery]);
 
   const filteredStudents = useMemo(() => {
-    if (categoryTab !== 'student') return [];
+    if (!isAuthenticated || categoryTab !== 'student') return [];
     const q = searchQuery.trim().toLowerCase();
     return cohortStudents.filter((s) => {
       const yLabel = studentYearLabel(s.yearLevel);
@@ -141,7 +146,7 @@ export function ClinicalPersonnelDirectoryPanel({
         (s.advisorName ?? '').toLowerCase().includes(q);
       return matchYear && matchQuery;
     });
-  }, [cohortStudents, categoryTab, yearFilter, searchQuery]);
+  }, [cohortStudents, categoryTab, yearFilter, searchQuery, isAuthenticated]);
 
   const groupedYearSummary = useMemo(() => {
     if (categoryTab === 'student') {
@@ -167,6 +172,10 @@ export function ClinicalPersonnelDirectoryPanel({
   );
 
   const handleExportCsv = () => {
+    if (!isAuthenticated) {
+      onRequireLogin?.();
+      return;
+    }
     const bom = '\uFEFF';
     if (categoryTab === 'student') {
       const headers = ['รหัสนักศึกษา', 'ชื่อ-สกุล', 'ชั้นปี', 'กลุ่ม', 'อาจารย์ที่ปรึกษา', 'ข้อมูลติดต่อ/หอพัก', 'สถานะ'];
@@ -279,7 +288,7 @@ export function ClinicalPersonnelDirectoryPanel({
             <span>ส่งออกรายชื่อ CSV</span>
           </button>
 
-          {categoryTab === 'student' && onOpenStudentPhotoDirectory && (
+          {isAuthenticated && categoryTab === 'student' && onOpenStudentPhotoDirectory && (
             <button
               type="button"
               onClick={onOpenStudentPhotoDirectory}
@@ -453,9 +462,9 @@ export function ClinicalPersonnelDirectoryPanel({
             <div>
               <div className="text-slate-400">เบอร์ติดต่อภายใน / วิทยุ</div>
               <div className="mt-0.5 text-slate-100 font-medium tabular-nums">
-                {selectedPerson.phoneOrPager}
+                {isAuthenticated ? selectedPerson.phoneOrPager : 'ติดต่อผ่านสำนักงาน ศพค.'}
               </div>
-              {selectedPerson.email && (
+              {isAuthenticated && selectedPerson.email && (
                 <div className="text-slate-300 mt-0.5">{selectedPerson.email}</div>
               )}
             </div>
@@ -470,7 +479,27 @@ export function ClinicalPersonnelDirectoryPanel({
 
       {/* Results View */}
       {categoryTab === 'student' ? (
-        filteredStudents.length === 0 ? (
+        !isAuthenticated ? (
+          <div className="py-12 px-6 text-center bg-sky-50/60 border border-sky-200 rounded-xl space-y-3">
+            <div className="w-11 h-11 rounded-xl bg-white border border-sky-200 text-[#08347A] flex items-center justify-center mx-auto">
+              <Lock className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div className="text-sm font-semibold text-[#04183B]">
+              รายชื่อนักศึกษาแพทย์ รหัสประจำตัว และรูปถ่ายสงวนสิทธิ์เฉพาะสมาชิก (PDPA)
+            </div>
+            <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+              เพื่อคุ้มครองข้อมูลส่วนบุคคลของนักศึกษาแพทย์ กรุณาเข้าสู่ระบบเพื่อดูรายชื่อนักศึกษาแพทย์ชั้นคลินิก ปี 4–6 และส่งออก CSV
+            </p>
+            <button
+              type="button"
+              onClick={() => onRequireLogin?.()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg transition-colors cursor-pointer"
+            >
+              <Lock className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+              <span>เข้าสู่ระบบเพื่อดูรายชื่อนักศึกษาแพทย์</span>
+            </button>
+          </div>
+        ) : filteredStudents.length === 0 ? (
           <div className="py-12 text-center text-sm text-slate-500 border border-dashed border-slate-200 rounded-xl">
             ไม่พบรายชื่อนักศึกษาแพทย์ตามเงื่อนไขที่ค้นหา
           </div>
@@ -626,8 +655,8 @@ export function ClinicalPersonnelDirectoryPanel({
                       {p.institutionOrBoard}
                     </td>
                     <td className="py-3 px-4 text-xs text-slate-600 tabular-nums whitespace-nowrap">
-                      <div>{p.phoneOrPager}</div>
-                      {p.email && <div className="text-slate-400">{p.email}</div>}
+                      <div>{isAuthenticated ? p.phoneOrPager : 'ติดต่อผ่านสำนักงาน ศพค.'}</div>
+                      {isAuthenticated && p.email && <div className="text-slate-400">{p.email}</div>}
                     </td>
                     <td className="py-3 px-4 text-xs font-medium whitespace-nowrap">
                       <span
@@ -691,9 +720,11 @@ export function ClinicalPersonnelDirectoryPanel({
                   <div className="line-clamp-2 text-slate-700">{p.institutionOrBoard}</div>
                   <div className="flex items-center gap-1.5 tabular-nums">
                     <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{p.phoneOrPager}</span>
+                    <span className="truncate">
+                      {isAuthenticated ? p.phoneOrPager : 'ติดต่อผ่านสำนักงาน ศพค.'}
+                    </span>
                   </div>
-                  {p.email && (
+                  {isAuthenticated && p.email && (
                     <div className="flex items-center gap-1.5">
                       <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
                       <span className="truncate">{p.email}</span>

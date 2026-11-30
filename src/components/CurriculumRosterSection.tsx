@@ -58,6 +58,7 @@ import {
 
 interface CurriculumRosterSectionProps {
   role: UserRole;
+  isAuthenticated?: boolean;
   currentStudentId?: string;
   currentStudentName?: string;
   currentUserName?: string;
@@ -114,11 +115,13 @@ interface CurriculumRosterSectionProps {
   rotationBlocks?: RotationScheduleBlock[];
   onSaveRotationBlocks?: (blocks: RotationScheduleBlock[]) => void;
   onPublishBlocksToShifts?: (newShifts: DutyShift[], year: AcademicYearLevel) => void;
+  onRequireLogin?: () => void;
   onNotify?: (msg: string) => void;
 }
 
 export function CurriculumRosterSection({
   role,
+  isAuthenticated = true,
   currentStudentId = '64104218',
   currentStudentName = 'นศพ.ธนภัทร ศรีสุรินทร์',
   currentUserName,
@@ -154,6 +157,7 @@ export function CurriculumRosterSection({
   rotationBlocks = [],
   onSaveRotationBlocks,
   onPublishBlocksToShifts,
+  onRequireLogin,
   onNotify,
 }: CurriculumRosterSectionProps) {
   const [curriculumSubTab, setCurriculumSubTab] = useState<'overview' | 'scheduler' | 'directory'>('overview');
@@ -165,10 +169,10 @@ export function CurriculumRosterSection({
   const [qrModalOpen, setQrModalOpen] = useState(false);
 
   useEffect(() => {
-    if (externalScanPayload) {
+    if (isAuthenticated && externalScanPayload) {
       setQrModalOpen(true);
     }
-  }, [externalScanPayload]);
+  }, [isAuthenticated, externalScanPayload]);
   const [swapModalShift, setSwapModalShift] = useState<DutyShift | null>(null);
   const [swapReason, setSwapReason] = useState('');
   const [editingBedsideRecord, setEditingBedsideRecord] =
@@ -201,11 +205,12 @@ export function CurriculumRosterSection({
       ? departments
       : departments.filter((d) => d.yearLevel === selectedYear);
 
+  const effectiveShiftScope = isAuthenticated ? shiftScope : 'all';
   const filteredShifts = shifts.filter((s) => {
     const matchDept =
       shiftDeptFilter === 'ทั้งหมด' || s.department === shiftDeptFilter;
     const matchScope =
-      shiftScope === 'all' || s.assignedStudent === currentStudentName;
+      effectiveShiftScope === 'all' || s.assignedStudent === currentStudentName;
     return matchDept && matchScope;
   });
 
@@ -307,6 +312,8 @@ export function CurriculumRosterSection({
           </div>
           <ClinicalPersonnelDirectoryPanel
             role={role}
+            isAuthenticated={isAuthenticated}
+            onRequireLogin={onRequireLogin}
             personnel={clinicalPersonnel}
             cohortStudents={cohortStudents}
             studentPhotos={studentPhotos}
@@ -318,11 +325,13 @@ export function CurriculumRosterSection({
       ) : curriculumSubTab === 'scheduler' ? (
         <RotationAutoScheduler
           role={role}
+          isAuthenticated={isAuthenticated}
           departments={departments}
           rotationBlocks={rotationBlocks}
           onSaveRotationBlocks={(blocks) => onSaveRotationBlocks?.(blocks)}
           shifts={shifts}
           onPublishBlocksToShifts={(newShifts, yr) => onPublishBlocksToShifts?.(newShifts, yr)}
+          onRequireLogin={onRequireLogin}
           onNotify={onNotify}
         />
       ) : (
@@ -457,20 +466,50 @@ export function CurriculumRosterSection({
       {/* Clinical Skills Mastery Checklist */}
       <ClinicalSkillsMasteryChecklist
         role={role}
+        isAuthenticated={isAuthenticated}
         currentStudentName={currentStudentName}
         currentUserName={currentUserName ?? currentStudentName}
         skills={clinicalSkills}
         onToggleStudentPracticed={onToggleStudentSkill}
         onValidateWithSignature={onValidateSkillWithSignature}
         onRevokeValidation={onRevokeSkillValidation}
+        onRequireLogin={onRequireLogin}
       />
 
       {/* Clinical Milestone Badges */}
-      <ClinicalMilestoneBadgesPanel
-        studentName={currentStudentName}
-        badges={badges}
-        onOpenStudentDirectory={onOpenStudentDirectory}
-      />
+      {isAuthenticated ? (
+        <ClinicalMilestoneBadgesPanel
+          studentName={currentStudentName}
+          badges={badges}
+          onOpenStudentDirectory={onOpenStudentDirectory}
+        />
+      ) : (
+        <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-lg bg-[#0F2A4A]/10 text-[#0F2A4A] flex items-center justify-center shrink-0">
+              <Lock className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold text-slate-900">
+                เหรียญสมรรถนะทางคลินิกและประวัติความก้าวหน้ารายบุคคล (PDPA)
+              </h2>
+              <p className="text-xs text-slate-600">
+                ข้อมูลความสำเร็จรายบุคคลของผู้เรียนสงวนสิทธิ์เฉพาะสมาชิกที่เข้าสู่ระบบเท่านั้น
+              </p>
+            </div>
+          </div>
+          {onRequireLogin && (
+            <button
+              type="button"
+              onClick={onRequireLogin}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
+            >
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>เข้าสู่ระบบ</span>
+            </button>
+          )}
+        </section>
+      )}
 
       {/* Duty Roster & Monthly Calendar */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
@@ -487,14 +526,29 @@ export function CurriculumRosterSection({
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setQrModalOpen(true)}
+              onClick={() => {
+                if (!isAuthenticated) {
+                  onRequireLogin?.();
+                  return;
+                }
+                setQrModalOpen(true);
+              }}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
             >
-              <QrCode className="w-4 h-4" aria-hidden="true" />
-              <span>สแกน QR เข้าเวร / ข้างเตียงผู้ป่วย</span>
+              {isAuthenticated ? (
+                <QrCode className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Lock className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>
+                {isAuthenticated
+                  ? 'สแกน QR เข้าเวร / ข้างเตียงผู้ป่วย'
+                  : 'เข้าสู่ระบบเพื่อสแกน QR เข้าเวร'}
+              </span>
             </button>
 
-            {(role === 'faculty' || role === 'course_officer' || role === 'admin') &&
+            {isAuthenticated &&
+              (role === 'faculty' || role === 'course_officer' || role === 'admin') &&
               onOpenFacultyQrGenerator && (
                 <button
                   type="button"
@@ -535,30 +589,32 @@ export function CurriculumRosterSection({
             </div>
 
             {/* Scope Filter: All vs Mine */}
-            <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
-              <button
-                type="button"
-                onClick={() => setShiftScope('all')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  shiftScope === 'all'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                ทุกเวรในศูนย์ฯ
-              </button>
-              <button
-                type="button"
-                onClick={() => setShiftScope('mine')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  shiftScope === 'mine'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                เฉพาะเวรของฉัน
-              </button>
-            </div>
+            {isAuthenticated && (
+              <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setShiftScope('all')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    shiftScope === 'all'
+                      ? 'bg-white text-[#0F2A4A] shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  ทุกเวรในศูนย์ฯ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShiftScope('mine')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    shiftScope === 'mine'
+                      ? 'bg-white text-[#0F2A4A] shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  เฉพาะเวรของฉัน
+                </button>
+              </div>
+            )}
 
             <select
               value={shiftDeptFilter}
@@ -579,12 +635,14 @@ export function CurriculumRosterSection({
         {rosterViewMode === 'calendar' ? (
           <DutyRosterCalendar
             role={role}
+            isAuthenticated={isAuthenticated}
             shifts={filteredShifts}
             studentPhotos={studentPhotos}
             currentStudentName={currentStudentName}
             onCheckInShift={onCheckInShift}
             onOpenSwapModal={(shift) => setSwapModalShift(shift)}
             onApproveSwap={onApproveSwap}
+            onRequireLogin={onRequireLogin}
           />
         ) : (
           <div className="overflow-x-auto">
@@ -616,19 +674,28 @@ export function CurriculumRosterSection({
                       <div className="text-xs text-slate-400 mt-0.5">{shift.shiftType}</div>
                     </td>
                     <td className="py-4 px-4 align-top">
-                      <div className="flex items-center gap-2.5">
-                        <StudentAvatar
-                          studentName={shift.assignedStudent}
-                          studentPhotos={studentPhotos}
-                          size="xs"
-                        />
+                      {isAuthenticated ? (
+                        <div className="flex items-center gap-2.5">
+                          <StudentAvatar
+                            studentName={shift.assignedStudent}
+                            studentPhotos={studentPhotos}
+                            size="xs"
+                          />
+                          <div>
+                            <div className="text-slate-900 font-medium whitespace-nowrap">
+                              {shift.assignedStudent}
+                            </div>
+                            <div className="text-xs text-slate-500">ชั้นปีที่ {shift.studentYear}</div>
+                          </div>
+                        </div>
+                      ) : (
                         <div>
                           <div className="text-slate-900 font-medium whitespace-nowrap">
-                            {shift.assignedStudent}
+                            นศพ. ชั้นปีที่ {shift.studentYear}
                           </div>
-                          <div className="text-xs text-slate-500">ชั้นปีที่ {shift.studentYear}</div>
+                          <div className="text-xs text-slate-500">สงวนนามส่วนบุคคล (PDPA)</div>
                         </div>
-                      </div>
+                      )}
                     </td>
                     <td className="py-4 px-4 align-top text-slate-700">
                       {shift.supervisingStaff}
@@ -639,9 +706,11 @@ export function CurriculumRosterSection({
                           <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
                             <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>
-                              {shift.checkInMethod === 'qr_scan'
-                                ? `ลงเวลา QR ${shift.checkedInAt}`
-                                : `ลงเวลา ${shift.checkedInAt}`}
+                              {!isAuthenticated
+                                ? 'ลงเวลาปฏิบัติงานแล้ว'
+                                : shift.checkInMethod === 'qr_scan'
+                                  ? `ลงเวลา QR ${shift.checkedInAt}`
+                                  : `ลงเวลา ${shift.checkedInAt}`}
                             </span>
                           </div>
                           {shift.swapStatus === 'approved' && (
@@ -656,7 +725,7 @@ export function CurriculumRosterSection({
                             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>รอพิจารณาแลกเวร</span>
                           </div>
-                          {shift.swapNote && (
+                          {isAuthenticated && shift.swapNote && (
                             <p className="text-xs text-slate-500 max-w-xs">{shift.swapNote}</p>
                           )}
                         </div>
@@ -666,7 +735,7 @@ export function CurriculumRosterSection({
                             <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>อนุมัติแลกเวรแล้ว</span>
                           </div>
-                          {shift.swapNote && (
+                          {isAuthenticated && shift.swapNote && (
                             <p className="text-xs text-slate-500 max-w-xs">{shift.swapNote}</p>
                           )}
                         </div>
@@ -682,7 +751,11 @@ export function CurriculumRosterSection({
                         {!shift.checkedInAt && (
                           <button
                             type="button"
-                            onClick={() => onCheckInShift(shift.id)}
+                            onClick={() =>
+                              isAuthenticated
+                                ? onCheckInShift(shift.id)
+                                : onRequireLogin?.()
+                            }
                             className="px-3 py-1.5 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
                           >
                             ลงเวลาขึ้นเวร
@@ -691,13 +764,18 @@ export function CurriculumRosterSection({
                         {shift.swapStatus === 'none' && (
                           <button
                             type="button"
-                            onClick={() => setSwapModalShift(shift)}
+                            onClick={() =>
+                              isAuthenticated
+                                ? setSwapModalShift(shift)
+                                : onRequireLogin?.()
+                            }
                             className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
                           >
                             ขอแลกเวร
                           </button>
                         )}
-                        {shift.swapStatus === 'requested' &&
+                        {isAuthenticated &&
+                          shift.swapStatus === 'requested' &&
                           (role === 'faculty' || role === 'course_officer' || role === 'admin') && (
                           <button
                             type="button"
@@ -720,14 +798,43 @@ export function CurriculumRosterSection({
       {/* Duty Swap Visualizer (Interactive Horizontal Scroll Timeline) */}
       <DutySwapVisualizer
         role={role}
+        isAuthenticated={isAuthenticated}
         shifts={shifts}
         studentPhotos={studentPhotos}
         currentStudentName={currentStudentName}
         onApproveSwap={onApproveSwap}
         onOpenSwapModal={(shift) => setSwapModalShift(shift)}
+        onRequireLogin={onRequireLogin}
       />
 
       {/* Bedside Case & Ward Round Check-ins + Patient Rounding Notes */}
+      {!isAuthenticated ? (
+        <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-lg bg-[#0F766E]/10 text-[#0F766E] flex items-center justify-center shrink-0">
+              <Lock className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold text-slate-900">
+                บันทึกข้างเตียงผู้ป่วย · Patient Rounding Notes · แบบส่งเวร SBAR
+              </h2>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                ข้อมูลการตรวจเยี่ยมผู้ป่วยข้างเตียง อาการทางคลินิก และแบบฟอร์มส่งเวร SBAR สงวนสิทธิ์เฉพาะสมาชิกที่เข้าสู่ระบบเพื่อความปลอดภัยของผู้ป่วยและกฎหมาย PDPA
+              </p>
+            </div>
+          </div>
+          {onRequireLogin && (
+            <button
+              type="button"
+              onClick={onRequireLogin}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
+            >
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>เข้าสู่ระบบ</span>
+            </button>
+          )}
+        </section>
+      ) : (
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-slate-200 pb-4">
           <div className="space-y-1">
@@ -1382,8 +1489,36 @@ export function CurriculumRosterSection({
           );
         })()}
       </section>
+      )}
 
       {/* Clinical Attendance & Leave Request Management */}
+      {!isAuthenticated ? (
+        <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-lg bg-[#0F2A4A]/10 text-[#0F2A4A] flex items-center justify-center shrink-0">
+              <Lock className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold text-slate-900">
+                ระบบขอลางานและสถิติเวลาปฏิบัติงานคลินิก (PDPA)
+              </h2>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                ใบลากิจ ลาป่วย ประวัติการเข้าปฏิบัติงาน และรายละเอียดเหตุผลการลาสงวนสิทธิ์เฉพาะสมาชิกที่เข้าสู่ระบบ
+              </p>
+            </div>
+          </div>
+          {onRequireLogin && (
+            <button
+              type="button"
+              onClick={onRequireLogin}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
+            >
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>เข้าสู่ระบบ</span>
+            </button>
+          )}
+        </section>
+      ) : (
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
@@ -1552,9 +1687,10 @@ export function CurriculumRosterSection({
           </div>
         </div>
       </section>
+      )}
 
       {/* Shift Swap Modal */}
-      {swapModalShift && (
+      {isAuthenticated && swapModalShift && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
           role="dialog"
@@ -1609,7 +1745,7 @@ export function CurriculumRosterSection({
           </div>
         </div>
       )}
-      {editingBedsideRecord && (
+      {isAuthenticated && editingBedsideRecord && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
           role="dialog"
@@ -1732,31 +1868,35 @@ export function CurriculumRosterSection({
         </>
       )}
 
-      <WardQrScannerModal
-        isOpen={qrModalOpen}
-        onClose={() => setQrModalOpen(false)}
-        role={role}
-        currentStudentName={currentStudentName}
-        shifts={shifts}
-        customQrStations={customQrStations}
-        initialScanRawPayload={externalScanPayload}
-        onClearInitialScanPayload={onClearExternalScanPayload}
-        onOpenFacultyQrGenerator={
-          onOpenFacultyQrGenerator
-            ? () => onOpenFacultyQrGenerator('ward')
-            : undefined
-        }
-        onRecordQrCheckIn={onQrCheckIn}
-        onRecordBedsideCheckIn={onRecordBedsideCheckIn}
-        onRecordProcedureCheckIn={onProcedureQrCheckIn}
-        onSaveBedsideReflection={onSaveBedsideReflection}
-      />
+      {isAuthenticated && (
+        <>
+          <WardQrScannerModal
+            isOpen={qrModalOpen}
+            onClose={() => setQrModalOpen(false)}
+            role={role}
+            currentStudentName={currentStudentName}
+            shifts={shifts}
+            customQrStations={customQrStations}
+            initialScanRawPayload={externalScanPayload}
+            onClearInitialScanPayload={onClearExternalScanPayload}
+            onOpenFacultyQrGenerator={
+              onOpenFacultyQrGenerator
+                ? () => onOpenFacultyQrGenerator('ward')
+                : undefined
+            }
+            onRecordQrCheckIn={onQrCheckIn}
+            onRecordBedsideCheckIn={onRecordBedsideCheckIn}
+            onRecordProcedureCheckIn={onProcedureQrCheckIn}
+            onSaveBedsideReflection={onSaveBedsideReflection}
+          />
 
-      <SbarHandoffModal
-        record={sbarModalRecord}
-        onClose={() => setSbarModalRecord(null)}
-        onSave={onSaveBedsideSbarHandoff}
-      />
+          <SbarHandoffModal
+            record={sbarModalRecord}
+            onClose={() => setSbarModalRecord(null)}
+            onSave={onSaveBedsideSbarHandoff}
+          />
+        </>
+      )}
     </div>
   );
 }

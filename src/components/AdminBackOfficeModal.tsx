@@ -23,6 +23,7 @@ import {
   ActivityCalendarEvent,
   ActivityGalleryCategory,
   ActivityGalleryItem,
+  ActivityGalleryLink,
   Announcement,
   BedsideCheckInRecord,
   ClinicalDepartment,
@@ -65,7 +66,7 @@ import {
 import { PRESET_INSTITUTIONAL_IMAGES } from '../data/initialInstitutionalData';
 import { PRESET_MEMBER_PORTRAITS } from '../data/initialMedicalData';
 import { createDefaultEnabledItemsMap } from '../data/evaluationFormsSchema';
-import { sanitizeAvatarUrlInput } from '../utils/imageUtils';
+import { sanitizeAvatarUrlInput, sanitizeExternalLinkUrl } from '../utils/imageUtils';
 import { AdminEntityCrudList } from './admin/AdminEntityCrudList';
 import { AdminOrgProfileEditor } from './admin/AdminOrgProfileEditor';
 
@@ -886,16 +887,27 @@ export function AdminBackOfficeModal({
           {domain === 'institutional' && subEntity === 'activityGallery' && (
             <AdminEntityCrudList<ActivityGalleryItem>
               title="คลังภาพกิจกรรมต่างๆ ของศูนย์แพทยฯ"
-              subtitle="อัปโหลดภาพถ่าย วางลิงก์ แก้ไขคำบรรยาย หรือลบอัลบั้มภาพกิจกรรมหน้าหลัก"
+              subtitle="อัปโหลดภาพถ่าย วางลิงก์ภาพเพิ่มเติม ลิงก์อัลบั้มภายนอก แก้ไขคำบรรยาย หรือลบอัลบั้มภาพกิจกรรมหน้าหลัก"
               items={activityGallery}
               getId={(g) => g.id}
               getAvatarUrl={(g) => g.imageUrl}
               getAvatarName={(g) => g.title}
-              getBadge={(g) => `${g.category} · ${g.dateLabel}${g.featured ? ' · เด่น' : ''}`}
+              getBadge={(g) => {
+                const totalPics = 1 + (g.extraImageUrls?.length ?? 0);
+                const linkCount = g.externalLinks?.length ?? 0;
+                const extraParts = [
+                  totalPics > 1 ? `${totalPics} ภาพ` : null,
+                  linkCount > 0 ? `${linkCount} ลิงก์` : null,
+                  g.featured ? 'เด่น' : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
+                return `${g.category} · ${g.dateLabel}${extraParts ? ` · ${extraParts}` : ''}`;
+              }}
               getTitle={(g) => g.title}
               getMeta={(g) => `${g.location} · ${g.organizerUnit}`}
               fields={[
-                { key: 'imageUrl', label: 'ภาพกิจกรรม (อัปโหลด / URL / ภาพมาตรฐาน)', type: 'image', imageVariant: 'cover', required: true, colSpan: 2 },
+                { key: 'imageUrl', label: 'ภาพปกกิจกรรม (อัปโหลด / URL / ภาพมาตรฐาน)', type: 'image', imageVariant: 'cover', required: true, colSpan: 2 },
                 { key: 'title', label: 'หัวข้อภาพกิจกรรม', type: 'text', required: true, colSpan: 2 },
                 {
                   key: 'category',
@@ -913,6 +925,20 @@ export function AdminBackOfficeModal({
                 { key: 'organizerUnit', label: 'หน่วยงานผู้จัด', type: 'text', required: true },
                 { key: 'featured', label: 'ปักหมุดเป็นกิจกรรมเด่น (Featured)', type: 'checkbox' },
                 { key: 'caption', label: 'คำบรรยายภาพกิจกรรม', type: 'textarea', required: true, colSpan: 2 },
+                {
+                  key: 'extraImageUrlsText',
+                  label: 'ลิงก์รูปภาพเพิ่มเติมในอัลบั้ม (วาง URL ได้หลายบรรทัด ไม่บังคับ)',
+                  type: 'lines',
+                  colSpan: 2,
+                  placeholder: 'วางลิงก์รูปภาพเพิ่มเติม 1 ลิงก์ต่อ 1 บรรทัด (https://...)',
+                },
+                {
+                  key: 'externalLinksText',
+                  label: 'ลิงก์ภายนอกเพิ่มเติม (อัลบั้ม Google Photos / Drive / YouTube / เอกสาร)',
+                  type: 'lines',
+                  colSpan: 2,
+                  placeholder: 'รูปแบบ: ชื่อปุ่มลิงก์ | https://... หรือวาง https://... ต่อ 1 บรรทัด',
+                },
               ]}
               createDefaults={() => ({
                 imageUrl: PRESET_INSTITUTIONAL_IMAGES[0]?.url ?? '',
@@ -923,22 +949,65 @@ export function AdminBackOfficeModal({
                 organizerUnit: 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
                 featured: false,
                 caption: '',
+                extraImageUrlsText: '',
+                externalLinksText: '',
               })}
               toFormValues={(g) => ({
-                ...g,
+                id: g.id,
+                imageUrl: g.imageUrl,
+                title: g.title,
+                category: g.category,
+                dateLabel: g.dateLabel,
+                location: g.location,
+                organizerUnit: g.organizerUnit,
+                caption: g.caption,
                 featured: Boolean(g.featured),
+                extraImageUrlsText: (g.extraImageUrls ?? []).join('\n'),
+                externalLinksText: (g.externalLinks ?? [])
+                  .map((lnk) => `${lnk.label} | ${lnk.url}`)
+                  .join('\n'),
               })}
-              fromFormValues={(v, existing) => ({
-                id: existing?.id ?? `gal-${Date.now()}`,
-                imageUrl: sanitizeAvatarUrlInput(String(v.imageUrl ?? '')) ?? existing?.imageUrl ?? '',
-                title: String(v.title).trim(),
-                category: v.category as ActivityGalleryCategory,
-                dateLabel: String(v.dateLabel).trim(),
-                location: String(v.location).trim(),
-                organizerUnit: String(v.organizerUnit).trim(),
-                caption: String(v.caption).trim(),
-                featured: Boolean(v.featured),
-              })}
+              fromFormValues={(v, existing) => {
+                const parsedExtraImages = String(v.extraImageUrlsText ?? '')
+                  .split(/\r?\n/)
+                  .map((line) => sanitizeAvatarUrlInput(line))
+                  .filter((u): u is string => Boolean(u));
+
+                const parsedExternalLinks: ActivityGalleryLink[] = String(
+                  v.externalLinksText ?? ''
+                )
+                  .split(/\r?\n/)
+                  .map((line) => line.trim())
+                  .filter(Boolean)
+                  .map((line) => {
+                    const pipeIdx = line.indexOf('|');
+                    if (pipeIdx > 0) {
+                      const rawLabel = line.slice(0, pipeIdx).trim();
+                      const rawUrl = line.slice(pipeIdx + 1).trim();
+                      const safeUrl = sanitizeExternalLinkUrl(rawUrl);
+                      return safeUrl
+                        ? { label: rawLabel || 'ลิงก์เพิ่มเติม', url: safeUrl }
+                        : null;
+                    }
+                    const safeUrl = sanitizeExternalLinkUrl(line);
+                    return safeUrl ? { label: 'ดูอัลบั้ม / ลิงก์เพิ่มเติม', url: safeUrl } : null;
+                  })
+                  .filter((item): item is ActivityGalleryLink => Boolean(item));
+
+                return {
+                  id: existing?.id ?? `gal-${Date.now()}`,
+                  imageUrl: sanitizeAvatarUrlInput(String(v.imageUrl ?? '')) ?? existing?.imageUrl ?? '',
+                  title: String(v.title).trim(),
+                  category: v.category as ActivityGalleryCategory,
+                  dateLabel: String(v.dateLabel).trim(),
+                  location: String(v.location).trim(),
+                  organizerUnit: String(v.organizerUnit).trim(),
+                  caption: String(v.caption).trim(),
+                  featured: Boolean(v.featured),
+                  extraImageUrls: parsedExtraImages.length > 0 ? parsedExtraImages : undefined,
+                  externalLinks: parsedExternalLinks.length > 0 ? parsedExternalLinks : undefined,
+                };
+              }}
               onCreate={(item) => {
                 onSaveActivityGallery([item, ...activityGallery]);
                 onNotify('เพิ่มภาพกิจกรรมใหม่เรียบร้อยแล้ว');

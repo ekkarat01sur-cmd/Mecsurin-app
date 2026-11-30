@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   DoorOpen,
+  Lock,
   MapPin,
   Plus,
   RotateCcw,
@@ -22,6 +23,7 @@ import {
 
 interface ResourceBookingPanelProps {
   role: UserRole;
+  isAuthenticated?: boolean;
   currentUserName: string;
   rooms: RoomResource[];
   timeSlots: string[];
@@ -41,6 +43,7 @@ interface ResourceBookingPanelProps {
   onReturnMaterial: (checkoutId: string) => void;
   roomOnlyMode?: boolean;
   onOpenAdminRooms?: () => void;
+  onRequireLogin?: () => void;
 }
 
 const ROOM_TYPE_LABELS: Record<RoomResource['roomType'], string> = {
@@ -55,7 +58,8 @@ const QUICK_DATES = [
   { iso: '2026-11-26', label: '26 พ.ย. 69' },
 ];
 
-function formatThaiDateShort(isoDate: string): string {
+function formatThaiDateShort(isoDate?: string): string {
+  if (!isoDate || typeof isoDate !== 'string') return 'ไม่ระบุวันที่';
   const parts = isoDate.split('-');
   if (parts.length !== 3) return isoDate;
   const year = Number(parts[0]) + 543;
@@ -80,6 +84,7 @@ function formatThaiDateShort(isoDate: string): string {
 
 export function ResourceBookingPanel({
   role,
+  isAuthenticated = true,
   currentUserName,
   rooms,
   timeSlots,
@@ -92,6 +97,7 @@ export function ResourceBookingPanel({
   onReturnMaterial,
   roomOnlyMode = false,
   onOpenAdminRooms,
+  onRequireLogin,
 }: ResourceBookingPanelProps) {
   const [activeSubTab, setActiveSubTab] = useState<'rooms' | 'materials'>('rooms');
   const [selectedDate, setSelectedDate] = useState<string>('2026-11-24');
@@ -114,7 +120,20 @@ export function ResourceBookingPanel({
   >('ทั้งหมด');
 
   const canManageAllBookings =
-    role === 'faculty' || role === 'course_officer' || role === 'admin';
+    isAuthenticated && (role === 'faculty' || role === 'course_officer' || role === 'admin');
+
+  const formatPublicBooker = (name?: string) => {
+    if (!name) return isAuthenticated ? 'ไม่ระบุผู้จอง' : 'สมาชิก ศพค. (สงวนนาม PDPA)';
+    if (isAuthenticated) return name;
+    if (name.includes('นศพ.')) return 'นักศึกษาแพทย์ (สงวนนาม PDPA)';
+    return name;
+  };
+
+  const formatPublicBorrower = (name?: string) => {
+    if (!name) return isAuthenticated ? 'ไม่ระบุผู้ยืม' : 'สมาชิก ศพค. (สงวนนาม PDPA)';
+    if (isAuthenticated) return name;
+    return 'สมาชิก ศพค. (สงวนนาม PDPA)';
+  };
 
   const activeBookings = useMemo(
     () => bookings.filter((b) => b.status === 'ยืนยันการจอง'),
@@ -137,9 +156,9 @@ export function ResourceBookingPanel({
   ).length;
   const availableSlotsForDate = Math.max(0, totalSlotsForDate - occupiedSlotsForDate);
 
-  const myActiveBookingsCount = activeBookings.filter(
-    (b) => b.bookedBy === currentUserName
-  ).length;
+  const myActiveBookingsCount = isAuthenticated
+    ? activeBookings.filter((b) => b.bookedBy === currentUserName).length
+    : 0;
 
   const activeCheckouts = useMemo(
     () => checkouts.filter((c) => c.status === 'กำลังยืม'),
@@ -166,6 +185,10 @@ export function ResourceBookingPanel({
     );
 
   const openBookingModal = (roomId: string, dateIso: string, timeSlot: string) => {
+    if (!isAuthenticated) {
+      onRequireLogin?.();
+      return;
+    }
     const room = rooms.find((r) => r.id === roomId);
     setDraftRoomId(roomId);
     setDraftDateIso(dateIso);
@@ -308,10 +331,19 @@ export function ResourceBookingPanel({
                 ·
               </span>
               <span>
-                รายการจองของคุณ:{' '}
-                <strong className="text-[#0F2A4A] tabular-nums">
-                  {myActiveBookingsCount} รายการ
-                </strong>
+                {isAuthenticated ? (
+                  <>
+                    รายการจองของคุณ:{' '}
+                    <strong className="text-[#0F2A4A] tabular-nums">
+                      {myActiveBookingsCount} รายการ
+                    </strong>
+                  </>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[#08347A] font-medium">
+                    <Lock className="w-3 h-3" aria-hidden="true" />
+                    เข้าชมสาธารณะ (เข้าสู่ระบบเพื่อจองห้อง)
+                  </span>
+                )}
               </span>
             </div>
 
@@ -358,6 +390,10 @@ export function ResourceBookingPanel({
               <button
                 type="button"
                 onClick={() => {
+                  if (!isAuthenticated) {
+                    onRequireLogin?.();
+                    return;
+                  }
                   const firstFreeRoom =
                     filteredRooms.find((r) =>
                       timeSlots.some((slot) => !findBookingForSlot(r.id, selectedDate, slot))
@@ -374,8 +410,12 @@ export function ResourceBookingPanel({
                 }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>จองห้องด่วน</span>
+                {isAuthenticated ? (
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>{isAuthenticated ? 'จองห้องด่วน' : 'เข้าสู่ระบบเพื่อจองห้อง'}</span>
               </button>
             </div>
           </div>
@@ -417,7 +457,7 @@ export function ResourceBookingPanel({
                         <span>{ROOM_TYPE_LABELS[room.roomType]}</span>
                       </div>
                       <div className="text-[11px] text-slate-500 mt-1">
-                        อุปกรณ์: {room.equipment.join(' · ')}
+                        อุปกรณ์: {(room.equipment ?? []).join(' · ')}
                       </div>
                     </td>
 
@@ -431,14 +471,15 @@ export function ResourceBookingPanel({
                               onClick={() => openBookingModal(room.id, selectedDate, slot)}
                               className="w-full py-2.5 px-2 rounded-lg border border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100 font-medium transition-colors cursor-pointer"
                             >
-                              ว่าง · กดจอง
+                              {isAuthenticated ? 'ว่าง · กดจอง' : 'ว่าง · ล็อกอินจอง'}
                             </button>
                           </td>
                         );
                       }
 
                       const canCancel =
-                        canManageAllBookings || booking.bookedBy === currentUserName;
+                        isAuthenticated &&
+                        (canManageAllBookings || booking.bookedBy === currentUserName);
 
                       return (
                         <td key={slot} className="py-2.5 px-2.5 align-middle">
@@ -447,7 +488,7 @@ export function ResourceBookingPanel({
                               {booking.title}
                             </div>
                             <div className="text-[11px] text-slate-600 truncate">
-                              {booking.bookedBy}
+                              {formatPublicBooker(booking.bookedBy)}
                             </div>
                             <div className="flex items-center justify-between gap-1 text-[11px] text-slate-500">
                               <span className="tabular-nums">{booking.attendeesCount} คน</span>
@@ -485,7 +526,8 @@ export function ResourceBookingPanel({
                 {activeBookings.map((booking) => {
                   const room = rooms.find((r) => r.id === booking.roomId);
                   const canCancel =
-                    canManageAllBookings || booking.bookedBy === currentUserName;
+                    isAuthenticated &&
+                    (canManageAllBookings || booking.bookedBy === currentUserName);
                   return (
                     <div
                       key={booking.id}
@@ -505,7 +547,7 @@ export function ResourceBookingPanel({
                           {booking.title}
                         </div>
                         <div className="text-slate-600">
-                          ผู้จอง: {booking.bookedBy} · ผู้เข้าร่วม{' '}
+                          ผู้จอง: {formatPublicBooker(booking.bookedBy)} · ผู้เข้าร่วม{' '}
                           <span className="tabular-nums">{booking.attendeesCount}</span> คน
                         </div>
                       </div>
@@ -591,10 +633,12 @@ export function ResourceBookingPanel({
               </thead>
               <tbody className="divide-y divide-slate-200 text-xs sm:text-sm">
                 {filteredMaterials.map((mat) => {
-                  const alreadyBorrowedByUser = activeCheckouts.some(
-                    (c) =>
-                      c.materialId === mat.id && c.borrowerName === currentUserName
-                  );
+                  const alreadyBorrowedByUser =
+                    isAuthenticated &&
+                    activeCheckouts.some(
+                      (c) =>
+                        c.materialId === mat.id && c.borrowerName === currentUserName
+                    );
                   const outOfStock = mat.availableCopies <= 0;
 
                   return (
@@ -634,15 +678,25 @@ export function ResourceBookingPanel({
                         ) : (
                           <button
                             type="button"
-                            disabled={outOfStock}
-                            onClick={() => onCheckoutMaterial(mat.id)}
+                            disabled={isAuthenticated && outOfStock}
+                            onClick={() => {
+                              if (!isAuthenticated) {
+                                onRequireLogin?.();
+                                return;
+                              }
+                              onCheckoutMaterial(mat.id);
+                            }}
                             className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                              outOfStock
+                              isAuthenticated && outOfStock
                                 ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
                                 : 'bg-[#0F2A4A] text-white hover:bg-[#163B66] cursor-pointer'
                             }`}
                           >
-                            {outOfStock ? 'ถูกยืมครบแล้ว' : 'ยืมสื่อ / Check Out'}
+                            {!isAuthenticated
+                              ? 'เข้าสู่ระบบเพื่อยืม'
+                              : outOfStock
+                                ? 'ถูกยืมครบแล้ว'
+                                : 'ยืมสื่อ / Check Out'}
                           </button>
                         )}
                       </td>
@@ -661,6 +715,7 @@ export function ResourceBookingPanel({
             <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl px-4">
               {checkouts.map((rec) => {
                 const canReturn =
+                  isAuthenticated &&
                   rec.status === 'กำลังยืม' &&
                   (canManageAllBookings || rec.borrowerName === currentUserName);
 
@@ -675,7 +730,7 @@ export function ResourceBookingPanel({
                           {rec.callNumber}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span>ผู้ยืม: {rec.borrowerName}</span>
+                        <span>ผู้ยืม: {formatPublicBorrower(rec.borrowerName)}</span>
                         <span aria-hidden="true">·</span>
                         <span className="tabular-nums">ยืม {rec.checkedOutDate}</span>
                         <span aria-hidden="true">·</span>

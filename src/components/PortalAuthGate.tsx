@@ -19,7 +19,9 @@ import { AgencyLogo } from './AgencyLogo';
 import { StudentAvatar } from './StudentAvatar';
 
 interface PortalAuthGateProps {
+  gatedSection?: 'logbook' | 'assessment' | null;
   onAuthenticated: (token: string, user: AuthUserProfile) => void;
+  onBackToPublic?: () => void;
 }
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -61,7 +63,11 @@ const ACCESS_TIERS: Array<{
   },
 ];
 
-export function PortalAuthGate({ onAuthenticated }: PortalAuthGateProps) {
+export function PortalAuthGate({
+  gatedSection = null,
+  onAuthenticated,
+  onBackToPublic,
+}: PortalAuthGateProps) {
   const [adminConfigured, setAdminConfigured] = useState(true);
   const [requiresBootstrapPasscode, setRequiresBootstrapPasscode] = useState(false);
   const [directory, setDirectory] = useState<BootstrapDirectoryEntry[]>([]);
@@ -158,6 +164,20 @@ export function PortalAuthGate({ onAuthenticated }: PortalAuthGateProps) {
     });
   }, [directory, roleFilter, directorySearch]);
 
+  const gatedTitle =
+    gatedSection === 'logbook'
+      ? 'E-Logbook สงวนสิทธิ์เฉพาะสมาชิกที่เข้าสู่ระบบ (PDPA)'
+      : gatedSection === 'assessment'
+      ? 'ระบบประเมินผล OSCE / EPA สงวนสิทธิ์เฉพาะสมาชิก (PDPA)'
+      : 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์';
+
+  const gatedDescription =
+    gatedSection === 'logbook'
+      ? 'ข้อมูลการบันทึกหัตถการ เคสผู้ป่วยข้างเตียง และลายเซ็นอาจารย์รับรองเป็นข้อมูลส่วนบุคคลและข้อมูลทางคลินิกตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA) กรุณาเข้าสู่ระบบเพื่อใช้งาน E-Logbook'
+      : gatedSection === 'assessment'
+      ? 'ข้อมูลคะแนนประเมิน OSCE / EPA เกรดรายวิชา (MPL) และบันทึกการสอนทางคลินิกเป็นความลับส่วนบุคคลตาม PDPA กรุณาเข้าสู่ระบบด้วยบัญชีของท่าน'
+      : 'ข้อมูลผลประเมิน คะแนนเกรด E-Logbook และข้อมูลส่วนบุคคลถูกแยกตามระดับสิทธิ์อย่างเคร่งครัด กรุณาลงชื่อเข้าสู่ระบบด้วย Username และ Password ประจำบุคคล';
+
   return (
     <div className="space-y-8 animate-med-fade-up">
       {/* Institutional Auth Banner */}
@@ -176,7 +196,7 @@ export function PortalAuthGate({ onAuthenticated }: PortalAuthGateProps) {
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-[#7DD3FC]">
                     <Lock className="w-4 h-4" aria-hidden="true" />
-                    <span>การเข้าถึงข้อมูลแบบจำกัดสิทธิ์ตามตัวตน (Login-Gated Access Control)</span>
+                    <span>การเข้าถึงข้อมูลแบบจำกัดสิทธิ์และคุ้มครองข้อมูล PDPA</span>
                   </div>
                   <svg
                     viewBox="0 0 120 24"
@@ -195,12 +215,22 @@ export function PortalAuthGate({ onAuthenticated }: PortalAuthGateProps) {
                   </svg>
                 </div>
                 <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                  ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์
+                  {gatedTitle}
                 </h1>
                 <p className="text-sm text-sky-100/90 leading-relaxed">
-                  ข้อมูลผลประเมิน คะแนนเกรด E-Logbook ตารางเวรหอผู้ป่วย และระบบจัดการสมาชิกถูกแยกตามระดับสิทธิ์อย่างเคร่งครัด
-                  กรุณาลงชื่อเข้าสู่ระบบด้วย Username และ Password ประจำบุคคลเพื่อเข้าถึงข้อมูลในระดับสิทธิ์ของท่าน
+                  {gatedDescription}
                 </p>
+                {onBackToPublic && (
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={onBackToPublic}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-sky-200/30 rounded-lg transition-colors cursor-pointer"
+                    >
+                      ← กลับไปชมหน้าหลัก / หลักสูตรและเวร / คลังความรู้ (ไม่ต้องล็อกอิน)
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 

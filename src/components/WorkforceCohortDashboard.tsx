@@ -5,6 +5,7 @@ import {
   Database,
   Download,
   GraduationCap,
+  Lock,
   Search,
   Stethoscope,
   UserCheck,
@@ -34,6 +35,7 @@ import { StudentAvatar } from './StudentAvatar';
 
 interface WorkforceCohortDashboardProps {
   role: UserRole;
+  isAuthenticated?: boolean;
   cohortStudents: CohortStudentRecord[];
   clinicalPersonnel: ClinicalPersonnelRecord[];
   studentPhotos: StudentPhotoMap;
@@ -42,6 +44,7 @@ interface WorkforceCohortDashboardProps {
     yearFilter?: string
   ) => void;
   onOpenAdminBackOffice?: () => void;
+  onRequireLogin?: () => void;
 }
 
 type HomeDirectoryRoleFilter = 'all' | ClinicalPersonnelCategory | 'student';
@@ -145,11 +148,13 @@ const ROLE_FILTER_TABS: Array<{ id: HomeDirectoryRoleFilter; label: string }> = 
 
 export function WorkforceCohortDashboard({
   role,
+  isAuthenticated = true,
   cohortStudents,
   clinicalPersonnel,
   studentPhotos,
   onOpenPersonnelDirectory,
   onOpenAdminBackOffice,
+  onRequireLogin,
 }: WorkforceCohortDashboardProps) {
   const [roleFilter, setRoleFilter] = useState<HomeDirectoryRoleFilter>('all');
   const [yearFilter, setYearFilter] = useState<string>('ทั้งหมด');
@@ -249,29 +254,31 @@ export function WorkforceCohortDashboard({
       departmentOrGroup: p.department,
       locationOrAdvisor: p.currentWard,
       institutionOrBoard: p.institutionOrBoard,
-      contactInfo: p.phoneOrPager,
+      contactInfo: isAuthenticated ? p.phoneOrPager : 'ติดต่อผ่านสำนักงาน ศพค.',
       status: p.status,
       note: p.supervisingNote,
     }));
 
-    const studentItems: UnifiedHomeRosterItem[] = cohortStudents.map((s) => ({
-      key: `std-${s.studentId}`,
-      roleGroup: 'student',
-      roleLabel: 'นักศึกษาแพทย์',
-      code: s.studentId,
-      fullName: s.studentName,
-      photoUrl: s.photoUrl,
-      studentId: s.studentId,
-      yearTag: s.yearLevel === '6' ? 'ชั้นปีที่ 6 (Extern)' : `ชั้นปีที่ ${s.yearLevel}`,
-      departmentOrGroup: `นักศึกษาแพทย์ ${s.group}`,
-      locationOrAdvisor: s.advisorName ?? 'นพ.เอกรัตน์ วัฒนสุรินทร์',
-      institutionOrBoard: 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
-      contactInfo: s.contactInfo ?? 'หอพักนักศึกษาแพทย์ ศพค.',
-      status: s.status ?? 'ฝึกปฏิบัติคลินิก',
-    }));
+    const studentItems: UnifiedHomeRosterItem[] = isAuthenticated
+      ? cohortStudents.map((s) => ({
+          key: `std-${s.studentId}`,
+          roleGroup: 'student',
+          roleLabel: 'นักศึกษาแพทย์',
+          code: s.studentId,
+          fullName: s.studentName,
+          photoUrl: s.photoUrl,
+          studentId: s.studentId,
+          yearTag: s.yearLevel === '6' ? 'ชั้นปีที่ 6 (Extern)' : `ชั้นปีที่ ${s.yearLevel}`,
+          departmentOrGroup: `นักศึกษาแพทย์ ${s.group}`,
+          locationOrAdvisor: s.advisorName ?? 'นพ.เอกรัตน์ วัฒนสุรินทร์',
+          institutionOrBoard: 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
+          contactInfo: s.contactInfo ?? 'หอพักนักศึกษาแพทย์ ศพค.',
+          status: s.status ?? 'ฝึกปฏิบัติคลินิก',
+        }))
+      : [];
 
     return [...studentItems, ...personnelItems];
-  }, [clinicalPersonnel, cohortStudents]);
+  }, [clinicalPersonnel, cohortStudents, isAuthenticated]);
 
   const yearOptions = useMemo(() => {
     if (roleFilter === 'student') {
@@ -338,6 +345,10 @@ export function WorkforceCohortDashboard({
   };
 
   const handleExportHomeRosterCsv = () => {
+    if (!isAuthenticated) {
+      onRequireLogin?.();
+      return;
+    }
     const headers = [
       'บทบาท',
       'รหัส/เลขประจำตัว',
@@ -478,13 +489,17 @@ export function WorkforceCohortDashboard({
                 ))}
               </div>
               <div className="flex items-center justify-between text-[11px] text-sky-100/90 tabular-nums">
-                <span>มีรูปถ่ายประจำตัว {studentsWithPhoto}/{totalStudents} คน</span>
+                <span>
+                  {isAuthenticated
+                    ? `มีรูปถ่ายประจำตัว ${studentsWithPhoto}/${totalStudents} คน`
+                    : 'รายชื่อและรูปถ่าย นศพ. สงวนสิทธิ์ (PDPA)'}
+                </span>
                 <button
                   type="button"
                   onClick={() => applyInlineRosterFilter('student', 'ทั้งหมด')}
                   className="text-[#7DD3FC] hover:text-white hover:underline font-medium cursor-pointer"
                 >
-                  ดูรายชื่อ →
+                  {isAuthenticated ? 'ดูรายชื่อ →' : 'เข้าสู่ระบบเพื่อดูรายชื่อ →'}
                 </button>
               </div>
             </div>
@@ -766,10 +781,48 @@ export function WorkforceCohortDashboard({
           </div>
         </div>
 
+        {!isAuthenticated && roleFilter === 'all' && (
+          <div className="px-4 py-2.5 rounded-lg bg-amber-50/80 border border-amber-200/80 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0" aria-hidden="true" />
+              <span>
+                แสดงเฉพาะทำเนียบแพทย์ผู้สอน · Intern · แพทย์ประจำบ้าน (รายชื่อ รหัส รูปถ่ายนักศึกษาแพทย์ และเบอร์ติดต่อส่วนตัวสงวนสิทธิ์ตาม PDPA)
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => onRequireLogin?.()}
+              className="font-semibold text-[#08347A] hover:underline cursor-pointer whitespace-nowrap"
+            >
+              เข้าสู่ระบบเพื่อปลดล็อก →
+            </button>
+          </div>
+        )}
+
         {/* Unified Directory Table */}
         <div className="border border-sky-200/80 rounded-xl overflow-hidden bg-white">
           <div className="overflow-x-auto">
-            {visibleRows.length === 0 ? (
+            {!isAuthenticated && roleFilter === 'student' ? (
+              <div className="py-12 px-4 text-center space-y-3">
+                <div className="w-11 h-11 rounded-xl bg-sky-50 border border-sky-200 text-[#08347A] flex items-center justify-center mx-auto">
+                  <Lock className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div className="text-sm font-semibold text-[#04183B]">
+                  รายชื่อ รหัสนักศึกษา และรูปถ่ายนักศึกษาแพทย์สงวนสิทธิ์เฉพาะสมาชิก (PDPA)
+                </div>
+                <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                  กรุณาเข้าสู่ระบบเพื่อดูรายชื่อนักศึกษาแพทย์แยกตามชั้นปี ข้อมูลอาจารย์ที่ปรึกษา และส่งออกข้อมูล CSV
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onRequireLogin?.()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#08347A] rounded-lg hover:bg-[#0D58CF] transition-colors cursor-pointer"
+                >
+                  <Lock className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+                  <span>เข้าสู่ระบบเพื่อดูรายชื่อนักศึกษาแพทย์</span>
+                </button>
+              </div>
+            ) : visibleRows.length === 0 ? (
               <div className="py-12 px-4 text-center space-y-2">
                 <div className="text-sm font-medium text-slate-700">
                   ไม่พบรายชื่อที่ตรงกับเงื่อนไขการค้นหา

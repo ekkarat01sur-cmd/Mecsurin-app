@@ -469,6 +469,7 @@ export const INITIAL_ACTIVITY_GALLERY: ActivityGalleryItem[] = [
     caption:
       'อาจารย์แพทย์ แพทย์พี่เลี้ยง และนักศึกษาแพทย์ร่วมฝึกปฏิบัติการจัดการสถานการณ์ฉุกเฉินทางการแพทย์ด้วยหุ่นจำลองสมรรถนะสูงและเครื่องอัลตราซาวนด์จำลอง',
     imageUrl: INSTITUTIONAL_GALLERY_ASSETS.simulationPoster,
+    extraImageUrls: [INSTITUTIONAL_GALLERY_ASSETS.clinicalSim],
     organizerUnit: 'ศูนย์ทักษะทางคลินิกและ Simulation รพ.สุรินทร์',
     featured: true,
   },

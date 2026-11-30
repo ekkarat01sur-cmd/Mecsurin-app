@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Lock,
   MapPin,
   Stethoscope,
   UserCheck,
@@ -15,6 +16,7 @@ import { StudentAvatar } from './StudentAvatar';
 
 interface WardRotationCalendarProps {
   role: UserRole;
+  isAuthenticated?: boolean;
   shifts: DutyShift[];
   studentPhotos: StudentPhotoMap;
   currentStudentName?: string;
@@ -131,7 +133,8 @@ function formatIsoPad(year: number, monthIndex: number, day: number): string {
   return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-function formatThaiFullDate(isoDate: string): string {
+function formatThaiFullDate(isoDate?: string): string {
+  if (!isoDate || typeof isoDate !== 'string') return '';
   const [y, m, d] = isoDate.split('-').map(Number);
   if (!y || !m || !d) return isoDate;
   const dt = new Date(y, m - 1, d);
@@ -139,7 +142,8 @@ function formatThaiFullDate(isoDate: string): string {
   return `วัน${weekday}ที่ ${d} ${THAI_MONTHS_FULL[m - 1]} ${y + 543}`;
 }
 
-function estimateShiftHours(timeRange: string): number {
+function estimateShiftHours(timeRange?: string): number {
+  if (!timeRange || typeof timeRange !== 'string') return 8;
   const match = timeRange.match(/(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})/);
   if (!match) return 8;
   const startMin = Number(match[1]) * 60 + Number(match[2]);
@@ -152,6 +156,7 @@ function estimateShiftHours(timeRange: string): number {
 
 export function WardRotationCalendar({
   role,
+  isAuthenticated = true,
   shifts,
   studentPhotos,
   currentStudentName = 'นศพ.ธนภัทร ศรีสุรินทร์',
@@ -161,13 +166,15 @@ export function WardRotationCalendar({
   const [viewMonthIndex, setViewMonthIndex] = useState<number>(10); // Nov 2026
   const [selectedIsoDate, setSelectedIsoDate] = useState<string>(TODAY_ISO);
   const [scope, setScope] = useState<'mine' | 'all'>(
-    role === 'student' ? 'mine' : 'all'
+    isAuthenticated && role === 'student' ? 'mine' : 'all'
   );
   const [departmentFilter, setDepartmentFilter] = useState<string>('ทั้งหมด');
 
+  const effectiveScope = isAuthenticated ? scope : 'all';
+
   const scopedShifts = useMemo(() => {
     return shifts.filter((shift) => {
-      if (scope === 'mine' && shift.assignedStudent !== currentStudentName) {
+      if (effectiveScope === 'mine' && shift.assignedStudent !== currentStudentName) {
         return false;
       }
       if (departmentFilter !== 'ทั้งหมด' && shift.department !== departmentFilter) {
@@ -175,7 +182,7 @@ export function WardRotationCalendar({
       }
       return true;
     });
-  }, [shifts, scope, currentStudentName, departmentFilter]);
+  }, [shifts, effectiveScope, currentStudentName, departmentFilter]);
 
   const shiftsByDate = useMemo(() => {
     const map = new Map<string, DutyShift[]>();
@@ -193,12 +200,12 @@ export function WardRotationCalendar({
   // Shifts in the viewed month (respecting scope, before department filter for legend counts)
   const monthAllDeptShifts = useMemo(() => {
     return shifts.filter((shift) => {
-      if (scope === 'mine' && shift.assignedStudent !== currentStudentName) {
+      if (effectiveScope === 'mine' && shift.assignedStudent !== currentStudentName) {
         return false;
       }
       return resolveShiftIsoDate(shift).startsWith(monthPrefix);
     });
-  }, [shifts, scope, currentStudentName, monthPrefix]);
+  }, [shifts, effectiveScope, currentStudentName, monthPrefix]);
 
   const monthVisibleShifts = useMemo(() => {
     return scopedShifts
@@ -323,37 +330,44 @@ export function WardRotationCalendar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
-          <div className="inline-flex p-1 bg-slate-100 rounded-lg">
-            <button
-              type="button"
-              onClick={() => setScope('mine')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                scope === 'mine'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              เวรของฉัน
-            </button>
-            <button
-              type="button"
-              onClick={() => setScope('all')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                scope === 'all'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              ภาพรวมทั้งรุ่น
-            </button>
-          </div>
+          {isAuthenticated ? (
+            <div className="inline-flex p-1 bg-slate-100 rounded-lg">
+              <button
+                type="button"
+                onClick={() => setScope('mine')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  scope === 'mine'
+                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                เวรของฉัน
+              </button>
+              <button
+                type="button"
+                onClick={() => setScope('all')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  scope === 'all'
+                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                ภาพรวมทั้งรุ่น
+              </button>
+            </div>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 rounded-lg">
+              <Lock className="w-3.5 h-3.5 text-[#08347A]" aria-hidden="true" />
+              <span>ภาพรวมตารางหมุนเวียน (สงวนนาม PDPA)</span>
+            </span>
+          )}
 
           <button
             type="button"
             onClick={onNavigateCurriculum}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F2A4A] bg-slate-50 border border-slate-300 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <span>จัดการเวร / แลกเวร</span>
+            <span>{isAuthenticated ? 'จัดการเวร / แลกเวร' : 'ดูหลักสูตรและตารางเวร'}</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
@@ -524,7 +538,7 @@ export function WardRotationCalendar({
                     <div className="space-y-1 flex-1">
                       {dayShifts.slice(0, 2).map((shift) => {
                         const theme = getDepartmentTheme(shift.department);
-                        const isMine = shift.assignedStudent === currentStudentName;
+                        const isMine = isAuthenticated && shift.assignedStudent === currentStudentName;
                         return (
                           <div
                             key={shift.id}
@@ -666,7 +680,7 @@ export function WardRotationCalendar({
               <div className="space-y-2.5">
                 {selectedDayShifts.map((shift) => {
                   const theme = getDepartmentTheme(shift.department);
-                  const isMine = shift.assignedStudent === currentStudentName;
+                  const isMine = isAuthenticated && shift.assignedStudent === currentStudentName;
                   return (
                     <div
                       key={shift.id}
@@ -697,15 +711,24 @@ export function WardRotationCalendar({
 
                       <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
                         <div className="inline-flex items-center gap-2 min-w-0">
-                          <StudentAvatar
-                            studentName={shift.assignedStudent}
-                            studentPhotos={studentPhotos}
-                            size="xs"
-                          />
-                          <span className="font-medium text-slate-800 truncate">
-                            {shift.assignedStudent}
-                            {isMine ? ' (คุณ)' : ''}
-                          </span>
+                          {isAuthenticated ? (
+                            <>
+                              <StudentAvatar
+                                studentName={shift.assignedStudent}
+                                studentPhotos={studentPhotos}
+                                size="xs"
+                              />
+                              <span className="font-medium text-slate-800 truncate">
+                                {shift.assignedStudent}
+                                {isMine ? ' (คุณ)' : ''}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium truncate">
+                              <Lock className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+                              <span>นศพ. ชั้นปีที่ {shift.studentYear} (สงวนนาม PDPA)</span>
+                            </span>
+                          )}
                         </div>
                         <span
                           className={`text-[11px] font-medium shrink-0 ${

@@ -2024,6 +2024,114 @@ async function startServer(): Promise<void> {
     'notificationSettings',
   ]);
 
+  const PUBLIC_ALLOWLIST_STATE_KEYS = [
+    'orgProfile',
+    'historyMilestones',
+    'executives',
+    'supportStaff',
+    'announcements',
+    'activityEvents',
+    'activityGallery',
+    'conferences',
+    'departments',
+    'rooms',
+    'cpgProtocols',
+    'researchProjects',
+    'referenceMaterials',
+  ] as const;
+
+  app.get('/api/portal/public-state', (_req: Request, res: Response) => {
+    const safeState: Record<string, unknown> = {};
+    for (const key of PUBLIC_ALLOWLIST_STATE_KEYS) {
+      if (key in portalStateStore && portalStateStore[key] !== undefined) {
+        safeState[key] = portalStateStore[key];
+      }
+    }
+
+    if (Array.isArray(portalStateStore.rotationBlocks)) {
+      safeState.rotationBlocks = (portalStateStore.rotationBlocks as Array<Record<string, unknown>>).map(
+        (blk) => ({
+          ...blk,
+          studentNames: Array.isArray(blk.studentNames)
+            ? blk.studentNames.map((_name, idx) => `นศพ. (สงวนนาม PDPA #${idx + 1})`)
+            : [],
+        })
+      );
+    }
+
+    if (Array.isArray(portalStateStore.clinicalPersonnel)) {
+      safeState.clinicalPersonnel = (portalStateStore.clinicalPersonnel as Array<Record<string, unknown>>).map(
+        (person) => ({
+          ...person,
+          phoneOrPager: 'ติดต่อผ่านสำนักงาน ศพค.',
+          email: undefined,
+        })
+      );
+    }
+
+    if (Array.isArray(portalStateStore.roomBookings)) {
+      safeState.roomBookings = (portalStateStore.roomBookings as Array<Record<string, unknown>>).map(
+        (booking) => {
+          const bookedBy = typeof booking.bookedBy === 'string' ? booking.bookedBy : '';
+          const bookedByRole = typeof booking.bookedByRole === 'string' ? booking.bookedByRole : 'faculty';
+          const isStudentBooker = bookedByRole === 'student' || bookedBy.includes('นศพ.');
+          return {
+            id: booking.id,
+            roomId: booking.roomId,
+            dateIso:
+              typeof booking.dateIso === 'string'
+                ? booking.dateIso
+                : typeof booking.date === 'string'
+                  ? booking.date
+                  : '',
+            timeSlot: typeof booking.timeSlot === 'string' ? booking.timeSlot : '',
+            title: typeof booking.title === 'string' ? booking.title : '',
+            bookedBy: isStudentBooker ? 'นักศึกษาแพทย์ (สงวนนาม PDPA)' : bookedBy,
+            bookedByRole,
+            attendeesCount: typeof booking.attendeesCount === 'number' ? booking.attendeesCount : 1,
+            purpose: booking.purpose,
+            status: booking.status,
+          };
+        }
+      );
+    }
+
+    if (Array.isArray(portalStateStore.shifts)) {
+      safeState.shifts = (portalStateStore.shifts as Array<Record<string, unknown>>).map(
+        (shift) => ({
+          id: shift.id,
+          isoDate: typeof shift.isoDate === 'string' ? shift.isoDate : undefined,
+          date: typeof shift.date === 'string' ? shift.date : '',
+          dayLabel: typeof shift.dayLabel === 'string' ? shift.dayLabel : '',
+          department: typeof shift.department === 'string' ? shift.department : '',
+          wardOrUnit:
+            typeof shift.wardOrUnit === 'string'
+              ? shift.wardOrUnit
+              : typeof shift.ward === 'string'
+                ? shift.ward
+                : '',
+          shiftType: typeof shift.shiftType === 'string' ? shift.shiftType : '',
+          timeRange: typeof shift.timeRange === 'string' ? shift.timeRange : '',
+          assignedStudent: `นศพ. ชั้นปีที่ ${shift.studentYear ?? 4} (สงวนนาม PDPA)`,
+          studentYear: shift.studentYear,
+          supervisingStaff:
+            typeof shift.supervisingStaff === 'string'
+              ? shift.supervisingStaff
+              : typeof shift.supervisor === 'string'
+                ? shift.supervisor
+                : '',
+          swapStatus: shift.swapStatus,
+        })
+      );
+    }
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      state: safeState,
+      updatedAt: portalUpdatedAt,
+    });
+  });
+
   app.get('/api/portal/state', requireAuth, (_req: AuthenticatedRequest, res: Response) => {
     res.json({
       state: portalStateStore,

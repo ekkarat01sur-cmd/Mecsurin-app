@@ -54,6 +54,26 @@ export async function fetchServerPortalState(
   }
 }
 
+export async function fetchPublicServerPortalState(): Promise<PortalStateSyncResult> {
+  try {
+    const res = await fetch(`${getApiBase()}/api/portal/public-state`);
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data) {
+      return { supported: false };
+    }
+    return {
+      supported: true,
+      state:
+        data.state && typeof data.state === 'object'
+          ? (data.state as Record<string, unknown>)
+          : {},
+      updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : undefined,
+    };
+  } catch {
+    return { supported: false };
+  }
+}
+
 export async function pushServerPortalPatch(
   token: string | null,
   patch: Record<string, unknown>,

@@ -837,6 +837,11 @@ export type ActivityGalleryCategory =
   | 'บริการชุมชน/ปฐมนิเทศ'
   | 'ผลงานและรางวัล';
 
+export interface ActivityGalleryLink {
+  label: string;
+  url: string;
+}
+
 export interface ActivityGalleryItem {
   id: string;
   title: string;
@@ -845,6 +850,8 @@ export interface ActivityGalleryItem {
   location: string;
   caption: string;
   imageUrl: string;
+  extraImageUrls?: string[];
+  externalLinks?: ActivityGalleryLink[];
   organizerUnit: string;
   featured?: boolean;
 }

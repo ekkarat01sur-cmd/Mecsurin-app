@@ -137,6 +137,7 @@ import {
 import { serializeFacultyStationQr } from './utils/qrPayloads';
 import { logoutAccount } from './utils/authClient';
 import {
+  fetchPublicServerPortalState,
   fetchServerPortalState,
   pushServerPortalPatch,
   recordServerAuditLog,
@@ -821,6 +822,78 @@ export default function App() {
     usageEvents,
   ]);
 
+  useEffect(() => {
+    if (authToken || authUser) return;
+    let cancelled = false;
+    void fetchPublicServerPortalState().then((res) => {
+      if (cancelled || !res.supported) return;
+      const s = res.state ?? {};
+      if (s.orgProfile && typeof s.orgProfile === 'object') {
+        setOrgProfile({
+          ...INITIAL_ORG_PROFILE,
+          ...(s.orgProfile as OrganizationProfileConfig),
+        });
+      }
+      if (Array.isArray(s.historyMilestones) && s.historyMilestones.length > 0) {
+        setHistoryMilestones(s.historyMilestones as HistoryMilestone[]);
+      }
+      if (Array.isArray(s.executives) && s.executives.length > 0) {
+        setExecutives(s.executives as ExecutiveLeaderRecord[]);
+      }
+      if (Array.isArray(s.supportStaff) && s.supportStaff.length > 0) {
+        setSupportStaff(s.supportStaff as SupportStaffRecord[]);
+      }
+      if (Array.isArray(s.announcements) && s.announcements.length > 0) {
+        setAnnouncements(s.announcements as Announcement[]);
+      }
+      if (Array.isArray(s.activityEvents) && s.activityEvents.length > 0) {
+        setActivityEvents(s.activityEvents as ActivityCalendarEvent[]);
+      }
+      if (Array.isArray(s.activityGallery) && s.activityGallery.length > 0) {
+        setActivityGallery(s.activityGallery as ActivityGalleryItem[]);
+      }
+      if (Array.isArray(s.conferences) && s.conferences.length > 0) {
+        setConferences(s.conferences as ConferenceEvent[]);
+      }
+      if (Array.isArray(s.departments) && s.departments.length > 0) {
+        setDepartments(s.departments as ClinicalDepartment[]);
+      }
+      if (Array.isArray(s.rooms) && s.rooms.length > 0) {
+        setRooms(s.rooms as RoomResource[]);
+      }
+      if (Array.isArray(s.cpgProtocols) && s.cpgProtocols.length > 0) {
+        setCpgProtocols(s.cpgProtocols as CpgProtocol[]);
+      }
+      if (Array.isArray(s.researchProjects) && s.researchProjects.length > 0) {
+        setResearchProjects(s.researchProjects as ResearchProject[]);
+      }
+      if (Array.isArray(s.referenceMaterials) && s.referenceMaterials.length > 0) {
+        setReferenceMaterials(s.referenceMaterials as ClinicalReferenceMaterial[]);
+      }
+      if (Array.isArray(s.rotationBlocks)) {
+        setRotationBlocks(s.rotationBlocks as RotationScheduleBlock[]);
+      }
+      if (Array.isArray(s.clinicalPersonnel) && s.clinicalPersonnel.length > 0) {
+        const seedPhotoById = new Map(INITIAL_CLINICAL_PERSONNEL.map((p) => [p.id, p.photoUrl]));
+        setClinicalPersonnel(
+          (s.clinicalPersonnel as ClinicalPersonnelRecord[]).map((p) => ({
+            ...p,
+            photoUrl: p.photoUrl !== undefined ? p.photoUrl : seedPhotoById.get(p.id),
+          }))
+        );
+      }
+      if (Array.isArray(s.roomBookings) && s.roomBookings.length > 0) {
+        setRoomBookings(s.roomBookings as RoomBooking[]);
+      }
+      if (Array.isArray(s.shifts) && s.shifts.length > 0) {
+        setShifts(s.shifts as DutyShift[]);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [authToken, authUser]);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     window.setTimeout(() => {
@@ -898,15 +971,23 @@ export default function App() {
     };
   };
 
+  const requireAuthenticated = (actionLabel: string): boolean => {
+    if (authUser) return true;
+    handleOpenAuthModal('login');
+    showToast(`กรุณาเข้าสู่ระบบสมาชิก ศพค. ก่อน${actionLabel}`);
+    return false;
+  };
+
   const appendAuditEntry = (
     category: AuditLogCategory,
     action: string,
     targetLabel: string,
     detail: string
   ) => {
-    const actorName = authUser?.displayName ?? 'ระบบพอร์ทัล';
-    const actorUsername = authUser?.username ?? 'system';
-    const actorRole = authUser?.role ?? 'admin';
+    if (!authUser) return;
+    const actorName = authUser.displayName;
+    const actorUsername = authUser.username;
+    const actorRole = authUser.role;
     const now = new Date();
     const timestampLabel = new Intl.DateTimeFormat('th-TH', {
       timeZone: 'Asia/Bangkok',
@@ -1017,7 +1098,13 @@ export default function App() {
   const handleAuthenticated = (token: string, user: AuthUserProfile) => {
     setAuthToken(token);
     setAuthUser(user);
-    setActiveTab(getRequestedShortcutTab());
+    const urlTabParam =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('tab')
+        : null;
+    if (urlTabParam && (ALLOWED_TABS as readonly string[]).includes(urlTabParam)) {
+      setActiveTab(urlTabParam as ActiveTab);
+    }
     setAuthModalOpen(false);
     recordUsageEvent('login', 'auth', 'เข้าสู่ระบบพอร์ทัลสำเร็จ', user);
     showToast(`เข้าสู่ระบบในนาม ${user.displayName} (@${user.username}) สำเร็จ`);
@@ -1112,6 +1199,11 @@ export default function App() {
     category: DirectoryCategoryTab,
     yearFilter = 'ทั้งหมด'
   ) => {
+    if (category === 'student' && !authUser) {
+      handleOpenAuthModal('login');
+      showToast('ข้อมูลรายชื่อและรูปถ่ายนักศึกษาแพทย์สงวนสิทธิ์เฉพาะสมาชิกที่เข้าสู่ระบบ (PDPA)');
+      return;
+    }
     setPersonnelModalCategory(category);
     setPersonnelModalYear(yearFilter);
     setPersonnelModalOpen(true);
@@ -1137,6 +1229,7 @@ export default function App() {
   };
 
   const handleToggleConferenceCheckIn = (id: string) => {
+    if (!requireAuthenticated('ลงชื่อเข้าร่วมประชุมวิชาการ')) return;
     setConferences((prev) =>
       prev.map((c) => {
         if (c.id !== id) return c;
@@ -1156,6 +1249,7 @@ export default function App() {
   };
 
   const handleAddAnnouncement = (ann: Omit<Announcement, 'id' | 'date'>) => {
+    if (!requireAuthenticated('เผยแพร่ประกาศ')) return;
     const newItem: Announcement = {
       ...ann,
       id: `ann-${Date.now()}`,
@@ -1166,6 +1260,7 @@ export default function App() {
   };
 
   const handleCheckInShift = (shiftId: string) => {
+    if (!requireAuthenticated('ลงเวลาขึ้นเวร')) return;
     const now = new Date();
     const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
       now.getMinutes()
@@ -1218,6 +1313,11 @@ export default function App() {
   };
 
   const handleQrCheckIn = (payload: WardQrPayload): QrCheckInResult | null => {
+    if (!authUser) {
+      handleOpenAuthModal('login');
+      showToast('กรุณาเข้าสู่ระบบสมาชิก ศพค. ก่อนสแกน QR เข้าเวร');
+      return null;
+    }
     if (payload.qrId) {
       const station = customQrStations.find((st) => st.id === payload.qrId);
       if (station && !station.isActive) {
@@ -1346,6 +1446,11 @@ export default function App() {
   const handleProcedureQrCheckIn = (
     payload: ProcedureQrPayload
   ): ProcedureCheckInResult | null => {
+    if (!authUser) {
+      handleOpenAuthModal('login');
+      showToast('กรุณาเข้าสู่ระบบสมาชิก ศพค. ก่อนเช็กอินหัตถการ');
+      return null;
+    }
     if (payload.qrId) {
       const station = customQrStations.find((st) => st.id === payload.qrId);
       if (station && !station.isActive) {
@@ -1599,6 +1704,7 @@ export default function App() {
   };
 
   const handleRequestSwap = (shiftId: string, note: string) => {
+    if (!requireAuthenticated('ยื่นคำขอแลกเวร')) return;
     setShifts((prev) =>
       prev.map((s) =>
         s.id === shiftId ? { ...s, swapStatus: 'requested', swapNote: note } : s
@@ -1608,6 +1714,10 @@ export default function App() {
   };
 
   const handleApproveSwap = (shiftId: string) => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) {
+      showToast('จำกัดสิทธิ์: เฉพาะอาจารย์แพทย์ นักวิชาการ หรือแอดมินจึงจะอนุมัติแลกเวรได้');
+      return;
+    }
     setShifts((prev) =>
       prev.map((s) => (s.id === shiftId ? { ...s, swapStatus: 'approved' } : s))
     );
@@ -1616,6 +1726,7 @@ export default function App() {
   };
 
   const handleAddLogbookEntry = (entry: Omit<LogbookEntry, 'id' | 'status'>) => {
+    if (!requireAuthenticated('บันทึกเคส E-Logbook')) return;
     const newEntry: LogbookEntry = {
       ...entry,
       id: `log-${Date.now()}`,
@@ -1761,6 +1872,7 @@ export default function App() {
   const handleAddResearch = (
     project: Omit<ResearchProject, 'id' | 'year' | 'status'>
   ) => {
+    if (!requireAuthenticated('ยื่นข้อเสนอโครงการวิจัย')) return;
     const newProj: ResearchProject = {
       ...project,
       id: `res-${Date.now()}`,
@@ -1784,6 +1896,7 @@ export default function App() {
   const handleAddWelfareRequest = (
     req: Omit<WelfareRequest, 'id' | 'submittedAt' | 'status'>
   ) => {
+    if (!requireAuthenticated('ส่งคำร้องกิจการนักศึกษา')) return;
     const newReq: WelfareRequest = {
       ...req,
       id: `wel-${Date.now()}`,
@@ -2067,6 +2180,7 @@ export default function App() {
   const handleAddLeaveRequest = (
     req: Omit<LeaveRequest, 'id' | 'submittedAt' | 'status'>
   ) => {
+    if (!requireAuthenticated('ยื่นใบลาปฏิบัติงาน')) return;
     const newReq: LeaveRequest = {
       ...req,
       id: `leave-${Date.now()}`,
@@ -2081,6 +2195,10 @@ export default function App() {
     leaveId: string,
     status: LeaveRequest['status']
   ) => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) {
+      showToast('จำกัดสิทธิ์: เฉพาะอาจารย์แพทย์ นักวิชาการ หรือแอดมินจึงจะพิจารณาใบลาได้');
+      return;
+    }
     setLeaveRequests((prev) =>
       prev.map((l) => (l.id === leaveId ? { ...l, status } : l))
     );
@@ -2095,6 +2213,7 @@ export default function App() {
   const handleAddPreceptorFeedback = (
     item: Omit<PreceptorFeedback, 'id' | 'submittedAt'>
   ) => {
+    if (!requireAuthenticated('บันทึกแบบประเมินอาจารย์')) return;
     const newItem: PreceptorFeedback = {
       ...item,
       id: `pfb-${Date.now()}`,
@@ -2109,6 +2228,7 @@ export default function App() {
     practiced: boolean,
     note?: string
   ) => {
+    if (!requireAuthenticated('บันทึกสถานะทักษะหัตถการ')) return;
     setClinicalSkills((prev) =>
       prev.map((item) => {
         if (item.id !== skillId) return item;
@@ -2135,6 +2255,10 @@ export default function App() {
       signatureImage?: string;
     }
   ) => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) {
+      showToast('จำกัดสิทธิ์: เฉพาะอาจารย์แพทย์ นักวิชาการ หรือแอดมินจึงจะลงนามรับรองได้');
+      return;
+    }
     setClinicalSkills((prev) =>
       prev.map((item) => {
         if (item.id !== skillId) return item;
@@ -2154,6 +2278,10 @@ export default function App() {
   };
 
   const handleRevokeSkillValidation = (skillId: string) => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) {
+      showToast('จำกัดสิทธิ์: เฉพาะอาจารย์แพทย์ นักวิชาการ หรือแอดมินจึงจะยกเลิกการรับรองได้');
+      return;
+    }
     setClinicalSkills((prev) =>
       prev.map((item) => {
         if (item.id !== skillId) return item;
@@ -2188,6 +2316,11 @@ export default function App() {
     attendeesCount: number;
     purpose: RoomBooking['purpose'];
   }): boolean => {
+    if (!authUser) {
+      handleOpenAuthModal('login');
+      showToast('กรุณาเข้าสู่ระบบสมาชิก ศพค. ก่อนจองห้องเรียน/ห้องประชุม');
+      return false;
+    }
     const conflict = roomBookings.some(
       (b) =>
         b.status === 'ยืนยันการจอง' &&
@@ -2214,6 +2347,7 @@ export default function App() {
   };
 
   const handleCancelRoomBooking = (bookingId: string) => {
+    if (!requireAuthenticated('ยกเลิกการจองห้อง')) return;
     setRoomBookings((prev) =>
       prev.map((b) => (b.id === bookingId ? { ...b, status: 'ยกเลิกแล้ว' } : b))
     );
@@ -2221,6 +2355,7 @@ export default function App() {
   };
 
   const handleCheckoutMaterial = (materialId: string) => {
+    if (!requireAuthenticated('ยืมสื่อการเรียนรู้')) return;
     const mat = referenceMaterials.find((m) => m.id === materialId);
     if (!mat || mat.availableCopies <= 0) {
       showToast('สื่อการเรียนรู้รายการนี้ถูกยืมครบจำนวนแล้ว');
@@ -2280,6 +2415,7 @@ export default function App() {
   };
 
   const handleReturnMaterial = (checkoutId: string) => {
+    if (!requireAuthenticated('คืนสื่อการเรียนรู้')) return;
     const target = referenceCheckouts.find((c) => c.id === checkoutId);
     if (!target || target.status === 'คืนแล้ว') return;
 
@@ -2826,7 +2962,12 @@ export default function App() {
         onSelectTab={handleSelectTab}
         onSelectHomeSubSection={handleSelectHomeSubSection}
         onOpenNewLogbook={() => {
-          if (isAuthenticated) setLogbookModalOpen(true);
+          if (!isAuthenticated) {
+            setActiveTab('logbook');
+            handleOpenAuthModal('login');
+            return;
+          }
+          setLogbookModalOpen(true);
         }}
         onOpenAuthLogin={() => handleOpenAuthModal('login')}
       />
@@ -2877,25 +3018,32 @@ export default function App() {
         onNotify={showToast}
       />
 
-      {isAuthenticated && (
+      {(isAuthenticated || (activeTab !== 'logbook' && activeTab !== 'assessment')) && (
         <PortalSubmenuBar
           activeTab={activeTab}
           homeSubSection={homeSubSection}
           onSelectHomeSubSection={handleSelectHomeSubSection}
           onSelectTab={handleSelectTab}
-          onOpenAdminSection={activeRole === 'admin' ? handleOpenAdminSection : undefined}
-          isAdmin={activeRole === 'admin'}
+          onOpenAdminSection={
+            isAuthenticated && activeRole === 'admin' ? handleOpenAdminSection : undefined
+          }
+          isAdmin={isAuthenticated && activeRole === 'admin'}
         />
       )}
 
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        {!isAuthenticated ? (
-          <PortalAuthGate onAuthenticated={handleAuthenticated} />
+        {!isAuthenticated && (activeTab === 'logbook' || activeTab === 'assessment') ? (
+          <PortalAuthGate
+            gatedSection={activeTab}
+            onAuthenticated={handleAuthenticated}
+            onBackToPublic={() => setActiveTab('overview')}
+          />
         ) : (
           <div key={activeTab} className="animate-med-fade-up">
             {activeTab === 'overview' && (
               <OverviewSection
                 role={activeRole}
+                isAuthenticated={isAuthenticated}
                 homeSubSection={homeSubSection}
                 onSelectHomeSubSection={handleSelectHomeSubSection}
                 currentStudentId={activeStudentId}
@@ -2911,6 +3059,16 @@ export default function App() {
                 supportStaff={supportStaff}
                 activityEvents={activityEvents}
                 activityGallery={activityGallery}
+                onSaveActivityGallery={
+                  isAuthenticated && activeRole === 'admin'
+                    ? (next) => {
+                        runAdminOnly('อัปเดตภาพกิจกรรมและลิงก์เพิ่มเติม', setActivityGallery)(
+                          next
+                        );
+                        showToast('บันทึกภาพกิจกรรมและลิงก์เพิ่มเติมเรียบร้อยแล้ว');
+                      }
+                    : undefined
+                }
                 rooms={rooms}
                 roomTimeSlots={ROOM_TIME_SLOTS}
                 roomBookings={roomBookings}
@@ -2921,18 +3079,20 @@ export default function App() {
                 onCheckoutMaterial={handleCheckoutMaterial}
                 onReturnMaterial={handleReturnMaterial}
                 onOpenStudentDirectory={() => {
-                  if (activeRole !== 'student') setDirectoryModalOpen(true);
+                  if (isAuthenticated && activeRole !== 'student') setDirectoryModalOpen(true);
                 }}
                 onOpenPersonnelDirectory={handleOpenPersonnelDirectory}
                 onOpenAdminBackOffice={
-                  activeRole === 'admin'
+                  isAuthenticated && activeRole === 'admin'
                     ? () => {
                         setAdminInitialTarget(null);
                         setAdminBackOfficeOpen(true);
                       }
                     : undefined
                 }
-                onOpenAdminSection={activeRole === 'admin' ? handleOpenAdminSection : undefined}
+                onOpenAdminSection={
+                  isAuthenticated && activeRole === 'admin' ? handleOpenAdminSection : undefined
+                }
                 conferences={conferences}
                 onToggleConferenceCheckIn={handleToggleConferenceCheckIn}
                 announcements={announcements}
@@ -2949,7 +3109,15 @@ export default function App() {
                 learningStreak={learningStreak}
                 onCompleteClinicalQuiz={handleCompleteClinicalQuiz}
                 onNavigateTab={handleSelectTab}
-                onOpenNewLogbook={() => setLogbookModalOpen(true)}
+                onOpenNewLogbook={() => {
+                  if (!isAuthenticated) {
+                    setActiveTab('logbook');
+                    handleOpenAuthModal('login');
+                    return;
+                  }
+                  setLogbookModalOpen(true);
+                }}
+                onRequireLogin={() => handleOpenAuthModal('login')}
                 onNotify={showToast}
               />
             )}
@@ -2957,6 +3125,7 @@ export default function App() {
             {activeTab === 'curriculum' && (
               <CurriculumRosterSection
                 role={activeRole}
+                isAuthenticated={isAuthenticated}
                 currentStudentId={activeStudentId}
                 currentStudentName={activeStudentName}
                 currentUserName={
@@ -2995,17 +3164,18 @@ export default function App() {
                 onRevokeSkillValidation={handleRevokeSkillValidation}
                 badges={activeStudentBadges}
                 onOpenStudentDirectory={() => {
-                  if (activeRole !== 'student') setDirectoryModalOpen(true);
+                  if (isAuthenticated && activeRole !== 'student') setDirectoryModalOpen(true);
                 }}
                 clinicalPersonnel={clinicalPersonnel}
                 cohortStudents={cohortStudents}
                 onOpenAdminBackOffice={
-                  activeRole === 'admin'
+                  isAuthenticated && activeRole === 'admin'
                     ? () => setAdminBackOfficeOpen(true)
                     : undefined
                 }
                 rotationBlocks={rotationBlocks}
                 onSaveRotationBlocks={(blocks) => {
+                  if (!requireAuthenticated('บันทึกตารางหมุนเวียน')) return;
                   setRotationBlocks(blocks);
                   appendAuditEntry(
                     'rotation',
@@ -3015,11 +3185,12 @@ export default function App() {
                   );
                 }}
                 onPublishBlocksToShifts={handlePublishBlocksToShifts}
+                onRequireLogin={() => handleOpenAuthModal('login')}
                 onNotify={showToast}
               />
             )}
 
-            {activeTab === 'logbook' && (
+            {activeTab === 'logbook' && isAuthenticated && (
               <LogbookSection
                 role={activeRole}
                 currentUserName={
@@ -3050,7 +3221,7 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'assessment' && (
+            {activeTab === 'assessment' && isAuthenticated && (
               <AssessmentSection
                 role={activeRole}
                 currentStudentId={activeStudentId}
@@ -3092,6 +3263,7 @@ export default function App() {
             {activeTab === 'library' && (
               <LibraryResearchSection
                 role={activeRole}
+                isAuthenticated={isAuthenticated}
                 currentUserName={currentActorName}
                 cpgProtocols={cpgProtocols}
                 researchProjects={researchProjects}
@@ -3112,6 +3284,7 @@ export default function App() {
                 referenceCheckouts={referenceCheckouts}
                 onCheckoutMaterial={handleCheckoutMaterial}
                 onReturnMaterial={handleReturnMaterial}
+                onRequireLogin={() => handleOpenAuthModal('login')}
               />
             )}
           </div>
@@ -3128,28 +3301,28 @@ export default function App() {
         />
       )}
 
-      {isAuthenticated && (
-        <PersonnelDirectoryModal
-          isOpen={personnelModalOpen}
-          onClose={() => setPersonnelModalOpen(false)}
-          role={activeRole}
-          personnel={clinicalPersonnel}
-          cohortStudents={cohortStudents}
-          studentPhotos={studentPhotos}
-          initialCategory={personnelModalCategory}
-          initialYearFilter={personnelModalYear}
-          onOpenAdminBackOffice={
-            activeRole === 'admin'
-              ? () => setAdminBackOfficeOpen(true)
-              : undefined
-          }
-          onOpenStudentPhotoDirectory={
-            activeRole !== 'student'
-              ? () => setDirectoryModalOpen(true)
-              : undefined
-          }
-        />
-      )}
+      <PersonnelDirectoryModal
+        isOpen={personnelModalOpen}
+        onClose={() => setPersonnelModalOpen(false)}
+        role={activeRole}
+        isAuthenticated={isAuthenticated}
+        personnel={clinicalPersonnel}
+        cohortStudents={cohortStudents}
+        studentPhotos={studentPhotos}
+        initialCategory={personnelModalCategory}
+        initialYearFilter={personnelModalYear}
+        onOpenAdminBackOffice={
+          isAuthenticated && activeRole === 'admin'
+            ? () => setAdminBackOfficeOpen(true)
+            : undefined
+        }
+        onOpenStudentPhotoDirectory={
+          isAuthenticated && activeRole !== 'student'
+            ? () => setDirectoryModalOpen(true)
+            : undefined
+        }
+        onRequireLogin={() => handleOpenAuthModal('login')}
+      />
 
       <RoleAccessGuard
         role={activeRole}

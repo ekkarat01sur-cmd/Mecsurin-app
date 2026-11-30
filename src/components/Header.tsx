@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { ChevronDown, Lock, Menu, X } from 'lucide-react';
 import { ActiveTab, HomeSubSection } from '../types/medicalSchool';
 import { AgencyLogo } from './AgencyLogo';
 
@@ -66,11 +66,6 @@ export function Header({
   }, []);
 
   const handleNavClick = (tab: ActiveTab) => {
-    if (!isAuthenticated) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      setMobileMenuOpen(false);
-      return;
-    }
     onSelectTab(tab);
     if (tab === 'overview') {
       onSelectHomeSubSection?.('all');
@@ -81,7 +76,6 @@ export function Header({
   };
 
   const handleSubNavClick = (sub: HomeSubSection) => {
-    if (!isAuthenticated) return;
     onSelectTab('overview');
     onSelectHomeSubSection?.(sub);
     setOverviewDropdownOpen(false);
@@ -105,11 +99,11 @@ export function Header({
         </button>
 
         {/* Zone 2: 5 concise single-line text nav links (with Overview submenu dropdown) */}
-        {isAuthenticated && (
-          <nav className="hidden lg:flex items-center gap-7" aria-label="เมนูหลัก">
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeTab === item.id;
-              if (item.id === 'overview' && onSelectHomeSubSection) {
+        <nav className="hidden lg:flex items-center gap-7" aria-label="เมนูหลัก">
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeTab === item.id;
+            const requiresLogin = !isAuthenticated && (item.id === 'logbook' || item.id === 'assessment');
+            if (item.id === 'overview' && onSelectHomeSubSection) {
                 return (
                   <div
                     key={item.id}
@@ -188,13 +182,16 @@ export function Header({
                   key={item.id}
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                     isActive
                       ? 'text-white font-semibold'
                       : 'text-sky-100/80 hover:text-white'
                   }`}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {requiresLogin && (
+                    <Lock className="w-3 h-3 text-amber-300/90 shrink-0" aria-label="ต้องเข้าสู่ระบบ" />
+                  )}
                   {isActive && (
                     <span
                       className="absolute inset-x-0 -bottom-[1px] h-[2.5px] bg-gradient-to-r from-[#38BDF8] via-[#7DD3FC] to-[#FBBF24] rounded-t-xs shadow-[0_0_10px_rgba(56,189,248,0.7)]"
@@ -205,60 +202,64 @@ export function Header({
               );
             })}
           </nav>
-        )}
 
         {/* Zone 3: 1 primary action */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           {isAuthenticated ? (
-            <>
-              <button
-                type="button"
-                onClick={onOpenNewLogbook}
-                className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-all duration-200 shadow-[0_4px_16px_-4px_rgba(56,189,248,0.65)] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                บันทึกหัตถการ
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="lg:hidden inline-flex items-center justify-center w-11 h-11 text-sky-100 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
-                aria-label={mobileMenuOpen ? 'ปิดเมนูนำทาง' : 'เปิดเมนูนำทาง'}
-                aria-expanded={mobileMenuOpen}
-              >
-                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={onOpenNewLogbook}
+              className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-all duration-200 shadow-[0_4px_16px_-4px_rgba(56,189,248,0.65)] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              บันทึกหัตถการ
+            </button>
           ) : (
             <button
               type="button"
               onClick={() => onOpenAuthLogin?.()}
-              className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-all duration-200 shadow-[0_4px_16px_-4px_rgba(56,189,248,0.65)] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-all duration-200 shadow-[0_4px_16px_-4px_rgba(56,189,248,0.65)] whitespace-nowrap shrink-0 cursor-pointer"
             >
               เข้าสู่ระบบ
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 text-sky-100 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+            aria-label={mobileMenuOpen ? 'ปิดเมนูนำทาง' : 'เปิดเมนูนำทาง'}
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
       </div>
 
       {/* Mobile Navigation Drawer */}
-      {isAuthenticated && mobileMenuOpen && (
+      {mobileMenuOpen && (
         <div className="lg:hidden border-t border-sky-300/15 bg-[#051F4B] px-4 py-4 space-y-3 animate-med-fade-up max-h-[82vh] overflow-y-auto">
           <nav className="flex flex-col space-y-1" aria-label="เมนูหลักมือถือ">
             {NAV_ITEMS.map((item) => {
               const isActive = activeTab === item.id;
+              const requiresLogin = !isAuthenticated && (item.id === 'logbook' || item.id === 'assessment');
               return (
                 <div key={item.id} className="space-y-1">
                   <button
                     type="button"
                     onClick={() => handleNavClick(item.id)}
-                    className={`w-full text-left px-3 py-3 min-h-[44px] rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                    className={`w-full text-left px-3 py-3 min-h-[44px] rounded-lg text-sm font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                       isActive
                         ? 'bg-[#38BDF8]/15 text-[#7DD3FC] border border-[#38BDF8]/35'
                         : 'text-sky-100/90 hover:bg-white/10'
                     }`}
                   >
-                    {item.label}
+                    <span>{item.label}</span>
+                    {requiresLogin && (
+                      <span className="inline-flex items-center gap-1 text-[11px] text-amber-300">
+                        <Lock className="w-3 h-3" aria-hidden="true" />
+                        <span>ต้องเข้าสู่ระบบ</span>
+                      </span>
+                    )}
                   </button>
                   {item.id === 'overview' && onSelectHomeSubSection && (
                     <div className="pl-3 grid grid-cols-2 gap-1.5 pt-1 pb-2">
@@ -283,16 +284,29 @@ export function Header({
             })}
           </nav>
           <div className="pt-2 border-t border-white/10 sm:hidden">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenNewLogbook();
-              }}
-              className="w-full px-4 py-2.5 text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-colors cursor-pointer"
-            >
-              บันทึกหัตถการ
-            </button>
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenNewLogbook();
+                }}
+                className="w-full px-4 py-2.5 text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-colors cursor-pointer"
+              >
+                บันทึกหัตถการ
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenAuthLogin?.();
+                }}
+                className="w-full px-4 py-2.5 text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-colors cursor-pointer"
+              >
+                เข้าสู่ระบบ (E-Logbook · แบบประเมิน)
+              </button>
+            )}
           </div>
         </div>
       )}

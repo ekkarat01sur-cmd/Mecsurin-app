@@ -13,12 +13,14 @@ import { StudentAvatar } from './StudentAvatar';
 
 interface DutyRosterCalendarProps {
   role: UserRole;
+  isAuthenticated?: boolean;
   shifts: DutyShift[];
   studentPhotos: StudentPhotoMap;
   currentStudentName?: string;
   onCheckInShift: (shiftId: string) => void;
   onOpenSwapModal: (shift: DutyShift) => void;
   onApproveSwap: (shiftId: string) => void;
+  onRequireLogin?: () => void;
 }
 
 const THAI_MONTHS_FULL = [
@@ -65,8 +67,11 @@ const WEEKDAY_FULL = [
 const TODAY_ISO = '2026-11-23';
 
 export function resolveShiftIsoDate(shift: DutyShift): string {
-  if (shift.isoDate && /^\d{4}-\d{2}-\d{2}$/.test(shift.isoDate)) {
+  if (shift?.isoDate && /^\d{4}-\d{2}-\d{2}$/.test(shift.isoDate)) {
     return shift.isoDate;
+  }
+  if (!shift?.date || typeof shift.date !== 'string') {
+    return TODAY_ISO;
   }
   const parts = shift.date.trim().split(/\s+/);
   if (parts.length === 3) {
@@ -85,7 +90,8 @@ function formatIsoToPad(year: number, monthIndex: number, day: number): string {
   return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-function formatThaiFullDate(isoDate: string): string {
+function formatThaiFullDate(isoDate?: string): string {
+  if (!isoDate || typeof isoDate !== 'string') return '';
   const [y, m, d] = isoDate.split('-').map(Number);
   if (!y || !m || !d) return isoDate;
   const dt = new Date(y, m - 1, d);
@@ -93,23 +99,26 @@ function formatThaiFullDate(isoDate: string): string {
   return `วัน${weekday}ที่ ${d} ${THAI_MONTHS_FULL[m - 1]} ${y + 543}`;
 }
 
-function shortenDepartment(dept: string): string {
-  return dept.replace('กลุ่มงาน', '').trim();
+function shortenDepartment(dept?: string): string {
+  return (dept ?? '').replace('กลุ่มงาน', '').trim();
 }
 
-function shortenStudentName(name: string): string {
+function shortenStudentName(name?: string): string {
+  if (!name || typeof name !== 'string') return '';
   const firstPart = name.trim().split(/\s+/)[0] ?? name;
   return firstPart;
 }
 
 export function DutyRosterCalendar({
   role,
+  isAuthenticated = true,
   shifts,
   studentPhotos,
   currentStudentName,
   onCheckInShift,
   onOpenSwapModal,
   onApproveSwap,
+  onRequireLogin,
 }: DutyRosterCalendarProps) {
   const [viewYear, setViewYear] = useState<number>(2026);
   const [viewMonthIndex, setViewMonthIndex] = useState<number>(10); // 10 = November (0-indexed)
@@ -403,7 +412,8 @@ export function DutyRosterCalendar({
                   <div className="space-y-1 flex-1">
                     {dayShifts.slice(0, 2).map((shift) => {
                       const isMine =
-                        currentStudentName &&
+                        isAuthenticated &&
+                        Boolean(currentStudentName) &&
                         shift.assignedStudent === currentStudentName;
 
                       let cardStyle =
@@ -448,7 +458,9 @@ export function DutyRosterCalendar({
                           </div>
                           <div className="flex items-center justify-between gap-1 mt-0.5">
                             <span className="text-[10px] text-slate-600 truncate">
-                              {shortenStudentName(shift.assignedStudent)}
+                              {isAuthenticated
+                                ? shortenStudentName(shift.assignedStudent)
+                                : `นศพ. ปี ${shift.studentYear}`}
                             </span>
                             <span
                               className={`text-[10px] font-medium shrink-0 ${statusColor}`}
@@ -502,7 +514,8 @@ export function DutyRosterCalendar({
             <div className="space-y-3">
               {selectedDayShifts.map((shift) => {
                 const isMine =
-                  currentStudentName &&
+                  isAuthenticated &&
+                  Boolean(currentStudentName) &&
                   shift.assignedStudent === currentStudentName;
 
                 return (
@@ -534,15 +547,23 @@ export function DutyRosterCalendar({
                       <div className="flex justify-between items-center gap-2">
                         <dt className="text-slate-500">นักศึกษาผู้รับผิดชอบ</dt>
                         <dd className="text-slate-900 text-right font-medium inline-flex items-center gap-2">
-                          <StudentAvatar
-                            studentName={shift.assignedStudent}
-                            studentPhotos={studentPhotos}
-                            size="xs"
-                          />
-                          <span>
-                            {shift.assignedStudent} (ปี {shift.studentYear})
-                            {isMine ? ' · คุณ' : ''}
-                          </span>
+                          {isAuthenticated ? (
+                            <>
+                              <StudentAvatar
+                                studentName={shift.assignedStudent}
+                                studentPhotos={studentPhotos}
+                                size="xs"
+                              />
+                              <span>
+                                {shift.assignedStudent} (ปี {shift.studentYear})
+                                {isMine ? ' · คุณ' : ''}
+                              </span>
+                            </>
+                          ) : (
+                            <span>
+                              นศพ. ชั้นปีที่ {shift.studentYear} (สงวนนาม PDPA)
+                            </span>
+                          )}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-2">
@@ -581,9 +602,11 @@ export function DutyRosterCalendar({
                             <>
                               <CheckCircle2 className="w-3.5 h-3.5 text-sky-700" />
                               <span>
-                                {shift.checkInMethod === 'qr_scan'
-                                  ? `ลงเวลาผ่าน QR แล้ว (${shift.checkedInAt})`
-                                  : `ลงเวลาเข้าเวรแล้ว (${shift.checkedInAt})`}
+                                {!isAuthenticated
+                                  ? 'ลงเวลาขึ้นเวรปฏิบัติงานแล้ว'
+                                  : shift.checkInMethod === 'qr_scan'
+                                    ? `ลงเวลาผ่าน QR แล้ว (${shift.checkedInAt})`
+                                    : `ลงเวลาเข้าเวรแล้ว (${shift.checkedInAt})`}
                               </span>
                             </>
                           ) : (
@@ -595,13 +618,13 @@ export function DutyRosterCalendar({
                         </span>
                       </div>
 
-                      {shift.swapNote && (
+                      {isAuthenticated && shift.swapNote && (
                         <p className="text-xs leading-relaxed opacity-90 pt-0.5">
                           {shift.swapNote}
                         </p>
                       )}
 
-                      {shift.checkedInAt && shift.swapStatus === 'approved' && (
+                      {isAuthenticated && shift.checkedInAt && shift.swapStatus === 'approved' && (
                         <p className="text-xs text-emerald-800 pt-0.5">
                           {shift.checkInMethod === 'qr_scan'
                             ? `สแกน QR เข้าจุดปฏิบัติงานแล้วเมื่อ ${shift.checkedInAt}`
@@ -615,7 +638,11 @@ export function DutyRosterCalendar({
                       {!shift.checkedInAt && (
                         <button
                           type="button"
-                          onClick={() => onCheckInShift(shift.id)}
+                          onClick={() =>
+                            isAuthenticated
+                              ? onCheckInShift(shift.id)
+                              : onRequireLogin?.()
+                          }
                           className="px-3 py-1.5 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
                         >
                           ลงเวลาขึ้นเวร
@@ -624,13 +651,18 @@ export function DutyRosterCalendar({
                       {shift.swapStatus === 'none' && (
                         <button
                           type="button"
-                          onClick={() => onOpenSwapModal(shift)}
+                          onClick={() =>
+                            isAuthenticated
+                              ? onOpenSwapModal(shift)
+                              : onRequireLogin?.()
+                          }
                           className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
                         >
                           ขอแลกเวร
                         </button>
                       )}
-                      {shift.swapStatus === 'requested' &&
+                      {isAuthenticated &&
+                        shift.swapStatus === 'requested' &&
                         (role === 'faculty' || role === 'course_officer' || role === 'admin') && (
                           <button
                             type="button"
@@ -686,7 +718,9 @@ export function DutyRosterCalendar({
                       )}
                     </div>
                     <div className="text-[11px] text-slate-600 truncate">
-                      {swapShift.assignedStudent}
+                      {isAuthenticated
+                        ? swapShift.assignedStudent
+                        : `นศพ. ชั้นปีที่ ${swapShift.studentYear} (สงวนนาม PDPA)`}
                     </div>
                   </button>
                 ))}

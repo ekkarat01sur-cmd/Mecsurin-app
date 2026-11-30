@@ -172,11 +172,11 @@ export function WorkspaceBar({
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs sm:text-sm text-slate-600">
               <span className="inline-flex items-center gap-1.5 font-semibold text-[#08347A]">
                 <Lock className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-                ระบบจำกัดสิทธิ์ตามการเข้าสู่ระบบ (Login Required)
+                โหมดผู้เยี่ยมชมทั่วไป (ดูหน้าหลัก · หลักสูตรและเวร · คลังความรู้)
               </span>
               <span aria-hidden="true" className="text-slate-300 hidden sm:inline">·</span>
               <span className="text-xs text-slate-500">
-                กรุณาเข้าสู่ระบบเพื่อปลดล็อกข้อมูลตามบทบาทของท่าน
+                E-Logbook, แบบประเมิน และข้อมูลส่วนบุคคล (PDPA) สงวนสิทธิ์เฉพาะสมาชิกที่เข้าสู่ระบบ
               </span>
               <span aria-hidden="true" className="text-slate-300">·</span>
               <button

@@ -19,6 +19,7 @@ import {
 
 interface ClinicalSkillsMasteryChecklistProps {
   role: UserRole;
+  isAuthenticated?: boolean;
   currentStudentName: string;
   currentUserName: string;
   skills: ClinicalSkillMasteryItem[];
@@ -32,6 +33,7 @@ interface ClinicalSkillsMasteryChecklistProps {
     }
   ) => void;
   onRevokeValidation: (skillId: string) => void;
+  onRequireLogin?: () => void;
 }
 
 const REQUIRED_LEVEL_LABELS: Record<ClinicalSkillMasteryItem['requiredLevel'], string> = {
@@ -42,12 +44,14 @@ const REQUIRED_LEVEL_LABELS: Record<ClinicalSkillMasteryItem['requiredLevel'], s
 
 export function ClinicalSkillsMasteryChecklist({
   role,
+  isAuthenticated = true,
   currentStudentName,
   currentUserName,
   skills,
   onToggleStudentPracticed,
   onValidateWithSignature,
   onRevokeValidation,
+  onRequireLogin,
 }: ClinicalSkillsMasteryChecklistProps) {
   const [yearFilter, setYearFilter] = useState<'all' | AcademicYearLevel>('all');
   const [statusFilter, setStatusFilter] = useState<
@@ -72,7 +76,8 @@ export function ClinicalSkillsMasteryChecklist({
   const isDrawingRef = useRef(false);
 
   const canValidate =
-    role === 'faculty' || role === 'course_officer' || role === 'admin';
+    isAuthenticated &&
+    (role === 'faculty' || role === 'course_officer' || role === 'admin');
 
   const summary = useMemo(() => {
     const total = skills.length;
@@ -96,6 +101,7 @@ export function ClinicalSkillsMasteryChecklist({
     return skills.filter((skill) => {
       const matchYear = yearFilter === 'all' || skill.yearLevel === yearFilter;
       const matchStatus =
+        !isAuthenticated ||
         statusFilter === 'all' ||
         (statusFilter === 'validated' && skill.facultyValidated) ||
         (statusFilter === 'awaiting_faculty' &&
@@ -247,47 +253,69 @@ export function ClinicalSkillsMasteryChecklist({
               รายการตรวจสอบทักษะหัตถการทางคลินิก (Clinical Skills Mastery Checklist)
             </h2>
             <p className="text-xs text-slate-500 mt-1">
-              นักศึกษา ({currentStudentName}) ติดตามการฝึกปฏิบัติหัตถการบังคับรายข้อ พร้อมระบบลงนามลายเซ็นอาจารย์แพทย์รับรองผล
+              {isAuthenticated
+                ? `นักศึกษา (${currentStudentName}) ติดตามการฝึกปฏิบัติหัตถการบังคับรายข้อ พร้อมระบบลงนามลายเซ็นอาจารย์แพทย์รับรองผล`
+                : 'รายการทักษะหัตถการบังคับตามเกณฑ์แพทยสภา (เข้าสู่ระบบเพื่อบันทึกผลการฝึกและดูลายเซ็นรับรองรายบุคคลตาม PDPA)'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums">
-            <div>
-              <span className="text-slate-500">ผ่านรับรองจากอาจารย์: </span>
-              <strong className="text-emerald-700">
-                {summary.validated} / {summary.total} หัตถการ
-              </strong>
+          {isAuthenticated ? (
+            <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums">
+              <div>
+                <span className="text-slate-500">ผ่านรับรองจากอาจารย์: </span>
+                <strong className="text-emerald-700">
+                  {summary.validated} / {summary.total} หัตถการ
+                </strong>
+              </div>
+              <span className="text-slate-300" aria-hidden="true">·</span>
+              <div>
+                <span className="text-slate-500">รอลายเซ็นอาจารย์: </span>
+                <strong className="text-amber-700">{summary.awaitingFaculty} รายการ</strong>
+              </div>
+              <span className="text-slate-300" aria-hidden="true">·</span>
+              <div>
+                <span className="text-slate-500">ความคืบหน้า: </span>
+                <strong className="text-[#0F2A4A]">{summary.masteryPct}%</strong>
+              </div>
             </div>
-            <span className="text-slate-300" aria-hidden="true">·</span>
-            <div>
-              <span className="text-slate-500">รอลายเซ็นอาจารย์: </span>
-              <strong className="text-amber-700">{summary.awaitingFaculty} รายการ</strong>
+          ) : (
+            <div className="flex items-center gap-3 text-xs">
+              <span className="text-slate-500 tabular-nums">
+                ทั้งหมด <strong className="text-slate-900">{summary.total} หัตถการบังคับ</strong>
+              </span>
+              {onRequireLogin && (
+                <button
+                  type="button"
+                  onClick={onRequireLogin}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>เข้าสู่ระบบเพื่อบันทึกผล</span>
+                </button>
+              )}
             </div>
-            <span className="text-slate-300" aria-hidden="true">·</span>
-            <div>
-              <span className="text-slate-500">ความคืบหน้า: </span>
-              <strong className="text-[#0F2A4A]">{summary.masteryPct}%</strong>
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Overall Progress Track */}
-        <div className="space-y-1.5">
-          <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[#0F766E] rounded-full transition-all"
-              style={{ width: `${summary.masteryPct}%` }}
-            />
+        {isAuthenticated && (
+          <div className="space-y-1.5">
+            <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-[#0F766E] rounded-full transition-all"
+                style={{ width: `${summary.masteryPct}%` }}
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>
+                {canValidate
+                  ? 'สิทธิ์อาจารย์ / ฝ่ายวิชาการ: สามารถกดช่องรับรองเพื่อลงลายมือชื่อรับรองหัตถการให้นักศึกษาได้'
+                  : 'สิทธิ์นักศึกษา: ติ๊กช่อง “ฝึกปฏิบัติแล้ว” เมื่อทำหัตถการครบ เพื่อให้อาจารย์แพทย์ลงนามรับรองในช่องถัดไป'}
+              </span>
+              <span className="tabular-nums">เกณฑ์สำเร็จหลักสูตรชั้นคลินิก: 100% ของหัตถการบังคับ</span>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-            <span>
-              {canValidate
-                ? 'สิทธิ์อาจารย์ / ฝ่ายวิชาการ: สามารถกดช่องรับรองเพื่อลงลายมือชื่อรับรองหัตถการให้นักศึกษาได้'
-                : 'สิทธิ์นักศึกษา: ติ๊กช่อง “ฝึกปฏิบัติแล้ว” เมื่อทำหัตถการครบ เพื่อให้อาจารย์แพทย์ลงนามรับรองในช่องถัดไป'}
-            </span>
-            <span className="tabular-nums">เกณฑ์สำเร็จหลักสูตรชั้นคลินิก: 100% ของหัตถการบังคับ</span>
-          </div>
-        </div>
+        )}
 
         {/* Filters */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1">
@@ -316,29 +344,31 @@ export function ClinicalSkillsMasteryChecklist({
               ))}
             </div>
 
-            <div className="inline-flex flex-wrap items-center p-1 bg-slate-100 rounded-lg">
-              {(
-                [
-                  { id: 'all', label: `ทั้งหมด (${skills.length})` },
-                  { id: 'validated', label: `รับรองแล้ว (${summary.validated})` },
-                  { id: 'awaiting_faculty', label: `รอลายเซ็น (${summary.awaitingFaculty})` },
-                  { id: 'not_started', label: `ยังไม่ฝึก (${summary.notStarted})` },
-                ] as const
-              ).map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => setStatusFilter(st.id)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    statusFilter === st.id
-                      ? 'bg-white text-[#0F2A4A] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {st.label}
-                </button>
-              ))}
-            </div>
+            {isAuthenticated && (
+              <div className="inline-flex flex-wrap items-center p-1 bg-slate-100 rounded-lg">
+                {(
+                  [
+                    { id: 'all', label: `ทั้งหมด (${skills.length})` },
+                    { id: 'validated', label: `รับรองแล้ว (${summary.validated})` },
+                    { id: 'awaiting_faculty', label: `รอลายเซ็น (${summary.awaitingFaculty})` },
+                    { id: 'not_started', label: `ยังไม่ฝึก (${summary.notStarted})` },
+                  ] as const
+                ).map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setStatusFilter(st.id)}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      statusFilter === st.id
+                        ? 'bg-white text-[#0F2A4A] shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="relative">
@@ -393,50 +423,52 @@ export function ClinicalSkillsMasteryChecklist({
                       </div>
                       <div className="text-xs text-slate-500">{skill.procedureNameEn}</div>
 
-                      {skill.studentSelfNote && !isEditingNote && (
+                      {isAuthenticated && skill.studentSelfNote && !isEditingNote && (
                         <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-md px-2.5 py-1.5 mt-1">
                           บันทึกนักศึกษา: {skill.studentSelfNote}
                         </div>
                       )}
 
-                      {isEditingNote ? (
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
-                          <input
-                            type="text"
-                            value={noteDraft}
-                            onChange={(e) => setNoteDraft(e.target.value)}
-                            placeholder="ระบุหอผู้ป่วย/จำนวนเคสที่ฝึก..."
-                            className="flex-1 min-w-[180px] px-2.5 py-1 text-xs bg-white border border-slate-300 rounded-md"
-                          />
+                      {isAuthenticated && (
+                        isEditingNote ? (
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <input
+                              type="text"
+                              value={noteDraft}
+                              onChange={(e) => setNoteDraft(e.target.value)}
+                              placeholder="ระบุหอผู้ป่วย/จำนวนเคสที่ฝึก..."
+                              className="flex-1 min-w-[180px] px-2.5 py-1 text-xs bg-white border border-slate-300 rounded-md"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onToggleStudentPracticed(skill.id, true, noteDraft.trim());
+                                setEditingNoteId(null);
+                              }}
+                              className="px-2.5 py-1 text-xs font-medium text-white bg-[#0F2A4A] rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              บันทึก
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingNoteId(null)}
+                              className="px-2 py-1 text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
+                            >
+                              ยกเลิก
+                            </button>
+                          </div>
+                        ) : (
                           <button
                             type="button"
                             onClick={() => {
-                              onToggleStudentPracticed(skill.id, true, noteDraft.trim());
-                              setEditingNoteId(null);
+                              setEditingNoteId(skill.id);
+                              setNoteDraft(skill.studentSelfNote ?? '');
                             }}
-                            className="px-2.5 py-1 text-xs font-medium text-white bg-[#0F2A4A] rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                            className="text-[11px] font-medium text-[#0F2A4A] hover:underline cursor-pointer"
                           >
-                            บันทึก
+                            {skill.studentSelfNote ? 'แก้ไขบันทึกการฝึก' : '+ เพิ่มบันทึกหอผู้ป่วย/จำนวนเคส'}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingNoteId(null)}
-                            className="px-2 py-1 text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
-                          >
-                            ยกเลิก
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingNoteId(skill.id);
-                            setNoteDraft(skill.studentSelfNote ?? '');
-                          }}
-                          className="text-[11px] font-medium text-[#0F2A4A] hover:underline cursor-pointer"
-                        >
-                          {skill.studentSelfNote ? 'แก้ไขบันทึกการฝึก' : '+ เพิ่มบันทึกหอผู้ป่วย/จำนวนเคส'}
-                        </button>
+                        )
                       )}
                     </td>
 
@@ -451,38 +483,61 @@ export function ClinicalSkillsMasteryChecklist({
                     </td>
 
                     <td className="py-4 px-4 text-center">
-                      <label className="inline-flex flex-col items-center gap-1.5 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={skill.studentPracticed}
-                          disabled={skill.facultyValidated && role === 'student'}
-                          onChange={(e) =>
-                            onToggleStudentPracticed(
-                              skill.id,
-                              e.target.checked,
-                              skill.studentSelfNote
-                            )
-                          }
-                          aria-label={`นักศึกษาฝึกปฏิบัติ ${skill.procedureName}`}
-                          className="w-4 h-4 accent-[#0F2A4A] cursor-pointer disabled:cursor-not-allowed"
-                        />
-                        <span
-                          className={`text-xs font-medium ${
-                            skill.studentPracticed ? 'text-[#0F2A4A]' : 'text-slate-400'
-                          }`}
-                        >
-                          {skill.studentPracticed ? 'ฝึกปฏิบัติแล้ว' : 'ยังไม่ฝึก'}
-                        </span>
-                        {skill.studentMarkedAt && (
-                          <span className="text-[11px] text-slate-400 tabular-nums">
-                            {skill.studentMarkedAt}
+                      {!isAuthenticated ? (
+                        <div className="inline-flex flex-col items-center gap-1 text-xs text-slate-500">
+                          <Lock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                          <span>สงวนสิทธิ์ (PDPA)</span>
+                        </div>
+                      ) : (
+                        <label className="inline-flex flex-col items-center gap-1.5 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={skill.studentPracticed}
+                            disabled={skill.facultyValidated && role === 'student'}
+                            onChange={(e) =>
+                              onToggleStudentPracticed(
+                                skill.id,
+                                e.target.checked,
+                                skill.studentSelfNote
+                              )
+                            }
+                            aria-label={`นักศึกษาฝึกปฏิบัติ ${skill.procedureName}`}
+                            className="w-4 h-4 accent-[#0F2A4A] cursor-pointer disabled:cursor-not-allowed"
+                          />
+                          <span
+                            className={`text-xs font-medium ${
+                              skill.studentPracticed ? 'text-[#0F2A4A]' : 'text-slate-400'
+                            }`}
+                          >
+                            {skill.studentPracticed ? 'ฝึกปฏิบัติแล้ว' : 'ยังไม่ฝึก'}
                           </span>
-                        )}
-                      </label>
+                          {skill.studentMarkedAt && (
+                            <span className="text-[11px] text-slate-400 tabular-nums">
+                              {skill.studentMarkedAt}
+                            </span>
+                          )}
+                        </label>
+                      )}
                     </td>
 
                     <td className="py-4 px-4 min-w-[260px]">
-                      {skill.facultyValidated ? (
+                      {!isAuthenticated ? (
+                        <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 flex items-center justify-between gap-2 text-xs text-slate-500">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                            <span>เข้าสู่ระบบเพื่อดูผลรับรอง/ลงนาม</span>
+                          </span>
+                          {onRequireLogin && (
+                            <button
+                              type="button"
+                              onClick={onRequireLogin}
+                              className="text-[11px] font-medium text-[#0F2A4A] hover:underline cursor-pointer shrink-0"
+                            >
+                              เข้าสู่ระบบ
+                            </button>
+                          )}
+                        </div>
+                      ) : skill.facultyValidated ? (
                         <div className="bg-emerald-50/70 border border-emerald-200 rounded-lg p-3 space-y-2">
                           <div className="flex items-start justify-between gap-2">
                             <label className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-800">
