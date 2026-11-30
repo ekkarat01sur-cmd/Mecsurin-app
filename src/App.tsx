@@ -32,6 +32,8 @@ import {
   PeerReviewEntry,
   PeerReviewFeedbackInput,
   PortalNotificationItem,
+  PortalUsageCategory,
+  PortalUsageEvent,
   PreceptorFeedback,
   ProcedureQuota,
   QuizCompletionRecord,
@@ -124,6 +126,11 @@ import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { OfflineBanner } from './components/OfflineBanner';
 import { computeActiveStudentBadges } from './utils/clinicalBadges';
+import {
+  buildInitialUsageEvents,
+  createUsageEvent,
+  MODULE_THAI_LABELS,
+} from './utils/usageAnalytics';
 
 const STAFF_QR_ROLES: readonly UserRole[] = ['faculty', 'course_officer', 'admin'];
 const ADMIN_ONLY_ROLES: readonly UserRole[] = ['admin'];
@@ -537,6 +544,12 @@ export default function App() {
     );
     return [...saved, ...missingSeeds];
   });
+  const [usageEvents, setUsageEvents] = useState<PortalUsageEvent[]>(() => {
+    const saved = loadSavedState<PortalUsageEvent[]>('usageEvents', []);
+    return Array.isArray(saved) && saved.length > 0
+      ? saved
+      : buildInitialUsageEvents();
+  });
 
   useEffect(() => {
     try {
@@ -579,6 +592,7 @@ export default function App() {
           auditLogs,
           readNotificationIds,
           notificationSettings,
+          usageEvents: usageEvents.slice(0, 1200),
         })
       );
     } catch {
@@ -621,6 +635,7 @@ export default function App() {
     auditLogs,
     readNotificationIds,
     notificationSettings,
+    usageEvents,
   ]);
 
   useEffect(() => {
@@ -659,6 +674,7 @@ export default function App() {
         rotationBlocks,
         gradeSignOffs,
         notificationSettings,
+        usageEvents: usageEvents.slice(0, 1200),
       });
     }, 900);
     return () => window.clearTimeout(timer);
@@ -698,6 +714,7 @@ export default function App() {
     rotationBlocks,
     gradeSignOffs,
     notificationSettings,
+    usageEvents,
   ]);
 
   const showToast = (msg: string) => {
@@ -811,6 +828,36 @@ export default function App() {
     void recordServerAuditLog(authToken, { category, action, targetLabel, detail });
   };
 
+  const recordUsageEvent = (
+    category: PortalUsageCategory,
+    moduleId: ActiveTab | 'auth' | 'admin',
+    actionLabel: string,
+    actorOverride?: AuthUserProfile | null
+  ) => {
+    const actor = actorOverride ?? authUser;
+    if (!actor) return;
+    const ev = createUsageEvent({
+      actorName: actor.displayName,
+      actorUsername: actor.username,
+      role: actor.role,
+      category,
+      moduleId,
+      actionLabel,
+    });
+    setUsageEvents((prev) => [ev, ...prev].slice(0, 1200));
+  };
+
+  const handleSelectTab = (tab: ActiveTab) => {
+    setActiveTab(tab);
+    if (authUser) {
+      recordUsageEvent(
+        'navigation',
+        tab,
+        `เปิดใช้งานเมนู ${MODULE_THAI_LABELS[tab]}`
+      );
+    }
+  };
+
   const runAdminOnly = <Args extends unknown[]>(
     actionLabel: string,
     handler: (...args: Args) => void
@@ -823,6 +870,7 @@ export default function App() {
         return;
       }
       appendAuditEntry('admin_crud', actionLabel, 'Admin Back-Office', `แก้ไขข้อมูลผ่านระบบหลังบ้าน: ${actionLabel}`);
+      recordUsageEvent('admin', 'admin', actionLabel);
       handler(...args);
     };
   };
@@ -846,6 +894,7 @@ export default function App() {
     setAuthUser(user);
     setActiveTab(getRequestedShortcutTab());
     setAuthModalOpen(false);
+    recordUsageEvent('login', 'auth', 'เข้าสู่ระบบพอร์ทัลสำเร็จ', user);
     showToast(`เข้าสู่ระบบในนาม ${user.displayName} (@${user.username}) สำเร็จ`);
 
     void fetchServerPortalState(token).then((syncRes) => {
@@ -904,6 +953,9 @@ export default function App() {
       }
       if (Array.isArray(s.rotationBlocks)) setRotationBlocks(s.rotationBlocks as RotationScheduleBlock[]);
       if (Array.isArray(s.gradeSignOffs)) setGradeSignOffs(s.gradeSignOffs as CourseGradeSignOff[]);
+      if (Array.isArray(s.usageEvents) && s.usageEvents.length > 0) {
+        setUsageEvents(s.usageEvents as PortalUsageEvent[]);
+      }
       if (Array.isArray(syncRes.auditLogs) && syncRes.auditLogs.length > 0) {
         setAuditLogs(syncRes.auditLogs);
       }
@@ -975,6 +1027,7 @@ export default function App() {
         s.id === shiftId ? { ...s, checkedInAt: timeStr, checkInMethod: 'manual' } : s
       )
     );
+    recordUsageEvent('roster', 'curriculum', 'ลงเวลาขึ้นเวรหอผู้ป่วย');
     showToast(`บันทึกเวลาขึ้นเวรหอผู้ป่วย (${timeStr}) เรียบร้อยแล้ว`);
   };
 
@@ -1427,6 +1480,7 @@ export default function App() {
       )
     );
     setActiveTab('logbook');
+    recordUsageEvent('logbook', 'logbook', `บันทึกเคส E-Logbook (${entry.procedure})`);
     showToast('บันทึกเคสเข้าสู่ E-Logbook และส่งให้อาจารย์รับรองแล้ว');
   };
 
@@ -1552,6 +1606,7 @@ export default function App() {
       date: '24 พ.ย. 2569',
     };
     setEvaluations((prev) => [newRecord, ...prev]);
+    recordUsageEvent('assessment', 'assessment', `บันทึกผลประเมิน ${record.stationName}`);
     showToast('บันทึกผลคะแนนประเมิน OSCE / Mini-CEX เรียบร้อยแล้ว');
   };
 
@@ -2348,6 +2403,7 @@ export default function App() {
         peerReviewEntries,
         learningStreak,
         studentPhotos,
+        usageEvents,
       },
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], {
@@ -2470,6 +2526,7 @@ export default function App() {
     setPeerReviewEntries(INITIAL_PEER_REVIEW_ENTRIES);
     setLearningStreak(buildInitialLearningStreak());
     setStudentPhotos(INITIAL_STUDENT_PHOTOS);
+    setUsageEvents(buildInitialUsageEvents());
     showToast('รีเซ็ตข้อมูลพอร์ทัลทั้งหมดกลับเป็นค่าเริ่มต้นเรียบร้อยแล้ว');
   };
 
@@ -2593,7 +2650,7 @@ export default function App() {
       <Header
         activeTab={activeTab}
         isAuthenticated={isAuthenticated}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleSelectTab}
         onOpenNewLogbook={() => {
           if (isAuthenticated) setLogbookModalOpen(true);
         }}
@@ -2639,7 +2696,7 @@ export default function App() {
         onMarkAllNotificationsRead={() =>
           setReadNotificationIds(portalNotifications.map((n) => n.id))
         }
-        onNavigateTab={setActiveTab}
+        onNavigateTab={handleSelectTab}
         notificationSettings={notificationSettings}
         onSaveNotificationSettings={setNotificationSettings}
         onNotify={showToast}
@@ -2659,6 +2716,7 @@ export default function App() {
                 cohortStudents={cohortStudents}
                 clinicalPersonnel={clinicalPersonnel}
                 studentPhotos={studentPhotos}
+                usageEvents={usageEvents}
                 onOpenStudentDirectory={() => {
                   if (activeRole !== 'student') setDirectoryModalOpen(true);
                 }}
@@ -2683,8 +2741,9 @@ export default function App() {
                 badges={activeStudentBadges}
                 learningStreak={learningStreak}
                 onCompleteClinicalQuiz={handleCompleteClinicalQuiz}
-                onNavigateTab={setActiveTab}
+                onNavigateTab={handleSelectTab}
                 onOpenNewLogbook={() => setLogbookModalOpen(true)}
+                onNotify={showToast}
               />
             )}
 
@@ -2852,7 +2911,7 @@ export default function App() {
         )}
       </main>
 
-      <Footer isAuthenticated={isAuthenticated} onSelectTab={setActiveTab} />
+      <Footer isAuthenticated={isAuthenticated} onSelectTab={handleSelectTab} />
 
       {isAuthenticated && (
         <LogbookModal
@@ -3077,7 +3136,7 @@ export default function App() {
       <MobileBottomNav
         activeTab={activeTab}
         isAuthenticated={isAuthenticated}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleSelectTab}
       />
 
       <OfflineBanner />

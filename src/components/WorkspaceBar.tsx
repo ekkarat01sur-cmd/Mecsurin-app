@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   Check,
+  ChevronDown,
   Cloud,
   Database,
   FileSpreadsheet,
@@ -10,6 +11,7 @@ import {
   LogIn,
   LogOut,
   Search,
+  Settings2,
   Shield,
   UserCog,
   Users,
@@ -79,15 +81,45 @@ export function WorkspaceBar({
   onNotify,
 }: WorkspaceBarProps) {
   const [showMatrix, setShowMatrix] = useState(false);
+  const [manageMenuOpen, setManageMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const manageMenuRef = useRef<HTMLDivElement | null>(null);
+  const accountMenuRef = useRef<HTMLDivElement | null>(null);
+
   const profile = ROLE_PERMISSION_PROFILES[role];
   const displayName = authUser ? authUser.displayName : profile.displayName;
   const affiliation = authUser ? authUser.affiliation : profile.affiliation;
   const isBackOfficeManager = hasRoleAccess(role, isAuthenticated, ADMIN_OFFICER_ROLES);
   const isStrictAdmin = isAuthenticated && role === 'admin';
   const canSyncSheets = hasRoleAccess(role, isAuthenticated, ADMIN_OFFICER_ROLES);
+  const hasManagementTools = isAuthenticated && role !== 'student';
+
+  useEffect(() => {
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (manageMenuRef.current && !manageMenuRef.current.contains(target)) {
+        setManageMenuOpen(false);
+      }
+      if (accountMenuRef.current && !accountMenuRef.current.contains(target)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setManageMenuOpen(false);
+        setAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   return (
-    <div className="bg-white/85 backdrop-blur-md border-b border-sky-200/80">
+    <div className="bg-white/90 backdrop-blur-md border-b border-sky-200/80 relative z-30">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col gap-2.5">
         <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
           {isAuthenticated && authUser ? (
@@ -109,7 +141,7 @@ export function WorkspaceBar({
                 @{authUser.username}
               </span>
               <span aria-hidden="true" className="text-slate-300 hidden sm:inline">·</span>
-              <span className="hidden sm:inline">
+              <span className="hidden sm:inline text-xs text-slate-500">
                 {authUser.positionTitle ? `${authUser.positionTitle} · ${affiliation}` : affiliation}
               </span>
               {authUser.role === 'course_officer' &&
@@ -118,31 +150,23 @@ export function WorkspaceBar({
                   <>
                     <span aria-hidden="true" className="text-slate-300">·</span>
                     <span className="font-mono text-xs font-medium text-[#08347A]">
-                      วิชาที่รับผิดชอบ: {authUser.assignedCourseCodes.join(', ')}
+                      วิชา: {authUser.assignedCourseCodes.join(', ')}
                     </span>
                   </>
                 )}
               {(role === 'faculty' || role === 'course_officer') && pendingCount > 0 && (
                 <>
                   <span aria-hidden="true" className="text-slate-300">·</span>
-                  <span className="text-amber-700 font-medium tabular-nums">
-                    รอตรวจรับรอง E-Logbook {pendingCount} รายการ
+                  <span className="text-amber-700 font-medium tabular-nums text-xs">
+                    รอตรวจรับรอง {pendingCount} รายการ
                   </span>
                 </>
               )}
               <span aria-hidden="true" className="text-slate-300">·</span>
               <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                 <Cloud className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-                {serverSyncMode === 'server' ? 'ฐานข้อมูลเซิร์ฟเวอร์กลาง' : 'บันทึกในเครื่อง'}
+                {serverSyncMode === 'server' ? 'ฐานข้อมูลกลาง' : 'บันทึกในเครื่อง'}
               </span>
-              <span aria-hidden="true" className="text-slate-300">·</span>
-              <button
-                type="button"
-                onClick={() => setShowMatrix((prev) => !prev)}
-                className="text-xs font-medium text-[#08347A] hover:underline cursor-pointer"
-              >
-                {showMatrix ? 'ซ่อนตารางสิทธิ์' : 'สิทธิ์เข้าถึงข้อมูล'}
-              </button>
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs sm:text-sm text-slate-600">
@@ -165,116 +189,230 @@ export function WorkspaceBar({
             </div>
           )}
 
+          {/* Categorized Action Groups */}
           <div className="flex flex-wrap items-center gap-2 self-start xl:self-auto">
-            <PWAInstallButton />
-
             {isAuthenticated && authUser ? (
               <>
-                {notificationSettings &&
-                  onMarkNotificationRead &&
-                  onMarkAllNotificationsRead &&
-                  onNavigateTab &&
-                  onSaveNotificationSettings &&
-                  onNotify && (
-                    <NotificationCenterPopover
-                      role={role}
-                      authToken={authToken}
-                      notifications={notifications}
-                      onMarkRead={onMarkNotificationRead}
-                      onMarkAllRead={onMarkAllNotificationsRead}
-                      onNavigateTab={onNavigateTab}
-                      settings={notificationSettings}
-                      onSaveSettings={onSaveNotificationSettings}
-                      onNotify={onNotify}
-                    />
-                  )}
-
-                <button
-                  type="button"
-                  onClick={onOpenQuickSearch}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Search className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-                  <span>ค้นหาด่วน</span>
-                </button>
-
-                {canSyncSheets && (
-                  <button
-                    type="button"
-                    onClick={onOpenSheetsSync}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-[#0369A1] bg-sky-50 hover:bg-sky-100/80 border border-sky-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>ซิงค์ Sheet</span>
-                  </button>
-                )}
-
-                {role !== 'student' && (
-                  <button
-                    type="button"
-                    onClick={onOpenStudentDirectory}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      isBackOfficeManager
-                        ? 'bg-[#08347A] text-white border-[#08347A] hover:bg-[#0D47A1]'
-                        : 'bg-white text-[#08347A] border-sky-200 hover:bg-sky-50'
-                    }`}
-                  >
-                    {isBackOfficeManager ? (
-                      <Camera className="w-3.5 h-3.5" aria-hidden="true" />
-                    ) : (
-                      <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                {/* Group 1: Search & Notifications */}
+                <div className="flex items-center gap-1.5">
+                  {notificationSettings &&
+                    onMarkNotificationRead &&
+                    onMarkAllNotificationsRead &&
+                    onNavigateTab &&
+                    onSaveNotificationSettings &&
+                    onNotify && (
+                      <NotificationCenterPopover
+                        role={role}
+                        authToken={authToken}
+                        notifications={notifications}
+                        onMarkRead={onMarkNotificationRead}
+                        onMarkAllRead={onMarkAllNotificationsRead}
+                        onNavigateTab={onNavigateTab}
+                        settings={notificationSettings}
+                        onSaveSettings={onSaveNotificationSettings}
+                        onNotify={onNotify}
+                      />
                     )}
-                    <span>{isBackOfficeManager ? 'อัปโหลดรูปนักศึกษา' : 'ทำเนียบนักศึกษา'}</span>
-                  </button>
-                )}
 
-                {isBackOfficeManager && (
                   <button
                     type="button"
-                    onClick={() => onOpenAuthModal('manage')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-gradient-to-r from-[#0284C7] to-[#0E7490] hover:from-[#0369A1] hover:to-[#0E7490] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    onClick={onOpenQuickSearch}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <UserCog className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>จัดการสมาชิก (CRUD)</span>
+                    <Search className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                    <span>ค้นหาด่วน</span>
                   </button>
+                </div>
+
+                {/* Group 2: Categorized Staff / Admin Management Dropdown */}
+                {hasManagementTools && (
+                  <div className="relative" ref={manageMenuRef}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setManageMenuOpen((prev) => !prev);
+                        setAccountMenuOpen(false);
+                      }}
+                      aria-expanded={manageMenuOpen}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D47A1] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    >
+                      <Settings2 className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+                      <span>จัดการระบบและบุคลากร</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform ${
+                          manageMenuOpen ? 'rotate-180' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    {manageMenuOpen && (
+                      <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl border border-sky-200 shadow-xl py-2 z-50 animate-med-fade-up">
+                        <div className="px-3.5 py-1.5 text-[11px] font-semibold text-slate-400">
+                          หมวดบุคลากรและรูปถ่าย
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setManageMenuOpen(false);
+                            onOpenStudentDirectory();
+                          }}
+                          className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-[#08347A] flex items-center gap-2.5 cursor-pointer"
+                        >
+                          {isBackOfficeManager ? (
+                            <Camera className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                          ) : (
+                            <Users className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                          )}
+                          <span>
+                            {isBackOfficeManager
+                              ? 'ทำเนียบนักศึกษาและอัปโหลดรูป'
+                              : 'ดูทำเนียบนักศึกษาทั้งหมด'}
+                          </span>
+                        </button>
+
+                        {isBackOfficeManager && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setManageMenuOpen(false);
+                              onOpenAuthModal('manage');
+                            }}
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-[#08347A] flex items-center gap-2.5 cursor-pointer"
+                          >
+                            <UserCog className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                            <span>จัดการบัญชีสมาชิก (CRUD)</span>
+                          </button>
+                        )}
+
+                        {(canSyncSheets || (isStrictAdmin && onOpenAdminBackOffice)) && (
+                          <>
+                            <div className="my-1.5 border-t border-slate-100" />
+                            <div className="px-3.5 py-1.5 text-[11px] font-semibold text-slate-400">
+                              หมวดฐานข้อมูลและหลังบ้าน
+                            </div>
+                          </>
+                        )}
+
+                        {canSyncSheets && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setManageMenuOpen(false);
+                              onOpenSheetsSync();
+                            }}
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-[#08347A] flex items-center gap-2.5 cursor-pointer"
+                          >
+                            <FileSpreadsheet className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                            <span>ซิงค์ข้อมูล Google Sheets</span>
+                          </button>
+                        )}
+
+                        {isStrictAdmin && onOpenAdminBackOffice && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setManageMenuOpen(false);
+                              onOpenAdminBackOffice();
+                            }}
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#04183B] hover:bg-sky-50 flex items-center gap-2.5 cursor-pointer"
+                          >
+                            <Database className="w-4 h-4 text-[#08347A] shrink-0" aria-hidden="true" />
+                            <span>ระบบหลังบ้านทั้งหมด (Admin)</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
 
-                {isStrictAdmin && onOpenAdminBackOffice && (
+                {/* Group 3: App Install & User Account Dropdown */}
+                <PWAInstallButton />
+
+                <div className="relative" ref={accountMenuRef}>
                   <button
                     type="button"
-                    onClick={onOpenAdminBackOffice}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#04183B] hover:bg-[#08347A] border border-[#08347A] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    onClick={() => {
+                      setAccountMenuOpen((prev) => !prev);
+                      setManageMenuOpen(false);
+                    }}
+                    aria-expanded={accountMenuOpen}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Database className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
-                    <span>ระบบหลังบ้าน (Admin)</span>
+                    <Shield className="w-3.5 h-3.5 text-[#08347A]" aria-hidden="true" />
+                    <span>บัญชีและสิทธิ์</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-slate-500 transition-transform ${
+                        accountMenuOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onOpenAuthModal('password')}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <KeyRound className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-                  <span>เปลี่ยนรหัสผ่าน</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>ออกจากระบบ</span>
-                </button>
+
+                  {accountMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-60 bg-white rounded-xl border border-sky-200 shadow-xl py-2 z-50 animate-med-fade-up">
+                      <div className="px-3.5 py-2 border-b border-slate-100">
+                        <div className="text-xs font-semibold text-slate-900 truncate">
+                          {displayName}
+                        </div>
+                        <div className="text-[11px] font-mono text-[#0284C7] truncate">
+                          @{authUser.username} · {profile.title}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          setShowMatrix((prev) => !prev);
+                        }}
+                        className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-[#08347A] flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <Shield className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                        <span>{showMatrix ? 'ซ่อนตารางระดับสิทธิ์' : 'ดูตารางระดับสิทธิ์ (RBAC)'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          onOpenAuthModal('password');
+                        }}
+                        className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-[#08347A] flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <KeyRound className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                        <span>เปลี่ยนรหัสผ่าน</span>
+                      </button>
+
+                      <div className="my-1 border-t border-slate-100" />
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          onLogout();
+                        }}
+                        className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>ออกจากระบบ</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
-              <button
-                type="button"
-                onClick={() => onOpenAuthModal('login')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[#08347A] to-[#0284C7] hover:from-[#052357] hover:to-[#0369A1] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>เข้าสู่ระบบ (Username/Password)</span>
-              </button>
+              <>
+                <PWAInstallButton />
+                <button
+                  type="button"
+                  onClick={() => onOpenAuthModal('login')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[#08347A] to-[#0284C7] hover:from-[#052357] hover:to-[#0369A1] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>เข้าสู่ระบบ (Username/Password)</span>
+                </button>
+              </>
             )}
           </div>
         </div>

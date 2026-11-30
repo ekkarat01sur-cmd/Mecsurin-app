@@ -704,3 +704,29 @@ export interface ClinicalPersonnelRecord {
     | 'ออกตรวจ OPD / OR'
     | 'ลาศึกษาต่อ/ประชุม';
 }
+
+export type PortalUsageCategory =
+  | 'login'
+  | 'navigation'
+  | 'logbook'
+  | 'roster'
+  | 'assessment'
+  | 'library'
+  | 'admin';
+
+export interface PortalUsageEvent {
+  id: string;
+  isoTimestamp: string;
+  dateKey: string; // YYYY-MM-DD (Asia/Bangkok)
+  monthKey: string; // YYYY-MM
+  yearBe: number; // e.g., 2569
+  hour: number; // 0-23 (Asia/Bangkok)
+  actorName: string;
+  actorUsername: string;
+  role: UserRole;
+  category: PortalUsageCategory;
+  moduleId: ActiveTab | 'auth' | 'admin';
+  moduleLabel: string;
+  actionLabel: string;
+}
+

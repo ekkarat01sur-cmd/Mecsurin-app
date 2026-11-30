@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Building2,
   Database,
+  Download,
   GraduationCap,
+  Search,
   Stethoscope,
   UserCheck,
   Users,
+  X,
 } from 'lucide-react';
 import {
   Bar,
@@ -41,6 +44,26 @@ interface WorkforceCohortDashboardProps {
   onOpenAdminBackOffice?: () => void;
 }
 
+type HomeDirectoryRoleFilter = 'all' | ClinicalPersonnelCategory | 'student';
+
+interface UnifiedHomeRosterItem {
+  key: string;
+  roleGroup: Exclude<HomeDirectoryRoleFilter, 'all'>;
+  roleLabel: string;
+  code: string;
+  subCode?: string;
+  fullName: string;
+  photoUrl?: string;
+  studentId?: string;
+  yearTag: string;
+  departmentOrGroup: string;
+  locationOrAdvisor: string;
+  institutionOrBoard: string;
+  contactInfo: string;
+  status: string;
+  note?: string;
+}
+
 const SHORT_DEPT_LABEL: Record<string, string> = {
   'กลุ่มงานอายุรศาสตร์': 'อายุรฯ',
   'กลุ่มงานศัลยศาสตร์': 'ศัลยฯ',
@@ -56,7 +79,6 @@ const YEAR_META: Array<{
   year: AcademicYearLevel;
   title: string;
   subtitle: string;
-  accentBg: string;
   accentText: string;
   barColor: string;
 }> = [
@@ -64,7 +86,6 @@ const YEAR_META: Array<{
     year: '4',
     title: 'ชั้นปีที่ 4',
     subtitle: 'Junior Clinical Clerkship',
-    accentBg: 'bg-indigo-50',
     accentText: 'text-[#08347A]',
     barColor: 'bg-[#08347A]',
   },
@@ -72,7 +93,6 @@ const YEAR_META: Array<{
     year: '5',
     title: 'ชั้นปีที่ 5',
     subtitle: 'Senior Clinical Clerkship',
-    accentBg: 'bg-sky-50',
     accentText: 'text-[#0284C7]',
     barColor: 'bg-[#0284C7]',
   },
@@ -80,7 +100,6 @@ const YEAR_META: Array<{
     year: '6',
     title: 'ชั้นปีที่ 6 (Extern)',
     subtitle: 'Clinical Externship',
-    accentBg: 'bg-amber-50',
     accentText: 'text-amber-800',
     barColor: 'bg-gradient-to-r from-[#0EA5E9] to-[#38BDF8]',
   },
@@ -116,6 +135,14 @@ const CATEGORY_CONFIG: Array<{
   },
 ];
 
+const ROLE_FILTER_TABS: Array<{ id: HomeDirectoryRoleFilter; label: string }> = [
+  { id: 'all', label: 'ทุกบทบาท' },
+  { id: 'student', label: 'นักศึกษาแพทย์' },
+  { id: 'intern', label: 'แพทย์ Intern' },
+  { id: 'preceptor', label: 'แพทย์พี่เลี้ยง' },
+  { id: 'resident', label: 'แพทย์ประจำบ้าน' },
+];
+
 export function WorkforceCohortDashboard({
   role,
   cohortStudents,
@@ -124,12 +151,17 @@ export function WorkforceCohortDashboard({
   onOpenPersonnelDirectory,
   onOpenAdminBackOffice,
 }: WorkforceCohortDashboardProps) {
-  const [previewTab, setPreviewTab] = useState<ClinicalPersonnelCategory | 'student'>('intern');
-  const [previewYear, setPreviewYear] = useState<string>('ทั้งหมด');
+  const [roleFilter, setRoleFilter] = useState<HomeDirectoryRoleFilter>('all');
+  const [yearFilter, setYearFilter] = useState<string>('ทั้งหมด');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showAllRows, setShowAllRows] = useState<boolean>(false);
+  const [selectedPerson, setSelectedPerson] =
+    useState<UnifiedHomeRosterItem | null>(null);
+  const rosterSectionRef = useRef<HTMLDivElement | null>(null);
 
   const totalStudents = cohortStudents.length;
   const studentsWithPhoto = cohortStudents.filter((s) =>
-    Boolean(studentPhotos[s.studentId])
+    Boolean(studentPhotos[s.studentId] || s.photoUrl)
   ).length;
 
   const studentByYear = useMemo(() => {
@@ -199,36 +231,152 @@ export function WorkforceCohortDashboard({
     });
   }, [clinicalPersonnel]);
 
-  const previewYearOptions = useMemo(() => {
-    if (previewTab === 'student') {
+  const unifiedRoster = useMemo<UnifiedHomeRosterItem[]>(() => {
+    const personnelItems: UnifiedHomeRosterItem[] = clinicalPersonnel.map((p) => ({
+      key: `pers-${p.id}`,
+      roleGroup: p.category,
+      roleLabel:
+        p.category === 'intern'
+          ? 'แพทย์ Intern'
+          : p.category === 'preceptor'
+            ? 'แพทย์พี่เลี้ยง'
+            : 'แพทย์ประจำบ้าน',
+      code: p.personnelCode,
+      subCode: p.medicalLicenseNo,
+      fullName: p.fullName,
+      photoUrl: p.photoUrl,
+      yearTag: p.yearLevel,
+      departmentOrGroup: p.department,
+      locationOrAdvisor: p.currentWard,
+      institutionOrBoard: p.institutionOrBoard,
+      contactInfo: p.phoneOrPager,
+      status: p.status,
+      note: p.supervisingNote,
+    }));
+
+    const studentItems: UnifiedHomeRosterItem[] = cohortStudents.map((s) => ({
+      key: `std-${s.studentId}`,
+      roleGroup: 'student',
+      roleLabel: 'นักศึกษาแพทย์',
+      code: s.studentId,
+      fullName: s.studentName,
+      photoUrl: s.photoUrl,
+      studentId: s.studentId,
+      yearTag: s.yearLevel === '6' ? 'ชั้นปีที่ 6 (Extern)' : `ชั้นปีที่ ${s.yearLevel}`,
+      departmentOrGroup: `นักศึกษาแพทย์ ${s.group}`,
+      locationOrAdvisor: s.advisorName ?? 'นพ.เอกรัตน์ วัฒนสุรินทร์',
+      institutionOrBoard: 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
+      contactInfo: s.contactInfo ?? 'หอพักนักศึกษาแพทย์ ศพค.',
+      status: s.status ?? 'ฝึกปฏิบัติคลินิก',
+    }));
+
+    return [...studentItems, ...personnelItems];
+  }, [clinicalPersonnel, cohortStudents]);
+
+  const yearOptions = useMemo(() => {
+    if (roleFilter === 'student') {
       return ['ทั้งหมด', 'ชั้นปีที่ 4', 'ชั้นปีที่ 5', 'ชั้นปีที่ 6 (Extern)'];
     }
-    const cfg = CATEGORY_CONFIG.find((c) => c.id === previewTab);
-    return ['ทั้งหมด', ...(cfg?.yearOrder ?? [])];
-  }, [previewTab]);
-
-  const previewRows = useMemo(() => {
-    if (previewTab === 'student') {
-      return cohortStudents
-        .filter((s) => {
-          if (previewYear === 'ทั้งหมด') return true;
-          const label = s.yearLevel === '6' ? 'ชั้นปีที่ 6 (Extern)' : `ชั้นปีที่ ${s.yearLevel}`;
-          return label === previewYear;
-        })
-        .slice(0, 6);
+    if (roleFilter === 'all') {
+      return [
+        'ทั้งหมด',
+        'ชั้นปีที่ 4',
+        'ชั้นปีที่ 5',
+        'ชั้นปีที่ 6 (Extern)',
+        'ปี 1',
+        'ปี 2',
+        'ปี 3',
+        'ดูแลปี 4',
+        'ดูแลปี 5',
+        'ดูแลปี 6 (Extern)',
+        'ประจำกลุ่มงาน',
+      ];
     }
-    return clinicalPersonnel
-      .filter((p) => {
-        if (p.category !== previewTab) return false;
-        if (previewYear === 'ทั้งหมด') return true;
-        return p.yearLevel === previewYear;
-      })
-      .slice(0, 6);
-  }, [previewTab, previewYear, cohortStudents, clinicalPersonnel]);
+    const cfg = CATEGORY_CONFIG.find((c) => c.id === roleFilter);
+    return ['ทั้งหมด', ...(cfg?.yearOrder ?? [])];
+  }, [roleFilter]);
 
-  const handlePreviewTabChange = (next: ClinicalPersonnelCategory | 'student') => {
-    setPreviewTab(next);
-    setPreviewYear('ทั้งหมด');
+  const filteredRoster = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return unifiedRoster.filter((item) => {
+      if (roleFilter !== 'all' && item.roleGroup !== roleFilter) {
+        return false;
+      }
+      if (yearFilter !== 'ทั้งหมด' && item.yearTag !== yearFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        item.fullName.toLowerCase().includes(q) ||
+        item.code.toLowerCase().includes(q) ||
+        (item.subCode?.toLowerCase().includes(q) ?? false) ||
+        item.roleLabel.toLowerCase().includes(q) ||
+        item.yearTag.toLowerCase().includes(q) ||
+        item.departmentOrGroup.toLowerCase().includes(q) ||
+        item.locationOrAdvisor.toLowerCase().includes(q) ||
+        item.institutionOrBoard.toLowerCase().includes(q)
+      );
+    });
+  }, [unifiedRoster, roleFilter, yearFilter, searchQuery]);
+
+  const visibleRows = showAllRows ? filteredRoster : filteredRoster.slice(0, 8);
+
+  const handleRoleFilterChange = (nextRole: HomeDirectoryRoleFilter) => {
+    setRoleFilter(nextRole);
+    setYearFilter('ทั้งหมด');
+    setShowAllRows(false);
+  };
+
+  const applyInlineRosterFilter = (
+    nextRole: HomeDirectoryRoleFilter,
+    nextYear: string
+  ) => {
+    setRoleFilter(nextRole);
+    setYearFilter(nextYear);
+    setShowAllRows(true);
+    rosterSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleExportHomeRosterCsv = () => {
+    const headers = [
+      'บทบาท',
+      'รหัส/เลขประจำตัว',
+      'เลข ว.',
+      'ชื่อ-สกุล',
+      'ชั้นปี/ระดับ',
+      'กลุ่มงาน/กลุ่ม',
+      'วอร์ด/อาจารย์ที่ปรึกษา',
+      'สถาบัน/วุฒิบัตร',
+      'ติดต่อ',
+      'สถานะ',
+    ];
+    const esc = (v: string) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredRoster.map((r) =>
+      [
+        r.roleLabel,
+        r.code,
+        r.subCode ?? '',
+        r.fullName,
+        r.yearTag,
+        r.departmentOrGroup,
+        r.locationOrAdvisor,
+        r.institutionOrBoard,
+        r.contactInfo,
+        r.status,
+      ]
+        .map(esc)
+        .join(',')
+    );
+    const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `surin-mec-directory-${roleFilter}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -240,21 +388,26 @@ export function WorkforceCohortDashboard({
             แดชบอร์ดกำลังคนทางการแพทย์และนักศึกษา · ปีการศึกษา 2569
           </div>
           <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#04183B] mt-1">
-            สรุปยอดนักศึกษาแพทย์ทั้งหมด แยกตามชั้นปี และทำเนียบแพทย์ผู้ปฏิบัติงาน
+            สรุปยอดนักศึกษาแพทย์และทำเนียบบุคลากร แยกตามชั้นปีและบทบาท
           </h2>
           <p className="text-sm text-slate-600 mt-1">
-            ภาพรวมจำนวนนักศึกษาแพทย์ชั้นปีที่ 4–6 พร้อมรายชื่อและข้อมูลพื้นฐานของแพทย์ Intern แพทย์พี่เลี้ยง และแพทย์ประจำบ้านแต่ละชั้นปี
+            เลือกดูรายชื่อแยกตามบทบาท ชั้นปี หรือค้นหาชื่อ-รหัส-กลุ่มงานได้โดยตรงจากหน้าหลัก
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => onOpenPersonnelDirectory('intern', 'ทั้งหมด')}
+            onClick={() =>
+              onOpenPersonnelDirectory(
+                roleFilter === 'all' ? 'student' : roleFilter,
+                yearFilter
+              )
+            }
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
           >
             <Users className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
-            <span>เปิดทำเนียบรายชื่อแพทย์ & นศพ.</span>
+            <span>เปิดหน้าต่างทำเนียบเต็ม</span>
           </button>
 
           {role === 'admin' && onOpenAdminBackOffice && (
@@ -264,7 +417,7 @@ export function WorkforceCohortDashboard({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0284C7] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <Database className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>เพิ่ม / แก้ไขรายชื่อ</span>
+              <span>จัดการรายชื่อ</span>
             </button>
           )}
         </div>
@@ -279,10 +432,10 @@ export function WorkforceCohortDashboard({
           </h3>
           <button
             type="button"
-            onClick={() => onOpenPersonnelDirectory('student', 'ทั้งหมด')}
+            onClick={() => applyInlineRosterFilter('student', 'ทั้งหมด')}
             className="text-xs font-medium text-[#0284C7] hover:underline cursor-pointer whitespace-nowrap shrink-0"
           >
-            ดูรายชื่อนักศึกษาทั้งหมด ({totalStudents} คน) →
+            กรองรายชื่อ นศพ. ทั้งหมด ({totalStudents} คน) →
           </button>
         </div>
 
@@ -307,7 +460,6 @@ export function WorkforceCohortDashboard({
               </div>
             </div>
 
-            {/* Combined proportional strip */}
             <div className="space-y-2 pt-3 border-t border-white/15 relative z-10">
               <div className="h-2.5 w-full rounded-md bg-white/10 overflow-hidden flex">
                 {studentByYear.map((yr) => (
@@ -326,13 +478,13 @@ export function WorkforceCohortDashboard({
                 ))}
               </div>
               <div className="flex items-center justify-between text-[11px] text-sky-100/90 tabular-nums">
-                <span>มีรูปถ่ายประจำตัวในระบบ {studentsWithPhoto}/{totalStudents} คน</span>
+                <span>มีรูปถ่ายประจำตัว {studentsWithPhoto}/{totalStudents} คน</span>
                 <button
                   type="button"
-                  onClick={() => onOpenPersonnelDirectory('student', 'ทั้งหมด')}
+                  onClick={() => applyInlineRosterFilter('student', 'ทั้งหมด')}
                   className="text-[#7DD3FC] hover:text-white hover:underline font-medium cursor-pointer"
                 >
-                  ดูทั้งหมด →
+                  ดูรายชื่อ →
                 </button>
               </div>
             </div>
@@ -340,49 +492,53 @@ export function WorkforceCohortDashboard({
 
           {/* Per-Year Student Cards (Year 4, Year 5, Year 6) */}
           <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {studentByYear.map((yr) => (
-              <div
-                key={yr.year}
-                className="rounded-xl border border-sky-200/80 bg-white p-5 flex flex-col justify-between gap-4 clinical-surface-interactive"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={`px-2 py-0.5 rounded text-xs font-semibold ${yr.accentBg} ${yr.accentText}`}>
-                      {yr.title}
-                    </span>
-                    <span className="font-mono text-xs font-semibold text-slate-500 tabular-nums">
-                      {yr.pct}%
-                    </span>
+            {studentByYear.map((yr) => {
+              const targetYearLabel =
+                yr.year === '6' ? 'ชั้นปีที่ 6 (Extern)' : `ชั้นปีที่ ${yr.year}`;
+              return (
+                <div
+                  key={yr.year}
+                  className="rounded-xl border border-sky-200/80 bg-white p-5 flex flex-col justify-between gap-4 clinical-surface-interactive"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className={`font-semibold ${yr.accentText}`}>
+                        {yr.title}
+                      </span>
+                      <span className="font-mono font-semibold text-slate-500 tabular-nums">
+                        {yr.pct}%
+                      </span>
+                    </div>
+                    <div className="text-2xl sm:text-3xl font-bold text-[#04183B] tabular-nums">
+                      {yr.count} <span className="text-sm font-normal text-slate-500">คน</span>
+                    </div>
+                    <div className="text-xs text-slate-500">{yr.subtitle}</div>
                   </div>
-                  <div className="text-2xl sm:text-3xl font-bold text-[#04183B] tabular-nums">
-                    {yr.count} <span className="text-sm font-normal text-slate-500">คน</span>
-                  </div>
-                  <div className="text-xs text-slate-500">{yr.subtitle}</div>
-                </div>
 
-                <div className="space-y-2.5 pt-3 border-t border-sky-100">
-                  <div className="h-1.5 w-full rounded bg-sky-50 overflow-hidden">
-                    <div className={`h-full ${yr.barColor} transition-all duration-500`} style={{ width: `${yr.pct}%` }} />
-                  </div>
-                  <div className="flex items-center justify-between text-xs text-slate-600 tabular-nums">
-                    <span>A: {yr.groupA} · B: {yr.groupB} · C: {yr.groupC}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onOpenPersonnelDirectory(
-                          'student',
-                          yr.year === '6' ? 'ชั้นปีที่ 6 (Extern)' : `ชั้นปีที่ ${yr.year}`
-                        )
-                      }
-                      className="inline-flex items-center gap-1 font-medium text-[#08347A] hover:text-[#0284C7] cursor-pointer whitespace-nowrap"
-                    >
-                      <span>รายชื่อ</span>
-                      <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                    </button>
+                  <div className="space-y-2.5 pt-3 border-t border-sky-100">
+                    <div className="h-1.5 w-full rounded bg-sky-50 overflow-hidden">
+                      <div
+                        className={`h-full ${yr.barColor} transition-all duration-500`}
+                        style={{ width: `${yr.pct}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-slate-600 tabular-nums">
+                      <span>A: {yr.groupA} · B: {yr.groupB} · C: {yr.groupC}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          applyInlineRosterFilter('student', targetYearLabel)
+                        }
+                        className="inline-flex items-center gap-1 font-medium text-[#08347A] hover:text-[#0284C7] cursor-pointer whitespace-nowrap"
+                      >
+                        <span>กรองดู</span>
+                        <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
@@ -397,12 +553,11 @@ export function WorkforceCohortDashboard({
             </span>
           </h3>
           <span className="text-xs text-slate-500">
-            คลิกที่ชั้นปีเพื่อเปิดดูรายชื่อและข้อมูลพื้นฐาน
+            คลิกที่ชั้นปีเพื่อกรองรายชื่อและข้อมูลพื้นฐานด้านล่างทันที
           </span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* 3 Category Summary Cards */}
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
             {personnelByCategory.map((cat) => {
               const Icon = cat.icon;
@@ -427,13 +582,12 @@ export function WorkforceCohortDashboard({
                     </div>
                   </div>
 
-                  {/* Per-year clickable breakdown */}
                   <div className="space-y-1.5 pt-3 border-t border-sky-100">
                     {cat.yearBreakdown.map((yb) => (
                       <button
                         key={yb.year}
                         type="button"
-                        onClick={() => onOpenPersonnelDirectory(cat.id, yb.year)}
+                        onClick={() => applyInlineRosterFilter(cat.id, yb.year)}
                         className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md bg-white border border-sky-100 hover:border-[#0EA5E9] hover:bg-sky-50/60 text-xs transition-colors cursor-pointer tabular-nums"
                       >
                         <span className="text-slate-700 font-medium">{yb.year}</span>
@@ -448,7 +602,6 @@ export function WorkforceCohortDashboard({
             })}
           </div>
 
-          {/* Department Workforce Distribution Chart */}
           <div className="lg:col-span-5 rounded-xl border border-sky-200/80 bg-white p-4 sm:p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div>
@@ -488,9 +641,14 @@ export function WorkforceCohortDashboard({
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
-                  <Bar dataKey="Intern" stackId="a" fill="#38BDF8" radius={[0, 0, 0, 0]} />
-                  <Bar dataKey="แพทย์พี่เลี้ยง" stackId="a" fill="#08347A" radius={[0, 0, 0, 0]} />
-                  <Bar dataKey="แพทย์ประจำบ้าน" stackId="a" fill="#0284C7" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="Intern" stackId="a" fill="#38BDF8" />
+                  <Bar dataKey="แพทย์พี่เลี้ยง" stackId="a" fill="#08347A" />
+                  <Bar
+                    dataKey="แพทย์ประจำบ้าน"
+                    stackId="a"
+                    fill="#0284C7"
+                    radius={[3, 3, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -498,157 +656,204 @@ export function WorkforceCohortDashboard({
         </div>
       </div>
 
-      {/* Part 3: Live Quick-Browse Roster & Basic Info Preview on Home Page */}
-      <div className="pt-6 border-t border-sky-100 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-sky-50/80 rounded-lg border border-sky-100">
-            {(
-              [
-                { id: 'intern', label: 'รายชื่อแพทย์ Intern' },
-                { id: 'preceptor', label: 'รายชื่อแพทย์พี่เลี้ยง' },
-                { id: 'resident', label: 'รายชื่อแพทย์ประจำบ้าน' },
-                { id: 'student', label: 'รายชื่อนักศึกษาแพทย์' },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => handlePreviewTabChange(t.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  previewTab === t.id
-                    ? 'bg-white text-[#08347A] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+      {/* Part 3: Interactive Home Directory (Role Filter + Year Filter + Name Search) */}
+      <div ref={rosterSectionRef} className="pt-6 border-t border-sky-100 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-semibold text-[#04183B]">
+              ค้นหาและแสดงรายชื่อบนหน้าหลัก (แยกตามบทบาท · รายชั้นปี · ค้นหาชื่อ)
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+              พบทั้งหมด {filteredRoster.length} รายการ จากบุคลากรและนักศึกษาทั้งหมด{' '}
+              {unifiedRoster.length} รายการ
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {previewYearOptions.map((yr) => (
-              <button
-                key={yr}
-                type="button"
-                onClick={() => setPreviewYear(yr)}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  previewYear === yr
-                    ? 'bg-[#08347A] text-white border-[#08347A]'
-                    : 'bg-white text-slate-600 border-sky-200 hover:border-sky-300'
-                }`}
-              >
-                {yr === 'ทั้งหมด' ? 'ทุกปี' : yr}
-              </button>
-            ))}
+          {/* Search Input + CSV Export */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 sm:w-72">
+              <Search
+                className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setShowAllRows(false);
+                }}
+                placeholder="ค้นหาชื่อ-สกุล รหัส เลข ว. หรือกลุ่มงาน..."
+                aria-label="ค้นหาชื่อบุคลากรและนักศึกษาแพทย์บนหน้าหลัก"
+                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-sky-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:border-[#0284C7]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="ล้างคำค้นหา"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleExportHomeRosterCsv}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#08347A] bg-white hover:bg-sky-50 border border-sky-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+              <span>CSV</span>
+            </button>
           </div>
         </div>
 
-        {/* Preview Table */}
+        {/* Role & Year Filter Controls */}
+        <div className="flex flex-col gap-2.5 bg-sky-50/55 border border-sky-100 rounded-xl p-3.5">
+          {/* Role Filter Row */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-slate-600 mr-1">บทบาท:</span>
+            {ROLE_FILTER_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleRoleFilterChange(tab.id)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  roleFilter === tab.id
+                    ? 'bg-[#08347A] text-white shadow-xs'
+                    : 'bg-white text-slate-600 border border-sky-200/80 hover:text-[#08347A]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Year Level Filter Row */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-slate-600 mr-1">รายชั้นปี:</span>
+            {yearOptions.map((yr) => (
+              <button
+                key={yr}
+                type="button"
+                onClick={() => setYearFilter(yr)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  yearFilter === yr
+                    ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                    : 'bg-white text-slate-600 border-sky-200 hover:border-sky-300'
+                }`}
+              >
+                {yr === 'ทั้งหมด' ? 'ทุกชั้นปี' : yr}
+              </button>
+            ))}
+
+            {(roleFilter !== 'all' || yearFilter !== 'ทั้งหมด' || searchQuery) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRoleFilter('all');
+                  setYearFilter('ทั้งหมด');
+                  setSearchQuery('');
+                  setShowAllRows(false);
+                }}
+                className="ml-auto text-xs font-medium text-rose-700 hover:underline cursor-pointer whitespace-nowrap"
+              >
+                ล้างตัวกรองทั้งหมด
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Unified Directory Table */}
         <div className="border border-sky-200/80 rounded-xl overflow-hidden bg-white">
           <div className="overflow-x-auto">
-            {previewTab === 'student' ? (
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead>
-                  <tr className="bg-sky-50/80 border-b border-sky-100 text-xs font-medium text-[#08347A]">
-                    <th className="py-2.5 px-4">รหัสนักศึกษา</th>
-                    <th className="py-2.5 px-4">ชื่อ-สกุล</th>
-                    <th className="py-2.5 px-4">ชั้นปี / กลุ่ม</th>
-                    <th className="py-2.5 px-4">อาจารย์ที่ปรึกษา</th>
-                    <th className="py-2.5 px-4">ข้อมูลพื้นฐาน / ติดต่อ</th>
-                    <th className="py-2.5 px-4">สถานะ</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-sky-100">
-                  {(previewRows as CohortStudentRecord[]).map((s) => (
-                    <tr key={s.studentId} className="hover:bg-sky-50/50 transition-colors">
-                      <td className="py-2.5 px-4 font-mono text-xs text-slate-600 tabular-nums">
-                        {s.studentId}
-                      </td>
-                      <td className="py-2.5 px-4 font-medium text-slate-900">
-                        <div className="flex items-center gap-2">
-                          <StudentAvatar
-                            photoUrl={s.photoUrl}
-                            studentId={s.studentId}
-                            studentName={s.studentName}
-                            studentPhotos={studentPhotos}
-                            size="xs"
-                          />
-                          <span>{s.studentName}</span>
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-4 text-xs text-slate-700 tabular-nums whitespace-nowrap">
-                        {s.yearLevel === '6' ? 'ปี 6 (Extern)' : `ปี ${s.yearLevel}`} · {s.group}
-                      </td>
-                      <td className="py-2.5 px-4 text-xs text-slate-600">
-                        {s.advisorName ?? 'นพ.เอกรัตน์ วัฒนสุรินทร์'}
-                      </td>
-                      <td className="py-2.5 px-4 text-xs text-slate-600 tabular-nums">
-                        {s.contactInfo ?? 'หอพักนักศึกษาแพทย์ ศพค.'}
-                      </td>
-                      <td className="py-2.5 px-4 text-xs font-medium text-[#0284C7] whitespace-nowrap">
-                        {s.status ?? 'ฝึกปฏิบัติคลินิก'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            {visibleRows.length === 0 ? (
+              <div className="py-12 px-4 text-center space-y-2">
+                <div className="text-sm font-medium text-slate-700">
+                  ไม่พบรายชื่อที่ตรงกับเงื่อนไขการค้นหา
+                </div>
+                <p className="text-xs text-slate-500">
+                  ลองปรับตัวกรองบทบาท ชั้นปี หรือล้างคำค้นหาเพื่อดูรายชื่อทั้งหมด
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRoleFilter('all');
+                    setYearFilter('ทั้งหมด');
+                    setSearchQuery('');
+                  }}
+                  className="mt-2 inline-flex items-center px-3.5 py-1.5 text-xs font-semibold text-white bg-[#08347A] rounded-lg hover:bg-[#0D58CF] cursor-pointer"
+                >
+                  แสดงรายชื่อทั้งหมด
+                </button>
+              </div>
             ) : (
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="bg-sky-50/80 border-b border-sky-100 text-xs font-medium text-[#08347A]">
                     <th className="py-2.5 px-4">รหัส / เลข ว.</th>
                     <th className="py-2.5 px-4">ชื่อ-สกุล</th>
-                    <th className="py-2.5 px-4">ชั้นปี / ระดับ</th>
-                    <th className="py-2.5 px-4">กลุ่มงาน / วอร์ด</th>
-                    <th className="py-2.5 px-4">สถาบัน / วุฒิบัตร</th>
+                    <th className="py-2.5 px-4">บทบาท / ชั้นปี</th>
+                    <th className="py-2.5 px-4">กลุ่มงาน / วอร์ด / ที่ปรึกษา</th>
                     <th className="py-2.5 px-4">เบอร์ติดต่อ / สถานะ</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sky-100">
-                  {(previewRows as ClinicalPersonnelRecord[]).map((p) => (
-                    <tr key={p.id} className="hover:bg-sky-50/50 transition-colors">
+                  {visibleRows.map((item) => (
+                    <tr
+                      key={item.key}
+                      onClick={() => setSelectedPerson(item)}
+                      className="hover:bg-sky-50/60 transition-colors cursor-pointer"
+                    >
                       <td className="py-2.5 px-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
-                        <div>{p.personnelCode}</div>
-                        <div className="text-[#0284C7]">{p.medicalLicenseNo}</div>
+                        <div>{item.code}</div>
+                        {item.subCode && (
+                          <div className="text-[#0284C7]">{item.subCode}</div>
+                        )}
                       </td>
                       <td className="py-2.5 px-4">
                         <div className="flex items-center gap-2.5">
                           <StudentAvatar
-                            photoUrl={p.photoUrl}
-                            studentName={p.fullName}
+                            photoUrl={item.photoUrl}
+                            studentId={item.studentId}
+                            studentName={item.fullName}
                             studentPhotos={studentPhotos}
                             size="xs"
                           />
                           <div className="min-w-0">
-                            <div className="font-medium text-slate-900">{p.fullName}</div>
+                            <div className="font-medium text-slate-900">
+                              {item.fullName}
+                            </div>
                             <div className="text-[11px] text-slate-500 line-clamp-1">
-                              {p.supervisingNote}
+                              {item.note ?? item.institutionOrBoard}
                             </div>
                           </div>
                         </div>
                       </td>
-                      <td className="py-2.5 px-4 text-xs font-medium text-[#08347A] whitespace-nowrap">
-                        {p.yearLevel}
+                      <td className="py-2.5 px-4 text-xs whitespace-nowrap">
+                        <div className="font-semibold text-[#08347A]">
+                          {item.roleLabel}
+                        </div>
+                        <div className="text-slate-600 tabular-nums">{item.yearTag}</div>
                       </td>
                       <td className="py-2.5 px-4 text-xs">
-                        <div className="text-slate-800 font-medium">{p.department}</div>
-                        <div className="text-slate-500">{p.currentWard}</div>
-                      </td>
-                      <td className="py-2.5 px-4 text-xs text-slate-600 max-w-[240px]">
-                        {p.institutionOrBoard}
+                        <div className="text-slate-800 font-medium">
+                          {item.departmentOrGroup}
+                        </div>
+                        <div className="text-slate-500">{item.locationOrAdvisor}</div>
                       </td>
                       <td className="py-2.5 px-4 text-xs tabular-nums">
-                        <div className="text-slate-700">{p.phoneOrPager}</div>
+                        <div className="text-slate-700">{item.contactInfo}</div>
                         <div
                           className={`font-medium ${
-                            p.status === 'ปฏิบัติงานปกติ'
-                              ? 'text-[#0284C7]'
-                              : p.status === 'ลาศึกษาต่อ/ประชุม'
-                                ? 'text-amber-700'
-                                : 'text-[#08347A]'
+                            item.status === 'ลาศึกษาต่อ/ประชุม'
+                              ? 'text-amber-700'
+                              : 'text-[#0284C7]'
                           }`}
                         >
-                          {p.status}
+                          {item.status}
                         </div>
                       </td>
                     </tr>
@@ -660,19 +865,120 @@ export function WorkforceCohortDashboard({
 
           <div className="px-4 py-3 bg-sky-50/60 border-t border-sky-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
             <span className="tabular-nums">
-              แสดงตัวอย่างรายชื่อ ({previewRows.length} รายการ) · ค้นหาและส่งออก CSV ได้ในหน้าต่างทำเนียบเต็ม
+              กำลังแสดง {visibleRows.length} จาก {filteredRoster.length} รายการ (คลิกที่รายชื่อเพื่อดูข้อมูลพื้นฐาน)
             </span>
-            <button
-              type="button"
-              onClick={() => onOpenPersonnelDirectory(previewTab, previewYear)}
-              className="inline-flex items-center gap-1 font-semibold text-[#08347A] hover:text-[#0284C7] cursor-pointer"
-            >
-              <span>ดูรายชื่อทั้งหมดและข้อมูลพื้นฐานครบถ้วน</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              {filteredRoster.length > 8 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllRows((prev) => !prev)}
+                  className="font-semibold text-[#0284C7] hover:text-[#08347A] cursor-pointer"
+                >
+                  {showAllRows
+                    ? 'ย่อเหลือ 8 รายการแรก'
+                    : `แสดงทั้งหมด (${filteredRoster.length} รายการ)`}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenPersonnelDirectory(
+                    roleFilter === 'all' ? 'student' : roleFilter,
+                    yearFilter
+                  )
+                }
+                className="inline-flex items-center gap-1 font-semibold text-[#08347A] hover:text-[#0284C7] cursor-pointer"
+              >
+                <span>เปิดหน้าต่างทำเนียบเต็ม</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Quick Inline Profile Modal when clicking a row */}
+      {selectedPerson && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setSelectedPerson(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-sky-200 shadow-2xl max-w-md w-full p-6 space-y-4 animate-med-fade-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-sky-100">
+              <div className="flex items-center gap-3.5">
+                <StudentAvatar
+                  photoUrl={selectedPerson.photoUrl}
+                  studentId={selectedPerson.studentId}
+                  studentName={selectedPerson.fullName}
+                  studentPhotos={studentPhotos}
+                  size="lg"
+                />
+                <div>
+                  <div className="text-xs font-semibold text-[#0284C7]">
+                    {selectedPerson.roleLabel} · {selectedPerson.yearTag}
+                  </div>
+                  <h4 className="text-base font-bold text-[#04183B]">
+                    {selectedPerson.fullName}
+                  </h4>
+                  <div className="text-xs font-mono text-slate-500 tabular-nums">
+                    {selectedPerson.code}
+                    {selectedPerson.subCode ? ` · ${selectedPerson.subCode}` : ''}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedPerson(null)}
+                aria-label="ปิดข้อมูลพื้นฐาน"
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <dl className="grid grid-cols-1 gap-2.5 text-xs">
+              <div className="flex justify-between gap-3 py-1 border-b border-slate-100">
+                <dt className="text-slate-500">กลุ่มงาน / กลุ่มเรียน</dt>
+                <dd className="font-medium text-slate-900 text-right">
+                  {selectedPerson.departmentOrGroup}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3 py-1 border-b border-slate-100">
+                <dt className="text-slate-500">หอผู้ป่วย / ที่ปรึกษา</dt>
+                <dd className="font-medium text-slate-900 text-right">
+                  {selectedPerson.locationOrAdvisor}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3 py-1 border-b border-slate-100">
+                <dt className="text-slate-500">สถาบัน / วุฒิบัตร</dt>
+                <dd className="font-medium text-slate-900 text-right">
+                  {selectedPerson.institutionOrBoard}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3 py-1 border-b border-slate-100">
+                <dt className="text-slate-500">ช่องทางติดต่อ</dt>
+                <dd className="font-medium text-slate-900 text-right tabular-nums">
+                  {selectedPerson.contactInfo}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3 py-1">
+                <dt className="text-slate-500">สถานะปัจจุบัน</dt>
+                <dd className="font-semibold text-[#0284C7] text-right">
+                  {selectedPerson.status}
+                </dd>
+              </div>
+              {selectedPerson.note && (
+                <div className="pt-2 text-slate-600 bg-sky-50/70 rounded-lg p-3">
+                  {selectedPerson.note}
+                </div>
+              )}
+            </dl>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
