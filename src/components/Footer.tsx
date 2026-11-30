@@ -1,5 +1,6 @@
 import { ActiveTab } from '../types/medicalSchool';
 import { AgencyLogo } from './AgencyLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface FooterProps {
   isAuthenticated?: boolean;
@@ -27,45 +28,48 @@ export function Footer({ isAuthenticated = true, onSelectTab }: FooterProps) {
           </div>
         </div>
 
-        {isAuthenticated && (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-sky-100/85">
-            <button
-              type="button"
-              onClick={() => onSelectTab('overview')}
-              className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              หน้าหลัก
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectTab('curriculum')}
-              className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              หลักสูตรและตารางเวร
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectTab('logbook')}
-              className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              E-Logbook
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectTab('assessment')}
-              className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              ประเมินผล OSCE / EPA
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectTab('library')}
-              className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              คลังแนวทางเวชปฏิบัติ (CPG)
-            </button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-sky-100/85">
+          {isAuthenticated && (
+            <>
+              <button
+                type="button"
+                onClick={() => onSelectTab('overview')}
+                className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                หน้าหลัก
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectTab('curriculum')}
+                className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                หลักสูตรและตารางเวร
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectTab('logbook')}
+                className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                E-Logbook
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectTab('assessment')}
+                className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                ประเมินผล OSCE / EPA
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectTab('library')}
+                className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                คลังแนวทางเวชปฏิบัติ (CPG)
+              </button>
+            </>
+          )}
+          <PWAInstallButton variant="footer" />
+        </div>
       </div>
     </footer>
   );

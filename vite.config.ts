@@ -34,6 +34,30 @@ export default defineConfig(() => {
           start_url: basePath,
           scope: basePath,
           lang: 'th',
+          categories: ['medical', 'education', 'productivity'],
+          shortcuts: [
+            {
+              name: 'บันทึก E-Logbook',
+              short_name: 'E-Logbook',
+              description: 'เปิดระบบบันทึกหัตถการและเคสผู้ป่วย',
+              url: `${basePath}?tab=logbook`,
+              icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'ตารางเวร & เช็กอิน QR',
+              short_name: 'ตารางเวร',
+              description: 'ตรวจสอบตารางเวรหอผู้ป่วยและสแกน QR Check-in',
+              url: `${basePath}?tab=curriculum`,
+              icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'ประเมินผล OSCE / EPA',
+              short_name: 'OSCE / EPA',
+              description: 'ดูผลประเมินทางคลินิกและเกรดรายวิชา',
+              url: `${basePath}?tab=assessment`,
+              icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+          ],
           icons: [
             {
               src: 'pwa-192x192.png',

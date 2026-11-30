@@ -219,8 +219,25 @@ function buildInitialLearningStreak(): LearningStreakState {
   };
 }
 
+const ALLOWED_TABS: readonly ActiveTab[] = [
+  'overview',
+  'curriculum',
+  'logbook',
+  'assessment',
+  'library',
+];
+
+function getRequestedShortcutTab(): ActiveTab {
+  if (typeof window === 'undefined') return 'overview';
+  const param = new URLSearchParams(window.location.search).get('tab');
+  if (param && (ALLOWED_TABS as readonly string[]).includes(param)) {
+    return param as ActiveTab;
+  }
+  return 'overview';
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => getRequestedShortcutTab());
   // Session token stays strictly in React memory (never persisted to localStorage)
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<AuthUserProfile | null>(null);
@@ -827,7 +844,7 @@ export default function App() {
   const handleAuthenticated = (token: string, user: AuthUserProfile) => {
     setAuthToken(token);
     setAuthUser(user);
-    setActiveTab('overview');
+    setActiveTab(getRequestedShortcutTab());
     setAuthModalOpen(false);
     showToast(`เข้าสู่ระบบในนาม ${user.displayName} (@${user.username}) สำเร็จ`);
 
