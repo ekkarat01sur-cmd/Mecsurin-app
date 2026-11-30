@@ -7,11 +7,107 @@ import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   const basePath = process.env.VITE_BASE_PATH || './';
+  const devRouteBase =
+    basePath === './' ? '/' : basePath.endsWith('/') ? basePath : `${basePath}/`;
+  const pwaManifest = {
+    id: basePath,
+    name: 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
+    short_name: 'ศพค.สุรินทร์',
+    description:
+      'ระบบสารสนเทศและแพลตฟอร์มการศึกษาทางคลินิกครบวงจร สำหรับนักศึกษาแพทย์ อาจารย์แพทย์ และฝ่ายวิชาการ ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
+    theme_color: '#091A32',
+    background_color: '#F2F6FB',
+    display: 'standalone' as const,
+    orientation: 'any' as const,
+    start_url: basePath,
+    scope: basePath,
+    lang: 'th',
+    categories: ['medical', 'education', 'productivity'],
+    shortcuts: [
+      {
+        name: 'บันทึก E-Logbook',
+        short_name: 'E-Logbook',
+        description: 'เปิดระบบบันทึกหัตถการและเคสผู้ป่วย',
+        url: `${basePath}?tab=logbook`,
+        icons: [{src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png'}],
+      },
+      {
+        name: 'ตารางเวร & เช็กอิน QR',
+        short_name: 'ตารางเวร',
+        description: 'ตรวจสอบตารางเวรหอผู้ป่วยและสแกน QR Check-in',
+        url: `${basePath}?tab=curriculum`,
+        icons: [{src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png'}],
+      },
+      {
+        name: 'ประเมินผล OSCE / EPA',
+        short_name: 'OSCE / EPA',
+        description: 'ดูผลประเมินทางคลินิกและเกรดรายวิชา',
+        url: `${basePath}?tab=assessment`,
+        icons: [{src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png'}],
+      },
+    ],
+    icons: [
+      {
+        src: 'pwa-192x192.png',
+        sizes: '192x192',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: 'pwa-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: 'pwa-maskable-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
+    ],
+  };
+
   return {
     base: basePath,
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'dev-pwa-safe-manifest',
+        apply: 'serve',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            const urlPath = req.url?.split('?')[0];
+            if (urlPath === `${devRouteBase}manifest.webmanifest` || urlPath === '/manifest.webmanifest') {
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+              res.end(JSON.stringify(pwaManifest, null, 2));
+              return;
+            }
+            if (
+              process.env.DISABLE_HMR === 'true' &&
+              (urlPath === '/@vite-plugin-pwa/pwa-entry-point-loaded' ||
+                urlPath === `${devRouteBase}@vite-plugin-pwa/pwa-entry-point-loaded`)
+            ) {
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+              res.end('export default function registerDevSW() {}\n');
+              return;
+            }
+            next();
+          });
+        },
+        transformIndexHtml(html: string) {
+          if (html.includes('rel="manifest"')) {
+            return html;
+          }
+          return html.replace(
+            '</head>',
+            `    <link rel="manifest" href="${basePath}manifest.webmanifest" />\n  </head>`
+          );
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
@@ -21,64 +117,7 @@ export default defineConfig(() => {
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
         ],
-        manifest: {
-          id: basePath,
-          name: 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
-          short_name: 'ศพค.สุรินทร์',
-          description:
-            'ระบบสารสนเทศและแพลตฟอร์มการศึกษาทางคลินิกครบวงจร สำหรับนักศึกษาแพทย์ อาจารย์แพทย์ และฝ่ายวิชาการ ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
-          theme_color: '#091A32',
-          background_color: '#F2F6FB',
-          display: 'standalone',
-          orientation: 'any',
-          start_url: basePath,
-          scope: basePath,
-          lang: 'th',
-          categories: ['medical', 'education', 'productivity'],
-          shortcuts: [
-            {
-              name: 'บันทึก E-Logbook',
-              short_name: 'E-Logbook',
-              description: 'เปิดระบบบันทึกหัตถการและเคสผู้ป่วย',
-              url: `${basePath}?tab=logbook`,
-              icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
-            },
-            {
-              name: 'ตารางเวร & เช็กอิน QR',
-              short_name: 'ตารางเวร',
-              description: 'ตรวจสอบตารางเวรหอผู้ป่วยและสแกน QR Check-in',
-              url: `${basePath}?tab=curriculum`,
-              icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
-            },
-            {
-              name: 'ประเมินผล OSCE / EPA',
-              short_name: 'OSCE / EPA',
-              description: 'ดูผลประเมินทางคลินิกและเกรดรายวิชา',
-              url: `${basePath}?tab=assessment`,
-              icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
-            },
-          ],
-          icons: [
-            {
-              src: 'pwa-192x192.png',
-              sizes: '192x192',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: 'pwa-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: 'pwa-maskable-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'maskable',
-            },
-          ],
-        },
+        manifest: pwaManifest,
         workbox: {
           maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
