@@ -1,13 +1,29 @@
 import { useMemo, useRef, useState } from 'react';
-import { Camera, Check, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import {
+  Camera,
+  Check,
+  Download,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import { PRESET_INSTITUTIONAL_IMAGES } from '../../data/initialInstitutionalData';
 import { PRESET_MEMBER_PORTRAITS } from '../../data/initialMedicalData';
+import {
+  CSV_ENTITY_CONFIGS,
+  CsvImportPresetKey,
+  downloadSampleCsv,
+} from '../../utils/csvImportUtils';
 import {
   compressAvatarFileToDataUrl,
   sanitizeAvatarUrlInput,
 } from '../../utils/imageUtils';
 import { ResilientImage } from '../ResilientImage';
 import { StudentAvatar } from '../StudentAvatar';
+import { CsvImportModal } from './CsvImportModal';
 
 export type CrudFieldType =
   | 'text'
@@ -59,6 +75,9 @@ export interface AdminEntityCrudListProps<T> {
   onCreate: (item: T) => void;
   onUpdate: (item: T) => void;
   onDelete: (id: string) => void;
+  csvImportPreset?: CsvImportPresetKey;
+  onBatchReplaceItems?: (next: T[]) => void;
+  onNotify?: (msg: string) => void;
 }
 
 export function AdminEntityCrudList<T>({
@@ -78,6 +97,9 @@ export function AdminEntityCrudList<T>({
   onCreate,
   onUpdate,
   onDelete,
+  csvImportPreset,
+  onBatchReplaceItems,
+  onNotify,
 }: AdminEntityCrudListProps<T>) {
   const [searchQuery, setSearchQuery] = useState('');
   const [formMode, setFormMode] = useState<'closed' | 'create' | 'edit'>('closed');
@@ -85,7 +107,9 @@ export function AdminEntityCrudList<T>({
   const [draft, setDraft] = useState<Record<string, string | number | boolean>>({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
   const imageFileInputRef = useRef<HTMLInputElement | null>(null);
+  const csvConfig = csvImportPreset ? CSV_ENTITY_CONFIGS[csvImportPreset] : undefined;
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -167,6 +191,33 @@ export function AdminEntityCrudList<T>({
               className="pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg w-44 sm:w-52"
             />
           </div>
+          {csvConfig && onBatchReplaceItems && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  downloadSampleCsv(
+                    csvConfig.sampleFilename,
+                    csvConfig.headers,
+                    csvConfig.sampleRows
+                  );
+                  onNotify?.(`ดาวน์โหลดไฟล์ CSV ตัวอย่าง (${csvConfig.sampleFilename}) แล้ว`);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#08347A] bg-white hover:bg-sky-50 border border-sky-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>CSV ตัวอย่าง</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCsvModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>นำเข้า CSV</span>
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={openCreateForm}
@@ -553,6 +604,22 @@ export function AdminEntityCrudList<T>({
           )}
         </div>
       </div>
+
+      {csvImportPreset && onBatchReplaceItems && (
+        <CsvImportModal
+          isOpen={csvModalOpen}
+          onClose={() => setCsvModalOpen(false)}
+          initialPresetKey={csvImportPreset}
+          lockedPreset={true}
+          datasets={{
+            [csvImportPreset]: {
+              currentItems: items,
+              onSave: (next: unknown[]) => onBatchReplaceItems(next as T[]),
+            },
+          }}
+          onNotify={onNotify}
+        />
+      )}
     </div>
   );
 }

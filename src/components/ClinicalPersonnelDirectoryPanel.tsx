@@ -11,6 +11,7 @@ import {
   Phone,
   Search,
   Stethoscope,
+  Upload,
   UserCheck,
   Users,
   X,
@@ -23,6 +24,7 @@ import {
   StudentPhotoMap,
   UserRole,
 } from '../types/medicalSchool';
+import { CsvImportPresetKey } from '../utils/csvImportUtils';
 import { StudentAvatar } from './StudentAvatar';
 
 export type DirectoryCategoryTab =
@@ -39,6 +41,7 @@ interface ClinicalPersonnelDirectoryPanelProps {
   initialCategory?: DirectoryCategoryTab;
   initialYearFilter?: string;
   onOpenAdminBackOffice?: () => void;
+  onOpenCsvImport?: (presetKey?: CsvImportPresetKey) => void;
   onOpenStudentPhotoDirectory?: () => void;
   onRequireLogin?: () => void;
 }
@@ -76,6 +79,7 @@ export function ClinicalPersonnelDirectoryPanel({
   initialCategory = 'intern',
   initialYearFilter = 'ทั้งหมด',
   onOpenAdminBackOffice,
+  onOpenCsvImport,
   onOpenStudentPhotoDirectory,
   onRequireLogin,
 }: ClinicalPersonnelDirectoryPanelProps) {
@@ -296,6 +300,21 @@ export function ClinicalPersonnelDirectoryPanel({
             >
               <Users className="w-3.5 h-3.5" aria-hidden="true" />
               <span>จัดการรูปถ่ายนักศึกษา</span>
+            </button>
+          )}
+
+          {isAuthenticated && role === 'admin' && onOpenCsvImport && (
+            <button
+              type="button"
+              onClick={() =>
+                onOpenCsvImport(
+                  categoryTab === 'student' ? 'cohortStudents' : 'clinicalPersonnel'
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>นำเข้า CSV (ตัวอย่าง + อัปโหลด)</span>
             </button>
           )}
 

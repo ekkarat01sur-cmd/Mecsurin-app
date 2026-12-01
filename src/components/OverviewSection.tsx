@@ -55,6 +55,7 @@ import { AcademicPortfolioSnapshot } from './AcademicPortfolioSnapshot';
 import { ActivityCalendarPanel } from './ActivityCalendarPanel';
 import { ActivityGalleryPanel } from './ActivityGalleryPanel';
 import { AgencyLogo } from './AgencyLogo';
+import { CsvImportPresetKey } from '../utils/csvImportUtils';
 import { DirectoryCategoryTab } from './ClinicalPersonnelDirectoryPanel';
 import { BadgeGlyph } from './ClinicalMilestoneBadgesPanel';
 import { ClinicalCaseDensityMap } from './ClinicalCaseDensityMap';
@@ -109,6 +110,7 @@ interface OverviewSectionProps {
   onOpenPersonnelDirectory: (category: DirectoryCategoryTab, yearFilter?: string) => void;
   onOpenAdminBackOffice?: () => void;
   onOpenAdminSection?: (domain: string, subEntity: string) => void;
+  onOpenCsvImport?: (presetKey?: CsvImportPresetKey) => void;
   conferences: ConferenceEvent[];
   onToggleConferenceCheckIn: (id: string) => void;
   announcements: Announcement[];
@@ -180,6 +182,7 @@ export function OverviewSection({
   onOpenPersonnelDirectory,
   onOpenAdminBackOffice,
   onOpenAdminSection,
+  onOpenCsvImport,
   conferences,
   onToggleConferenceCheckIn,
   announcements,
@@ -1137,6 +1140,7 @@ export function OverviewSection({
             studentPhotos={studentPhotos}
             onOpenPersonnelDirectory={onOpenPersonnelDirectory}
             onOpenAdminBackOffice={isAuthenticated ? onOpenAdminBackOffice : undefined}
+            onOpenCsvImport={isAuthenticated && role === 'admin' ? onOpenCsvImport : undefined}
             onRequireLogin={onRequireLogin}
           />
         </div>

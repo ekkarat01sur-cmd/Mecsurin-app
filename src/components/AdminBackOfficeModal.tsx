@@ -7,6 +7,7 @@ import {
   Clock,
   Database,
   Download,
+  FileSpreadsheet,
   GraduationCap,
   Lock,
   QrCode,
@@ -67,8 +68,10 @@ import { PRESET_INSTITUTIONAL_IMAGES } from '../data/initialInstitutionalData';
 import { PRESET_MEMBER_PORTRAITS } from '../data/initialMedicalData';
 import { createDefaultEnabledItemsMap } from '../data/evaluationFormsSchema';
 import { sanitizeAvatarUrlInput, sanitizeExternalLinkUrl } from '../utils/imageUtils';
+import { CsvImportPresetKey } from '../utils/csvImportUtils';
 import { AdminEntityCrudList } from './admin/AdminEntityCrudList';
 import { AdminOrgProfileEditor } from './admin/AdminOrgProfileEditor';
+import { CsvImportModal } from './admin/CsvImportModal';
 
 export type BackOfficeDomain =
   | 'institutional'
@@ -269,6 +272,7 @@ export function AdminBackOfficeModal({
   const [domain, setDomain] = useState<BackOfficeDomain>('institutional');
   const [subEntity, setSubEntity] = useState<string>('orgProfile');
   const [confirmFactoryReset, setConfirmFactoryReset] = useState(false);
+  const [csvWizardOpen, setCsvWizardOpen] = useState(false);
   const backupFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -352,14 +356,24 @@ export function AdminBackOfficeModal({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="ปิดระบบหลังบ้าน"
-            className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 cursor-pointer shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCsvWizardOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-lg cursor-pointer whitespace-nowrap"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>นำเข้าไฟล์ CSV (ตัวอย่าง + อัปโหลด)</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="ปิดระบบหลังบ้าน"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 cursor-pointer shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Domain Navigation */}
@@ -718,6 +732,9 @@ export function AdminBackOfficeModal({
                 onSaveExecutives(executives.filter((x) => x.id !== id));
                 onNotify('ลบรายชื่อผู้บริหารออกจากทำเนียบแล้ว');
               }}
+              csvImportPreset="executives"
+              onBatchReplaceItems={onSaveExecutives}
+              onNotify={onNotify}
             />
           )}
 
@@ -802,6 +819,9 @@ export function AdminBackOfficeModal({
                 onSaveSupportStaff(supportStaff.filter((x) => x.id !== id));
                 onNotify('ลบรายชื่อเจ้าหน้าที่เรียบร้อยแล้ว');
               }}
+              csvImportPreset="supportStaff"
+              onBatchReplaceItems={onSaveSupportStaff}
+              onNotify={onNotify}
             />
           )}
 
@@ -881,6 +901,9 @@ export function AdminBackOfficeModal({
                 onSaveActivityEvents(activityEvents.filter((x) => x.id !== id));
                 onNotify('ลบกิจกรรมออกจากปฏิทินเรียบร้อยแล้ว');
               }}
+              csvImportPreset="activityEvents"
+              onBatchReplaceItems={onSaveActivityEvents}
+              onNotify={onNotify}
             />
           )}
 
@@ -1088,6 +1111,9 @@ export function AdminBackOfficeModal({
                 onSaveAnnouncements(announcements.filter((x) => x.id !== id));
                 onNotify('ลบข่าวประชาสัมพันธ์เรียบร้อยแล้ว');
               }}
+              csvImportPreset="announcements"
+              onBatchReplaceItems={onSaveAnnouncements}
+              onNotify={onNotify}
             />
           )}
 
@@ -1279,6 +1305,9 @@ export function AdminBackOfficeModal({
                 onSaveExams(exams.filter((x) => x.id !== id));
                 onNotify('ลบรายการตารางสอบแล้ว');
               }}
+              csvImportPreset="exams"
+              onBatchReplaceItems={onSaveExams}
+              onNotify={onNotify}
             />
           )}
 
@@ -1830,6 +1859,9 @@ export function AdminBackOfficeModal({
                 onSaveShifts(shifts.filter((x) => x.id !== id));
                 onNotify('ลบรายการเวรปฏิบัติงานแล้ว');
               }}
+              csvImportPreset="shifts"
+              onBatchReplaceItems={onSaveShifts}
+              onNotify={onNotify}
             />
           )}
 
@@ -2054,6 +2086,9 @@ export function AdminBackOfficeModal({
                 onSaveRooms(rooms.filter((x) => x.id !== id));
                 onNotify('ลบข้อมูลห้องประชุมแล้ว');
               }}
+              csvImportPreset="rooms"
+              onBatchReplaceItems={onSaveRooms}
+              onNotify={onNotify}
             />
           )}
 
@@ -2141,6 +2176,9 @@ export function AdminBackOfficeModal({
                 onSaveDepartments(departments.filter((x) => x.id !== id));
                 onNotify('ลบรายวิชาออกจากหลักสูตรแล้ว');
               }}
+              csvImportPreset="departments"
+              onBatchReplaceItems={onSaveDepartments}
+              onNotify={onNotify}
             />
           )}
 
@@ -2533,6 +2571,9 @@ export function AdminBackOfficeModal({
                 onSaveReferenceMaterials(referenceMaterials.filter((x) => x.id !== id));
                 onNotify('ลบรายการสื่อการเรียนรู้แล้ว');
               }}
+              csvImportPreset="referenceMaterials"
+              onBatchReplaceItems={onSaveReferenceMaterials}
+              onNotify={onNotify}
             />
           )}
 
@@ -2883,6 +2924,9 @@ export function AdminBackOfficeModal({
                 onSaveClinicalPersonnel(clinicalPersonnel.filter((x) => x.id !== id));
                 onNotify('ลบรายชื่อบุคลากรแล้ว');
               }}
+              csvImportPreset="clinicalPersonnel"
+              onBatchReplaceItems={onSaveClinicalPersonnel}
+              onNotify={onNotify}
             />
           )}
 
@@ -2989,6 +3033,9 @@ export function AdminBackOfficeModal({
                 onSyncStudentPhoto?.(id, '');
                 onNotify('ลบรายชื่อนักศึกษาแพทย์แล้ว');
               }}
+              csvImportPreset="cohortStudents"
+              onBatchReplaceItems={onSaveCohortStudents}
+              onNotify={onNotify}
             />
           )}
 
@@ -3213,6 +3260,73 @@ export function AdminBackOfficeModal({
           )}
         </div>
       </div>
+
+      <CsvImportModal
+        isOpen={csvWizardOpen}
+        onClose={() => setCsvWizardOpen(false)}
+        initialPresetKey={
+          (subEntity === 'cohortStudents' ||
+          subEntity === 'clinicalPersonnel' ||
+          subEntity === 'supportStaff' ||
+          subEntity === 'executives' ||
+          subEntity === 'departments' ||
+          subEntity === 'shifts' ||
+          subEntity === 'activityEvents' ||
+          subEntity === 'announcements' ||
+          subEntity === 'exams' ||
+          subEntity === 'rooms' ||
+          subEntity === 'referenceMaterials'
+            ? subEntity
+            : 'cohortStudents') as CsvImportPresetKey
+        }
+        datasets={{
+          cohortStudents: {
+            currentItems: cohortStudents,
+            onSave: (next) => onSaveCohortStudents(next as CohortStudentRecord[]),
+          },
+          clinicalPersonnel: {
+            currentItems: clinicalPersonnel,
+            onSave: (next) => onSaveClinicalPersonnel(next as ClinicalPersonnelRecord[]),
+          },
+          supportStaff: {
+            currentItems: supportStaff,
+            onSave: (next) => onSaveSupportStaff(next as SupportStaffRecord[]),
+          },
+          executives: {
+            currentItems: executives,
+            onSave: (next) => onSaveExecutives(next as ExecutiveLeaderRecord[]),
+          },
+          departments: {
+            currentItems: departments,
+            onSave: (next) => onSaveDepartments(next as ClinicalDepartment[]),
+          },
+          shifts: {
+            currentItems: shifts,
+            onSave: (next) => onSaveShifts(next as DutyShift[]),
+          },
+          activityEvents: {
+            currentItems: activityEvents,
+            onSave: (next) => onSaveActivityEvents(next as ActivityCalendarEvent[]),
+          },
+          announcements: {
+            currentItems: announcements,
+            onSave: (next) => onSaveAnnouncements(next as Announcement[]),
+          },
+          exams: {
+            currentItems: exams,
+            onSave: (next) => onSaveExams(next as OsceExam[]),
+          },
+          rooms: {
+            currentItems: rooms,
+            onSave: (next) => onSaveRooms(next as RoomResource[]),
+          },
+          referenceMaterials: {
+            currentItems: referenceMaterials,
+            onSave: (next) => onSaveReferenceMaterials(next as ClinicalReferenceMaterial[]),
+          },
+        }}
+        onNotify={onNotify}
+      />
     </div>
   );
 }

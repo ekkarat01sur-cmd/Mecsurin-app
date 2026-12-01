@@ -5,6 +5,7 @@ import {
   StudentPhotoMap,
   UserRole,
 } from '../types/medicalSchool';
+import { CsvImportPresetKey } from '../utils/csvImportUtils';
 import {
   ClinicalPersonnelDirectoryPanel,
   DirectoryCategoryTab,
@@ -21,6 +22,7 @@ interface PersonnelDirectoryModalProps {
   initialCategory: DirectoryCategoryTab;
   initialYearFilter: string;
   onOpenAdminBackOffice?: () => void;
+  onOpenCsvImport?: (presetKey?: CsvImportPresetKey) => void;
   onOpenStudentPhotoDirectory?: () => void;
   onRequireLogin?: () => void;
 }
@@ -36,6 +38,7 @@ export function PersonnelDirectoryModal({
   initialCategory,
   initialYearFilter,
   onOpenAdminBackOffice,
+  onOpenCsvImport,
   onOpenStudentPhotoDirectory,
   onRequireLogin,
 }: PersonnelDirectoryModalProps) {
@@ -99,6 +102,14 @@ export function PersonnelDirectoryModal({
                 ? () => {
                     onClose();
                     onOpenAdminBackOffice();
+                  }
+                : undefined
+            }
+            onOpenCsvImport={
+              isAuthenticated && onOpenCsvImport
+                ? (preset) => {
+                    onClose();
+                    onOpenCsvImport(preset);
                   }
                 : undefined
             }

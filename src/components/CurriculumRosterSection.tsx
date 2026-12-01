@@ -38,6 +38,7 @@ import {
   UserRole,
 } from '../types/medicalSchool';
 import { formatSbarPlainText } from '../utils/sbarTemplate';
+import { CsvImportPresetKey } from '../utils/csvImportUtils';
 import { ClinicalPersonnelDirectoryPanel } from './ClinicalPersonnelDirectoryPanel';
 import { DutyRosterCalendar } from './DutyRosterCalendar';
 import { DutySwapVisualizer } from './DutySwapVisualizer';
@@ -112,6 +113,7 @@ interface CurriculumRosterSectionProps {
   clinicalPersonnel?: ClinicalPersonnelRecord[];
   cohortStudents?: CohortStudentRecord[];
   onOpenAdminBackOffice?: () => void;
+  onOpenCsvImport?: (presetKey?: CsvImportPresetKey) => void;
   rotationBlocks?: RotationScheduleBlock[];
   onSaveRotationBlocks?: (blocks: RotationScheduleBlock[]) => void;
   onPublishBlocksToShifts?: (newShifts: DutyShift[], year: AcademicYearLevel) => void;
@@ -154,6 +156,7 @@ export function CurriculumRosterSection({
   clinicalPersonnel = [],
   cohortStudents = [],
   onOpenAdminBackOffice,
+  onOpenCsvImport,
   rotationBlocks = [],
   onSaveRotationBlocks,
   onPublishBlocksToShifts,
@@ -319,6 +322,7 @@ export function CurriculumRosterSection({
             studentPhotos={studentPhotos}
             initialCategory="intern"
             onOpenAdminBackOffice={onOpenAdminBackOffice}
+            onOpenCsvImport={isAuthenticated && role === 'admin' ? onOpenCsvImport : undefined}
             onOpenStudentPhotoDirectory={onOpenStudentDirectory}
           />
         </div>

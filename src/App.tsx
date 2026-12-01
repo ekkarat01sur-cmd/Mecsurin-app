@@ -134,6 +134,8 @@ import {
   AdminBackOfficeModal,
   BackOfficeDomain,
 } from './components/AdminBackOfficeModal';
+import { CsvImportModal } from './components/admin/CsvImportModal';
+import { CsvImportPresetKey } from './utils/csvImportUtils';
 import { serializeFacultyStationQr } from './utils/qrPayloads';
 import { logoutAccount } from './utils/authClient';
 import {
@@ -286,6 +288,7 @@ export default function App() {
   const [sheetsSyncModalOpen, setSheetsSyncModalOpen] = useState(false);
   const [qrGeneratorOpen, setQrGeneratorOpen] = useState(false);
   const [adminBackOfficeOpen, setAdminBackOfficeOpen] = useState(false);
+  const [csvImportPresetOpen, setCsvImportPresetOpen] = useState<CsvImportPresetKey | null>(null);
   const [qrGeneratorKind, setQrGeneratorKind] = useState<'ward' | 'procedure'>('ward');
   const [externalScanPayload, setExternalScanPayload] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -3093,6 +3096,11 @@ export default function App() {
                 onOpenAdminSection={
                   isAuthenticated && activeRole === 'admin' ? handleOpenAdminSection : undefined
                 }
+                onOpenCsvImport={
+                  isAuthenticated && activeRole === 'admin'
+                    ? (preset) => setCsvImportPresetOpen(preset ?? 'cohortStudents')
+                    : undefined
+                }
                 conferences={conferences}
                 onToggleConferenceCheckIn={handleToggleConferenceCheckIn}
                 announcements={announcements}
@@ -3171,6 +3179,11 @@ export default function App() {
                 onOpenAdminBackOffice={
                   isAuthenticated && activeRole === 'admin'
                     ? () => setAdminBackOfficeOpen(true)
+                    : undefined
+                }
+                onOpenCsvImport={
+                  isAuthenticated && activeRole === 'admin'
+                    ? (preset) => setCsvImportPresetOpen(preset ?? 'clinicalPersonnel')
                     : undefined
                 }
                 rotationBlocks={rotationBlocks}
@@ -3314,6 +3327,11 @@ export default function App() {
         onOpenAdminBackOffice={
           isAuthenticated && activeRole === 'admin'
             ? () => setAdminBackOfficeOpen(true)
+            : undefined
+        }
+        onOpenCsvImport={
+          isAuthenticated && activeRole === 'admin'
+            ? (preset) => setCsvImportPresetOpen(preset ?? 'clinicalPersonnel')
             : undefined
         }
         onOpenStudentPhotoDirectory={
@@ -3525,6 +3543,89 @@ export default function App() {
           onExportFullBackup={handleExportFullBackup}
           onImportFullBackup={handleImportFullBackup}
           onResetFactoryDefaults={handleResetFactoryDefaults}
+          onNotify={showToast}
+        />
+
+        <CsvImportModal
+          isOpen={csvImportPresetOpen !== null}
+          onClose={() => setCsvImportPresetOpen(null)}
+          initialPresetKey={csvImportPresetOpen ?? 'cohortStudents'}
+          datasets={{
+            cohortStudents: {
+              currentItems: cohortStudents,
+              onSave: (next) =>
+                runAdminOnly('นำเข้า CSV รายชื่อนักศึกษาแพทย์', setCohortStudents)(
+                  next as CohortStudentRecord[]
+                ),
+            },
+            clinicalPersonnel: {
+              currentItems: clinicalPersonnel,
+              onSave: (next) =>
+                runAdminOnly(
+                  'นำเข้า CSV รายชื่ออาจารย์/แพทย์พี่เลี้ยง/Intern/ประจำบ้าน',
+                  setClinicalPersonnel
+                )(next as ClinicalPersonnelRecord[]),
+            },
+            supportStaff: {
+              currentItems: supportStaff,
+              onSave: (next) =>
+                runAdminOnly('นำเข้า CSV รายชื่อเจ้าหน้าที่', setSupportStaff)(
+                  next as SupportStaffRecord[]
+                ),
+            },
+            executives: {
+              currentItems: executives,
+              onSave: (next) =>
+                runAdminOnly('นำเข้า CSV ทำเนียบผู้บริหาร', setExecutives)(
+                  next as ExecutiveLeaderRecord[]
+                ),
+            },
+            shifts: {
+              currentItems: shifts,
+              onSave: (next) =>
+                runAdminOnly('นำเข้า CSV ตารางเวรปฏิบัติงาน', setShifts)(next as DutyShift[]),
+            },
+            departments: {
+              currentItems: departments,
+              onSave: (next) =>
+                runAdminOnly('นำเข้า CSV รายวิชาและกลุ่มงาน', setDepartments)(
+                  next as ClinicalDepartment[]
+                ),
+            },
+            activityEvents: {
+              currentItems: activityEvents,
+              onSave: (next) =>
+                runAdminOnly('นำเข้า CSV ปฏิทินกิจกรรม', setActivityEvents)(
+                  next as ActivityCalendarEvent[]
+                ),
+            },
+            announcements: {
+              currentItems: announcements,
+              onSave: (next) =>
+                runAdminOnly('นำเข้า CSV ข่าวประชาสัมพันธ์', setAnnouncements)(
+                  next as Announcement[]
+                ),
+            },
+            exams: {
+              currentItems: exams,
+              onSave: (next) =>
+                runAdminOnly('นำเข้า CSV ตารางสอบ', setExams)(next as OsceExam[]),
+            },
+            rooms: {
+              currentItems: rooms,
+              onSave: (next) =>
+                runAdminOnly('นำเข้า CSV ห้องเรียนและห้องประชุม', setRooms)(
+                  next as RoomResource[]
+                ),
+            },
+            referenceMaterials: {
+              currentItems: referenceMaterials,
+              onSave: (next) =>
+                runAdminOnly('นำเข้า CSV ตำราและสื่อการเรียนคลินิก', setReferenceMaterials)(
+                  next as ClinicalReferenceMaterial[]
+                ),
+            },
+          }}
           onNotify={showToast}
         />
       </RoleAccessGuard>

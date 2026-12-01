@@ -8,6 +8,7 @@ import {
   Lock,
   Search,
   Stethoscope,
+  Upload,
   UserCheck,
   Users,
   X,
@@ -30,6 +31,7 @@ import {
   StudentPhotoMap,
   UserRole,
 } from '../types/medicalSchool';
+import { CsvImportPresetKey } from '../utils/csvImportUtils';
 import { DirectoryCategoryTab } from './ClinicalPersonnelDirectoryPanel';
 import { StudentAvatar } from './StudentAvatar';
 
@@ -44,6 +46,7 @@ interface WorkforceCohortDashboardProps {
     yearFilter?: string
   ) => void;
   onOpenAdminBackOffice?: () => void;
+  onOpenCsvImport?: (presetKey?: CsvImportPresetKey) => void;
   onRequireLogin?: () => void;
 }
 
@@ -154,6 +157,7 @@ export function WorkforceCohortDashboard({
   studentPhotos,
   onOpenPersonnelDirectory,
   onOpenAdminBackOffice,
+  onOpenCsvImport,
   onRequireLogin,
 }: WorkforceCohortDashboardProps) {
   const [roleFilter, setRoleFilter] = useState<HomeDirectoryRoleFilter>('all');
@@ -722,6 +726,20 @@ export function WorkforceCohortDashboard({
               <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
               <span>CSV</span>
             </button>
+            {isAuthenticated && role === 'admin' && onOpenCsvImport && (
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenCsvImport(
+                    roleFilter === 'student' ? 'cohortStudents' : 'clinicalPersonnel'
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>นำเข้า CSV / ตัวอย่าง</span>
+              </button>
+            )}
           </div>
         </div>
 
