@@ -34,6 +34,7 @@ export type HomeSubSection =
   | 'history'
   | 'vision'
   | 'executives'
+  | 'faculty'
   | 'staff'
   | 'news'
   | 'calendar'

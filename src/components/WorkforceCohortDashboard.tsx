@@ -127,8 +127,8 @@ const CATEGORY_CONFIG: Array<{
   },
   {
     id: 'preceptor',
-    title: 'แพทย์พี่เลี้ยง',
-    subtitle: 'อาจารย์แพทย์พี่เลี้ยงประจำวอร์ด',
+    title: 'อาจารย์แพทย์ / พี่เลี้ยง',
+    subtitle: 'อาจารย์แพทย์ประจำกลุ่มงานและวอร์ด',
     icon: UserCheck,
     yearOrder: ['ดูแลปี 4', 'ดูแลปี 5', 'ดูแลปี 6 (Extern)', 'ประจำกลุ่มงาน'],
   },
@@ -145,7 +145,7 @@ const ROLE_FILTER_TABS: Array<{ id: HomeDirectoryRoleFilter; label: string }> = 
   { id: 'all', label: 'ทุกบทบาท' },
   { id: 'student', label: 'นักศึกษาแพทย์' },
   { id: 'intern', label: 'แพทย์ Intern' },
-  { id: 'preceptor', label: 'แพทย์พี่เลี้ยง' },
+  { id: 'preceptor', label: 'อาจารย์แพทย์ / พี่เลี้ยง' },
   { id: 'resident', label: 'แพทย์ประจำบ้าน' },
 ];
 

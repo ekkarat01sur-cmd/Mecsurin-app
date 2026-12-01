@@ -1,5 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Lock, Menu, X } from 'lucide-react';
+import {
+  BarChart3,
+  BookOpen,
+  CalendarDays,
+  Camera,
+  ChevronDown,
+  Compass,
+  DoorOpen,
+  History,
+  LayoutGrid,
+  Lock,
+  Megaphone,
+  Menu,
+  Network,
+  Stethoscope,
+  UserCheck,
+  Users,
+  X,
+} from 'lucide-react';
 import { ActiveTab, HomeSubSection } from '../types/medicalSchool';
 import { AgencyLogo } from './AgencyLogo';
 
@@ -21,18 +39,104 @@ const NAV_ITEMS: { id: ActiveTab; label: string }[] = [
   { id: 'library', label: 'คลังความรู้' },
 ];
 
-const HOME_DROPDOWN_SUBMENUS: Array<{ id: HomeSubSection; label: string }> = [
-  { id: 'all', label: 'ภาพรวมหน้าหลักทั้งหมด' },
-  { id: 'history', label: 'ประวัติความเป็นมาของหน่วยงาน' },
-  { id: 'vision', label: 'วิสัยทัศน์ · พันธกิจ · อัตลักษณ์ · ค่านิยม' },
-  { id: 'executives', label: 'ผังทำเนียบผู้บริหาร' },
-  { id: 'staff', label: 'เจ้าหน้าที่ศูนย์แพทยฯ' },
-  { id: 'news', label: 'ข่าวประชาสัมพันธ์' },
-  { id: 'calendar', label: 'ปฏิทินกิจกรรม' },
-  { id: 'rooms', label: 'ระบบจองห้องเรียน/ประชุมออนไลน์' },
-  { id: 'gallery', label: 'ภาพกิจกรรมต่างๆ' },
-  { id: 'directory', label: 'รายชื่อ นศพ. / แพทย์ & ค้นหา' },
-  { id: 'usage', label: 'สถิติเข้าใช้งานระบบ' },
+interface MegaMenuGroup {
+  groupTitle: string;
+  items: Array<{
+    id: HomeSubSection;
+    label: string;
+    subtitle: string;
+    icon: typeof LayoutGrid;
+  }>;
+}
+
+const HOME_MEGA_MENU_GROUPS: MegaMenuGroup[] = [
+  {
+    groupTitle: '01. องค์กรและคณาจารย์',
+    items: [
+      {
+        id: 'all',
+        label: 'ภาพรวมหน้าหลักทั้งหมด',
+        subtitle: 'เข้าถึงทุกหมวดหมู่ในหน้าเดียว',
+        icon: LayoutGrid,
+      },
+      {
+        id: 'history',
+        label: 'ประวัติความเป็นมา',
+        subtitle: 'พัฒนาการ ศพค. รพ.สุรินทร์',
+        icon: History,
+      },
+      {
+        id: 'vision',
+        label: 'วิสัยทัศน์ · พันธกิจ · ค่านิยม',
+        subtitle: 'อัตลักษณ์และวัฒนธรรมองค์กร',
+        icon: Compass,
+      },
+      {
+        id: 'executives',
+        label: 'ผังทำเนียบผู้บริหาร',
+        subtitle: 'โครงสร้างผู้อำนวยการและรองฯ',
+        icon: Network,
+      },
+      {
+        id: 'faculty',
+        label: 'อาจารย์แพทย์แยกกลุ่มงาน',
+        subtitle: 'ทำเนียบคณาจารย์ 12 สาขาวิชา',
+        icon: Stethoscope,
+      },
+      {
+        id: 'staff',
+        label: 'เจ้าหน้าที่ศูนย์แพทยฯ',
+        subtitle: 'ฝ่ายวิชาการ กิจการ นศ. และโสตฯ',
+        icon: UserCheck,
+      },
+    ],
+  },
+  {
+    groupTitle: '02. ข่าวสาร กิจกรรม และบริการ',
+    items: [
+      {
+        id: 'news',
+        label: 'ข่าวประชาสัมพันธ์',
+        subtitle: 'ประกาศวิชาการ ตารางสอบ หอพัก',
+        icon: Megaphone,
+      },
+      {
+        id: 'calendar',
+        label: 'ปฏิทินกิจกรรมและเวร',
+        subtitle: 'ตารางกิจกรรมและหมุนเวียนวอร์ด',
+        icon: CalendarDays,
+      },
+      {
+        id: 'rooms',
+        label: 'จองห้องเรียน/ประชุมออนไลน์',
+        subtitle: 'ตรวจสอบห้องว่างและลงเวลาจอง',
+        icon: DoorOpen,
+      },
+      {
+        id: 'gallery',
+        label: 'ภาพกิจกรรมต่างๆ',
+        subtitle: 'คลังภาพและลิงก์อัลบั้มเพิ่มเติม',
+        icon: Camera,
+      },
+    ],
+  },
+  {
+    groupTitle: '03. กำลังคนคลินิกและสถิติ',
+    items: [
+      {
+        id: 'directory',
+        label: 'รายชื่อ นศพ. / แพทย์ & ค้นหา',
+        subtitle: 'แยกชั้นปี 4-6 · Intern · ประจำบ้าน',
+        icon: Users,
+      },
+      {
+        id: 'usage',
+        label: 'สถิติเข้าใช้งานระบบ',
+        subtitle: 'แดชบอร์ดรอบปี รอบเดือน รอบวัน',
+        icon: BarChart3,
+      },
+    ],
+  },
 ];
 
 export function Header({
@@ -98,110 +202,145 @@ export function Header({
           <span>ศพค. โรงพยาบาลสุรินทร์</span>
         </button>
 
-        {/* Zone 2: 5 concise single-line text nav links (with Overview submenu dropdown) */}
+        {/* Zone 2: 5 concise single-line text nav links (with Overview categorized mega-menu) */}
         <nav className="hidden lg:flex items-center gap-7" aria-label="เมนูหลัก">
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.id;
-            const requiresLogin = !isAuthenticated && (item.id === 'logbook' || item.id === 'assessment');
+            const requiresLogin =
+              !isAuthenticated && (item.id === 'logbook' || item.id === 'assessment');
             if (item.id === 'overview' && onSelectHomeSubSection) {
-                return (
-                  <div
-                    key={item.id}
-                    ref={dropdownRef}
-                    className="relative flex items-center"
-                    onMouseEnter={() => setOverviewDropdownOpen(true)}
-                    onMouseLeave={() => setOverviewDropdownOpen(false)}
+              return (
+                <div
+                  key={item.id}
+                  ref={dropdownRef}
+                  className="relative flex items-center"
+                  onMouseEnter={() => setOverviewDropdownOpen(true)}
+                  onMouseLeave={() => setOverviewDropdownOpen(false)}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleNavClick(item.id)}
+                    className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1 ${
+                      isActive ? 'text-white font-semibold' : 'text-sky-100/80 hover:text-white'
+                    }`}
                   >
-                    <button
-                      type="button"
-                      onClick={() => handleNavClick(item.id)}
-                      className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1 ${
-                        isActive
-                          ? 'text-white font-semibold'
-                          : 'text-sky-100/80 hover:text-white'
-                      }`}
-                    >
-                      <span>{item.label}</span>
-                      {isActive && (
-                        <span
-                          className="absolute inset-x-0 -bottom-[1px] h-[2.5px] bg-gradient-to-r from-[#38BDF8] via-[#7DD3FC] to-[#FBBF24] rounded-t-xs shadow-[0_0_10px_rgba(56,189,248,0.7)]"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setOverviewDropdownOpen((prev) => !prev)}
-                      aria-label="เปิดซับเมนูหน้าหลัก"
-                      aria-expanded={overviewDropdownOpen}
-                      className="p-1 text-sky-200 hover:text-white cursor-pointer"
-                    >
-                      <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform ${
-                          overviewDropdownOpen ? 'rotate-180' : ''
-                        }`}
+                    <span>{item.label}</span>
+                    {isActive && (
+                      <span
+                        className="absolute inset-x-0 -bottom-[1px] h-[2.5px] bg-gradient-to-r from-[#38BDF8] via-[#7DD3FC] to-[#FBBF24] rounded-t-xs shadow-[0_0_10px_rgba(56,189,248,0.7)]"
                         aria-hidden="true"
                       />
-                    </button>
-
-                    {overviewDropdownOpen && (
-                      <div className="absolute left-0 top-full pt-2 w-72 z-50 animate-med-fade-up">
-                        <div className="bg-white rounded-xl border border-sky-200 shadow-2xl py-2 overflow-hidden">
-                          <div className="px-3.5 py-1.5 text-[11px] font-semibold text-slate-400 border-b border-slate-100">
-                            ซับเมนูหน้าหลัก ศพค. รพ.สุรินทร์
-                          </div>
-                          <div className="max-h-[70vh] overflow-y-auto py-1">
-                            {HOME_DROPDOWN_SUBMENUS.map((sub) => {
-                              const subActive =
-                                activeTab === 'overview' && homeSubSection === sub.id;
-                              return (
-                                <button
-                                  key={sub.id}
-                                  type="button"
-                                  onClick={() => handleSubNavClick(sub.id)}
-                                  className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
-                                    subActive
-                                      ? 'bg-sky-50 text-[#08347A] font-semibold'
-                                      : 'text-slate-700 hover:bg-sky-50/80 hover:text-[#08347A]'
-                                  }`}
-                                >
-                                  {sub.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </div>
                     )}
-                  </div>
-                );
-              }
-
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleNavClick(item.id)}
-                  className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
-                    isActive
-                      ? 'text-white font-semibold'
-                      : 'text-sky-100/80 hover:text-white'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  {requiresLogin && (
-                    <Lock className="w-3 h-3 text-amber-300/90 shrink-0" aria-label="ต้องเข้าสู่ระบบ" />
-                  )}
-                  {isActive && (
-                    <span
-                      className="absolute inset-x-0 -bottom-[1px] h-[2.5px] bg-gradient-to-r from-[#38BDF8] via-[#7DD3FC] to-[#FBBF24] rounded-t-xs shadow-[0_0_10px_rgba(56,189,248,0.7)]"
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOverviewDropdownOpen((prev) => !prev)}
+                    aria-label="เปิดซับเมนูหน้าหลัก"
+                    aria-expanded={overviewDropdownOpen}
+                    className="p-1 text-sky-200 hover:text-white cursor-pointer"
+                  >
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${
+                        overviewDropdownOpen ? 'rotate-180' : ''
+                      }`}
                       aria-hidden="true"
                     />
+                  </button>
+
+                  {overviewDropdownOpen && (
+                    <div className="absolute left-0 top-full pt-2 w-[720px] max-w-[92vw] z-50 animate-med-fade-up">
+                      <div className="bg-white rounded-2xl border border-sky-200 shadow-2xl overflow-hidden">
+                        <div className="px-5 py-3 bg-gradient-to-r from-[#04183B] to-[#08347A] text-white flex items-center justify-between gap-4">
+                          <div className="text-xs font-semibold text-[#7DD3FC]">
+                            ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์ · หมวดหมู่เมนูหน้าหลัก
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleNavClick('library')}
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/90 hover:text-[#7DD3FC] cursor-pointer whitespace-nowrap"
+                          >
+                            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>คลัง CPG & ตำราแพทย์</span>
+                          </button>
+                        </div>
+
+                        <div className="p-4 grid grid-cols-3 gap-4 max-h-[72vh] overflow-y-auto bg-sky-50/35">
+                          {HOME_MEGA_MENU_GROUPS.map((group) => (
+                            <div key={group.groupTitle} className="space-y-2">
+                              <div className="px-2 pb-1.5 border-b border-sky-200/80 text-[11px] font-bold text-[#08347A]">
+                                {group.groupTitle}
+                              </div>
+                              <div className="space-y-1">
+                                {group.items.map((sub) => {
+                                  const Icon = sub.icon;
+                                  const subActive =
+                                    activeTab === 'overview' && homeSubSection === sub.id;
+                                  return (
+                                    <button
+                                      key={sub.id}
+                                      type="button"
+                                      onClick={() => handleSubNavClick(sub.id)}
+                                      className={`w-full text-left px-2.5 py-2 rounded-xl transition-colors cursor-pointer flex items-start gap-2.5 ${
+                                        subActive
+                                          ? 'bg-[#08347A] text-white shadow-xs'
+                                          : 'bg-white/80 text-slate-700 border border-transparent hover:border-sky-200 hover:bg-white hover:text-[#08347A]'
+                                      }`}
+                                    >
+                                      <Icon
+                                        className={`w-4 h-4 shrink-0 mt-0.5 ${
+                                          subActive ? 'text-[#38BDF8]' : 'text-[#0284C7]'
+                                        }`}
+                                        aria-hidden="true"
+                                      />
+                                      <div className="min-w-0">
+                                        <div className="text-xs font-semibold leading-snug">
+                                          {sub.label}
+                                        </div>
+                                        <div
+                                          className={`text-[11px] leading-tight mt-0.5 ${
+                                            subActive ? 'text-sky-100/85' : 'text-slate-500'
+                                          }`}
+                                        >
+                                          {sub.subtitle}
+                                        </div>
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
                   )}
-                </button>
+                </div>
               );
-            })}
-          </nav>
+            }
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavClick(item.id)}
+                className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+                  isActive ? 'text-white font-semibold' : 'text-sky-100/80 hover:text-white'
+                }`}
+              >
+                <span>{item.label}</span>
+                {requiresLogin && (
+                  <Lock className="w-3 h-3 text-amber-300/90 shrink-0" aria-label="ต้องเข้าสู่ระบบ" />
+                )}
+                {isActive && (
+                  <span
+                    className="absolute inset-x-0 -bottom-[1px] h-[2.5px] bg-gradient-to-r from-[#38BDF8] via-[#7DD3FC] to-[#FBBF24] rounded-t-xs shadow-[0_0_10px_rgba(56,189,248,0.7)]"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
         {/* Zone 3: 1 primary action */}
         <div className="flex items-center gap-2.5 shrink-0">
@@ -238,12 +377,13 @@ export function Header({
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
         <div className="lg:hidden border-t border-sky-300/15 bg-[#051F4B] px-4 py-4 space-y-3 animate-med-fade-up max-h-[82vh] overflow-y-auto">
-          <nav className="flex flex-col space-y-1" aria-label="เมนูหลักมือถือ">
+          <nav className="flex flex-col space-y-1.5" aria-label="เมนูหลักมือถือ">
             {NAV_ITEMS.map((item) => {
               const isActive = activeTab === item.id;
-              const requiresLogin = !isAuthenticated && (item.id === 'logbook' || item.id === 'assessment');
+              const requiresLogin =
+                !isAuthenticated && (item.id === 'logbook' || item.id === 'assessment');
               return (
-                <div key={item.id} className="space-y-1">
+                <div key={item.id} className="space-y-1.5">
                   <button
                     type="button"
                     onClick={() => handleNavClick(item.id)}
@@ -262,20 +402,37 @@ export function Header({
                     )}
                   </button>
                   {item.id === 'overview' && onSelectHomeSubSection && (
-                    <div className="pl-3 grid grid-cols-2 gap-1.5 pt-1 pb-2">
-                      {HOME_DROPDOWN_SUBMENUS.filter((s) => s.id !== 'all').map((sub) => (
-                        <button
-                          key={sub.id}
-                          type="button"
-                          onClick={() => handleSubNavClick(sub.id)}
-                          className={`text-left px-2.5 py-2 rounded-md text-[11px] transition-colors cursor-pointer ${
-                            activeTab === 'overview' && homeSubSection === sub.id
-                              ? 'bg-[#38BDF8]/20 text-white font-semibold border border-[#38BDF8]/40'
-                              : 'bg-white/5 text-sky-100/80 hover:bg-white/10'
-                          }`}
-                        >
-                          {sub.label}
-                        </button>
+                    <div className="pl-2 space-y-2.5 pt-1 pb-2">
+                      {HOME_MEGA_MENU_GROUPS.map((group) => (
+                        <div key={group.groupTitle} className="space-y-1">
+                          <div className="px-1 text-[10px] font-semibold text-sky-300/85">
+                            {group.groupTitle}
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {group.items
+                              .filter((s) => s.id !== 'all')
+                              .map((sub) => {
+                                const Icon = sub.icon;
+                                const subActive =
+                                  activeTab === 'overview' && homeSubSection === sub.id;
+                                return (
+                                  <button
+                                    key={sub.id}
+                                    type="button"
+                                    onClick={() => handleSubNavClick(sub.id)}
+                                    className={`text-left px-2.5 py-2 rounded-md text-[11px] transition-colors cursor-pointer flex items-center gap-1.5 ${
+                                      subActive
+                                        ? 'bg-[#38BDF8]/20 text-white font-semibold border border-[#38BDF8]/40'
+                                        : 'bg-white/5 text-sky-100/80 hover:bg-white/10'
+                                    }`}
+                                  >
+                                    <Icon className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" aria-hidden="true" />
+                                    <span className="truncate">{sub.label}</span>
+                                  </button>
+                                );
+                              })}
+                          </div>
+                        </div>
                       ))}
                     </div>
                   )}
@@ -313,4 +470,3 @@ export function Header({
     </header>
   );
 }
-

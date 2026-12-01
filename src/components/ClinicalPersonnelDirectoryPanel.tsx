@@ -48,7 +48,7 @@ interface ClinicalPersonnelDirectoryPanelProps {
 
 const CATEGORY_LABELS: Record<ClinicalPersonnelCategory, string> = {
   intern: 'แพทย์ Intern',
-  preceptor: 'แพทย์พี่เลี้ยง',
+  preceptor: 'อาจารย์แพทย์ / พี่เลี้ยง',
   resident: 'แพทย์ประจำบ้าน',
 };
 

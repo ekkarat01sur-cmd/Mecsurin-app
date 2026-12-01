@@ -192,6 +192,42 @@ const INITIAL_FACULTY_QR_STATIONS: FacultyGeneratedQrStation[] = [
 
 const STORAGE_KEY = 'surin_mec_portal_v1';
 
+function hydrateClinicalPersonnel(
+  rawList: ClinicalPersonnelRecord[],
+  maskContacts = false
+): ClinicalPersonnelRecord[] {
+  const seedById = new Map(INITIAL_CLINICAL_PERSONNEL.map((p) => [p.id, p]));
+  const existingIds = new Set(rawList.map((p) => p.id));
+  const hydrated = rawList.map((p) => {
+    const seed = seedById.get(p.id);
+    const resolvedPhoto =
+      p.photoUrl !== undefined ? p.photoUrl : seed?.photoUrl;
+    if (!maskContacts) {
+      return { ...p, photoUrl: resolvedPhoto };
+    }
+    return {
+      ...p,
+      photoUrl: resolvedPhoto,
+      phoneOrPager: 'ติดต่อผ่านสำนักงาน ศพค.',
+      email: undefined,
+    };
+  });
+
+  const missingFacultySeeds = INITIAL_CLINICAL_PERSONNEL.filter(
+    (seed) => seed.id.startsWith('pers-pre-') && !existingIds.has(seed.id)
+  ).map((seed) =>
+    maskContacts
+      ? {
+          ...seed,
+          phoneOrPager: 'ติดต่อผ่านสำนักงาน ศพค.',
+          email: undefined,
+        }
+      : seed
+  );
+
+  return [...hydrated, ...missingFacultySeeds];
+}
+
 function loadSavedState<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -355,11 +391,7 @@ export default function App() {
       INITIAL_CLINICAL_PERSONNEL
     );
     if (!Array.isArray(saved) || saved.length === 0) return INITIAL_CLINICAL_PERSONNEL;
-    const seedPhotoById = new Map(INITIAL_CLINICAL_PERSONNEL.map((p) => [p.id, p.photoUrl]));
-    return saved.map((p) => ({
-      ...p,
-      photoUrl: p.photoUrl !== undefined ? p.photoUrl : seedPhotoById.get(p.id),
-    }));
+    return hydrateClinicalPersonnel(saved, false);
   });
   const [cohortStudents, setCohortStudents] = useState<CohortStudentRecord[]>(() => {
     const saved = loadSavedState<CohortStudentRecord[]>('cohortStudents', COHORT_STUDENTS);
@@ -877,12 +909,8 @@ export default function App() {
         setRotationBlocks(s.rotationBlocks as RotationScheduleBlock[]);
       }
       if (Array.isArray(s.clinicalPersonnel) && s.clinicalPersonnel.length > 0) {
-        const seedPhotoById = new Map(INITIAL_CLINICAL_PERSONNEL.map((p) => [p.id, p.photoUrl]));
         setClinicalPersonnel(
-          (s.clinicalPersonnel as ClinicalPersonnelRecord[]).map((p) => ({
-            ...p,
-            photoUrl: p.photoUrl !== undefined ? p.photoUrl : seedPhotoById.get(p.id),
-          }))
+          hydrateClinicalPersonnel(s.clinicalPersonnel as ClinicalPersonnelRecord[], true)
         );
       }
       if (Array.isArray(s.roomBookings) && s.roomBookings.length > 0) {
@@ -1143,12 +1171,8 @@ export default function App() {
       if (Array.isArray(s.bedsideCheckIns) && s.bedsideCheckIns.length > 0) setBedsideCheckIns(s.bedsideCheckIns as BedsideCheckInRecord[]);
       if (Array.isArray(s.customQrStations) && s.customQrStations.length > 0) setCustomQrStations(s.customQrStations as FacultyGeneratedQrStation[]);
       if (Array.isArray(s.clinicalPersonnel) && s.clinicalPersonnel.length > 0) {
-        const seedPhotoById = new Map(INITIAL_CLINICAL_PERSONNEL.map((p) => [p.id, p.photoUrl]));
         setClinicalPersonnel(
-          (s.clinicalPersonnel as ClinicalPersonnelRecord[]).map((p) => ({
-            ...p,
-            photoUrl: p.photoUrl !== undefined ? p.photoUrl : seedPhotoById.get(p.id),
-          }))
+          hydrateClinicalPersonnel(s.clinicalPersonnel as ClinicalPersonnelRecord[], false)
         );
       }
       if (Array.isArray(s.cohortStudents) && s.cohortStudents.length > 0) {
@@ -3054,6 +3078,7 @@ export default function App() {
                 authenticatedDisplayName={authenticatedDisplayName}
                 cohortStudents={cohortStudents}
                 clinicalPersonnel={clinicalPersonnel}
+                departments={departments}
                 studentPhotos={studentPhotos}
                 usageEvents={usageEvents}
                 orgProfile={orgProfile}

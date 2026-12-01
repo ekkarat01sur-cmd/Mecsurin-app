@@ -24,6 +24,7 @@ import {
   ActivityGalleryItem,
   Announcement,
   BedsideCheckInRecord,
+  ClinicalDepartment,
   ClinicalMilestoneBadge,
   ClinicalPersonnelRecord,
   ClinicalReferenceMaterial,
@@ -62,6 +63,7 @@ import { ClinicalCaseDensityMap } from './ClinicalCaseDensityMap';
 import { ClinicalCaseDiversityPanel } from './ClinicalCaseDiversityPanel';
 import { ClinicalKnowledgeCheckPanel } from './ClinicalKnowledgeCheckPanel';
 import { DailyMedicalDigestPanel } from './DailyMedicalDigestPanel';
+import { DepartmentFacultyDirectoryPanel } from './DepartmentFacultyDirectoryPanel';
 import { HomeInstitutionalSections } from './HomeInstitutionalSections';
 import { NotificationsPanel } from './NotificationsPanel';
 import { ResilientImage } from './ResilientImage';
@@ -81,6 +83,7 @@ interface OverviewSectionProps {
   authenticatedDisplayName?: string;
   cohortStudents: CohortStudentRecord[];
   clinicalPersonnel: ClinicalPersonnelRecord[];
+  departments: ClinicalDepartment[];
   studentPhotos: StudentPhotoMap;
   usageEvents: PortalUsageEvent[];
   orgProfile: OrganizationProfileConfig;
@@ -141,6 +144,7 @@ const HOME_SUBSECTION_TITLES: Record<HomeSubSection, string> = {
   history: 'ประวัติความเป็นมาของหน่วยงาน',
   vision: 'วิสัยทัศน์ · พันธกิจ · อัตลักษณ์ · วัฒนธรรมและค่านิยมองค์กร',
   executives: 'ผังทำเนียบผู้บริหาร',
+  faculty: 'ทำเนียบอาจารย์แพทย์แต่ละสาขา แยกตามกลุ่มงาน',
   staff: 'เจ้าหน้าที่ศูนย์แพทยศาสตรศึกษาชั้นคลินิก',
   news: 'ข่าวประชาสัมพันธ์และประกาศศูนย์แพทยฯ',
   calendar: 'ปฏิทินกิจกรรมและตารางเวรวิชาการ',
@@ -160,6 +164,7 @@ export function OverviewSection({
   authenticatedDisplayName,
   cohortStudents,
   clinicalPersonnel,
+  departments,
   studentPhotos,
   usageEvents,
   orgProfile,
@@ -263,6 +268,7 @@ export function OverviewSection({
   const showHistory = isAllMode || homeSubSection === 'history';
   const showVision = isAllMode || homeSubSection === 'vision';
   const showExecutives = isAllMode || homeSubSection === 'executives';
+  const showFaculty = isAllMode || homeSubSection === 'faculty';
   const showStaff = isAllMode || homeSubSection === 'staff';
   const showNews = isAllMode || homeSubSection === 'news';
   const showCalendar = isAllMode || homeSubSection === 'calendar';
@@ -275,20 +281,20 @@ export function OverviewSection({
   const menuCategories = [
     {
       id: 'institution',
-      title: '01. ข้อมูลหน่วยงานและทำเนียบ',
-      subtitle: 'ประวัติ · วิสัยทัศน์ · ผู้บริหาร · เจ้าหน้าที่',
+      title: '01. ข้อมูลองค์กรและคณาจารย์',
+      subtitle: 'ประวัติ · วิสัยทัศน์ · ผู้บริหาร · อาจารย์ · เจ้าหน้าที่',
       icon: Building2,
       items: [
         {
-          label: 'ประวัติความเป็นมาของหน่วยงาน',
+          label: 'ประวัติความเป็นมา & วิสัยทัศน์องค์กร',
           onClick: () => onSelectHomeSubSection('history'),
         },
         {
-          label: 'วิสัยทัศน์ · พันธกิจ · อัตลักษณ์ · ค่านิยม',
-          onClick: () => onSelectHomeSubSection('vision'),
+          label: `อาจารย์แพทย์แยกกลุ่มงาน (${preceptorCount} ท่าน / ${departments.length} สาขา)`,
+          onClick: () => onSelectHomeSubSection('faculty'),
         },
         {
-          label: `ผังทำเนียบผู้บริหาร (${executives.length}) & เจ้าหน้าที่ (${supportStaff.length})`,
+          label: `ทำเนียบผู้บริหาร (${executives.length}) & เจ้าหน้าที่ (${supportStaff.length})`,
           onClick: () => onSelectHomeSubSection('executives'),
         },
       ],
@@ -320,7 +326,7 @@ export function OverviewSection({
       icon: Users,
       items: [
         {
-          label: 'ค้นหารายชื่อ นศพ. / Intern / พี่เลี้ยง',
+          label: 'ค้นหารายชื่อ นศพ. / Intern / ประจำบ้าน',
           onClick: () => onSelectHomeSubSection('directory'),
         },
         {
@@ -330,7 +336,7 @@ export function OverviewSection({
         {
           label: isAuthenticated
             ? 'ทำเนียบเต็ม & รูปถ่ายสมาชิกทั้งหมด'
-            : 'ทำเนียบแพทย์ Intern · พี่เลี้ยง · ประจำบ้าน',
+            : 'ทำเนียบแพทย์ Intern · ประจำบ้าน',
           onClick: () =>
             isAuthenticated
               ? onOpenPersonnelDirectory('student', 'ทั้งหมด')
@@ -384,12 +390,30 @@ export function OverviewSection({
           </div>
           <div className="flex items-center gap-2">
             {homeSubSection === 'executives' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onSelectHomeSubSection('faculty')}
+                  className="px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer"
+                >
+                  อาจารย์แพทย์แยกกลุ่มงาน →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectHomeSubSection('staff')}
+                  className="px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer"
+                >
+                  ดูทำเนียบเจ้าหน้าที่ →
+                </button>
+              </>
+            )}
+            {homeSubSection === 'faculty' && (
               <button
                 type="button"
-                onClick={() => onSelectHomeSubSection('staff')}
+                onClick={() => onSelectHomeSubSection('directory')}
                 className="px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer"
               >
-                ดูทำเนียบเจ้าหน้าที่ →
+                รายชื่อ นศพ. / Intern / ประจำบ้าน →
               </button>
             )}
             {homeSubSection === 'calendar' && (
@@ -523,14 +547,16 @@ export function OverviewSection({
               </button>
               <button
                 type="button"
-                onClick={() => onOpenPersonnelDirectory('preceptor', 'ทั้งหมด')}
+                onClick={() => onSelectHomeSubSection('faculty')}
                 className="p-5 sm:p-6 text-left border-l border-sky-100 lg:border-l-0 hover:bg-sky-50/70 transition-colors cursor-pointer group"
               >
-                <div className="text-xs font-medium text-slate-500">แพทย์พี่เลี้ยง (Preceptors)</div>
+                <div className="text-xs font-medium text-slate-500">อาจารย์แพทย์ประจำกลุ่มงาน</div>
                 <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#08347A] group-hover:text-[#0D58CF] transition-colors tabular-nums">
                   {preceptorCount} ท่าน
                 </div>
-                <div className="mt-1 text-xs text-slate-500">ครอบคลุมทุกกลุ่มงานคลินิกหลัก</div>
+                <div className="mt-1 text-xs text-slate-500 tabular-nums">
+                  แยกตาม {departments.length} กลุ่มงานคลินิก →
+                </div>
               </button>
               <button
                 type="button"
@@ -774,6 +800,19 @@ export function OverviewSection({
           showExecutives={showExecutives}
           showStaff={showStaff}
           onOpenAdminSection={onOpenAdminSection}
+        />
+      )}
+
+      {/* Faculty Directory Grouped by Clinical Department */}
+      {showFaculty && (
+        <DepartmentFacultyDirectoryPanel
+          role={role}
+          isAuthenticated={isAuthenticated}
+          personnel={clinicalPersonnel}
+          departments={departments}
+          onOpenAdminSection={onOpenAdminSection}
+          onOpenCsvImport={isAuthenticated && role === 'admin' ? onOpenCsvImport : undefined}
+          onRequireLogin={onRequireLogin}
         />
       )}
 
