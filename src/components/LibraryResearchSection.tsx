@@ -3,6 +3,7 @@ import { BookOpen, CheckCircle2, FileText, Lock, Plus, Search, X } from 'lucide-
 import {
   ClinicalReferenceMaterial,
   CpgProtocol,
+  NotificationChannelSettings,
   ReferenceCheckoutRecord,
   ResearchProject,
   RoomBooking,
@@ -12,12 +13,19 @@ import {
 } from '../types/medicalSchool';
 import { ClinicalCalculatorsPanel } from './ClinicalCalculatorsPanel';
 import { ResearchIrbDashboard } from './ResearchIrbDashboard';
-import { ResourceBookingPanel } from './ResourceBookingPanel';
+import {
+  NewRoomBookingInput,
+  ResourceBookingPanel,
+  RoomBookingReviewOptions,
+} from './ResourceBookingPanel';
+import { RoomBookingDispatchResult } from '../utils/portalSyncClient';
 
 interface LibraryResearchSectionProps {
   role?: UserRole;
   isAuthenticated?: boolean;
   currentUserName?: string;
+  defaultUserEmail?: string;
+  notificationSettings?: NotificationChannelSettings;
   cpgProtocols: CpgProtocol[];
   researchProjects: ResearchProject[];
   onAddResearch: (project: Omit<ResearchProject, 'id' | 'year' | 'status'>) => void;
@@ -27,20 +35,13 @@ interface LibraryResearchSectionProps {
   rooms: RoomResource[];
   timeSlots: string[];
   roomBookings: RoomBooking[];
-  onBookRoom: (booking: {
-    roomId: string;
-    dateIso: string;
-    timeSlot: string;
-    title: string;
-    attendeesCount: number;
-    purpose: RoomBooking['purpose'];
-  }) => boolean;
+  onBookRoom: (booking: NewRoomBookingInput) => boolean;
   onCancelRoomBooking: (bookingId: string) => void;
   onReviewRoomBooking?: (
     bookingId: string,
     decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
-    rejectionNote?: string
-  ) => void;
+    options?: RoomBookingReviewOptions
+  ) => Promise<RoomBookingDispatchResult | void> | void;
   referenceMaterials: ClinicalReferenceMaterial[];
   referenceCheckouts: ReferenceCheckoutRecord[];
   onCheckoutMaterial: (materialId: string) => void;
@@ -52,6 +53,8 @@ export function LibraryResearchSection({
   role = 'student',
   isAuthenticated = true,
   currentUserName = 'นศพ.ธนภัทร ศรีสุรินทร์',
+  defaultUserEmail,
+  notificationSettings,
   cpgProtocols,
   researchProjects,
   onAddResearch,
@@ -207,6 +210,7 @@ export function LibraryResearchSection({
         role={role}
         isAuthenticated={isAuthenticated}
         currentUserName={currentUserName}
+        defaultUserEmail={defaultUserEmail}
         rooms={rooms}
         timeSlots={timeSlots}
         bookings={roomBookings}
@@ -217,6 +221,7 @@ export function LibraryResearchSection({
         checkouts={referenceCheckouts}
         onCheckoutMaterial={onCheckoutMaterial}
         onReturnMaterial={onReturnMaterial}
+        notificationSettings={notificationSettings}
         onRequireLogin={onRequireLogin}
       />
 

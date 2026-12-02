@@ -116,8 +116,14 @@ service cloud.firestore {
           'id',
           'roomId',
           'dateIso',
+          'endDateIso',
           'timeSlot',
+          'durationMode',
+          'coveredTimeSlots',
+          'bookingDates',
+          'recurrenceLabel',
           'title',
+          'bookingReason',
           'bookedBy',
           'bookedByRole',
           'attendeesCount',
@@ -125,6 +131,7 @@ service cloud.firestore {
           'status',
           'approvedBy',
           'rejectionNote',
+          'notificationLog',
           'authorUid',
           'createdAt',
           'updatedAt'
@@ -134,8 +141,14 @@ service cloud.firestore {
         && isValidString(data.roomId, 1, 64)
         && isValidString(data.dateIso, 10, 10)
         && data.dateIso.matches('^\\d{4}-\\d{2}-\\d{2}$')
-        && isValidString(data.timeSlot, 3, 40)
+        && (!('endDateIso' in data) || (isValidString(data.endDateIso, 10, 10) && data.endDateIso.matches('^\\d{4}-\\d{2}-\\d{2}$')))
+        && isValidString(data.timeSlot, 3, 80)
+        && (!('durationMode' in data) || data.durationMode in ['single_slot', 'half_morning', 'half_afternoon', 'full_day', 'multi_day'])
+        && (!('coveredTimeSlots' in data) || (data.coveredTimeSlots is list && data.coveredTimeSlots.size() >= 1 && data.coveredTimeSlots.size() <= 8 && data.coveredTimeSlots[0] is string))
+        && (!('bookingDates' in data) || (data.bookingDates is list && data.bookingDates.size() >= 1 && data.bookingDates.size() <= 60 && data.bookingDates[0] is string))
+        && (!('recurrenceLabel' in data) || isValidOptionalString(data.recurrenceLabel, 140))
         && isValidString(data.title, 1, 180)
+        && (!('bookingReason' in data) || isValidOptionalString(data.bookingReason, 600))
         && isValidString(data.bookedBy, 1, 120)
         && data.bookedByRole in ['student', 'faculty', 'course_officer', 'admin']
         && data.attendeesCount is int
@@ -149,6 +162,7 @@ service cloud.firestore {
         && data.status in ['รออนุมัติ', 'ยืนยันการจอง', 'ไม่อนุมัติ', 'ยกเลิกแล้ว']
         && (!('approvedBy' in data) || isValidOptionalString(data.approvedBy, 120))
         && (!('rejectionNote' in data) || isValidOptionalString(data.rejectionNote, 300))
+        && (!('notificationLog' in data) || isValidOptionalString(data.notificationLog, 240))
         && isValidString(data.authorUid, 1, 128)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -355,7 +369,7 @@ service cloud.firestore {
                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
                 && incoming().status == 'ยกเลิกแล้ว')
               || (isStaffReviewer()
-                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedBy', 'rejectionNote', 'updatedAt'])
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedBy', 'rejectionNote', 'notificationLog', 'updatedAt'])
                 && incoming().status in ['ยืนยันการจอง', 'ไม่อนุมัติ', 'ยกเลิกแล้ว'])
             )
           )

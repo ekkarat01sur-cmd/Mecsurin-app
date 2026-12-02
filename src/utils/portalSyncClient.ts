@@ -196,3 +196,130 @@ export async function dispatchEventNotificationWebhook(
   }
 }
 
+export interface RoomBookingDispatchPayload {
+  bookingId: string;
+  roomName: string;
+  title: string;
+  dateSpan: string;
+  timeSlot: string;
+  durationLabel: string;
+  purpose: string;
+  bookingReason: string;
+  bookedBy: string;
+  attendeesCount: number;
+  decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ' | 'รออนุมัติ' | 'ยกเลิกแล้ว';
+  actorName: string;
+  note?: string;
+  requesterEmail?: string;
+  requesterLineId?: string;
+  approverEmails?: string;
+  webhookUrl?: string;
+  lineWebhookUrl?: string;
+  sendEmail: boolean;
+  sendLine: boolean;
+}
+
+export interface RoomBookingDispatchResult {
+  emailStatus: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped';
+  lineStatus: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped';
+  summaryLabel: string;
+  formattedLineText: string;
+  mailtoSubject: string;
+  mailtoBody: string;
+  recipientEmails: string[];
+}
+
+export async function dispatchRoomBookingNotification(
+  token: string | null,
+  payload: RoomBookingDispatchPayload
+): Promise<RoomBookingDispatchResult> {
+  const localSubject = `[ศพค. รพ.สุรินทร์] ${payload.decision}: ${payload.title}`;
+  const localBody = [
+    `แจ้งเตือนระบบจองห้องเรียน/ห้องประชุม ศูนย์แพทยฯ รพ.สุรินทร์`,
+    `สถานะ: ${payload.decision}`,
+    `หัวข้อ: ${payload.title}`,
+    `ห้อง: ${payload.roomName}`,
+    `วันที่ใช้งาน: ${payload.dateSpan}`,
+    `ช่วงเวลา: ${payload.timeSlot} [${payload.durationLabel}]`,
+    `เหตุผลในการจอง: ${payload.bookingReason || payload.purpose}`,
+    `ผู้ขอจอง: ${payload.bookedBy} (${payload.attendeesCount} คน)`,
+    `ผู้ดำเนินการ: ${payload.actorName}`,
+    ...(payload.note ? [`หมายเหตุ: ${payload.note}`] : []),
+    `รหัสอ้างอิง: ${payload.bookingId}`,
+  ].join('\n');
+
+  const recipients = [
+    payload.requesterEmail?.trim() ?? '',
+    ...(payload.approverEmails ?? '')
+      .split(',')
+      .map((s) => s.trim()),
+  ].filter((em) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em));
+
+  if (!token || token.startsWith('local.') || token.startsWith('static.')) {
+    return {
+      emailStatus: payload.sendEmail ? 'unconfigured' : 'skipped',
+      lineStatus: payload.sendLine ? 'unconfigured' : 'skipped',
+      summaryLabel:
+        'บันทึกรายการแล้ว (พร้อมร่างข้อความ Email/LINE สำหรับส่งต่อทันที)',
+      formattedLineText: localBody,
+      mailtoSubject: localSubject,
+      mailtoBody: localBody,
+      recipientEmails: recipients,
+    };
+  }
+
+  try {
+    const res = await fetch(`${getApiBase()}/api/notifications/room-booking-dispatch`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data) {
+      return {
+        emailStatus: payload.sendEmail ? 'unconfigured' : 'skipped',
+        lineStatus: payload.sendLine ? 'unconfigured' : 'skipped',
+        summaryLabel:
+          (data && typeof data.error === 'string' && data.error) ||
+          'บันทึกการอนุมัติแล้ว (เตรียมข้อความแจ้งเตือน Email/LINE สำเร็จ)',
+        formattedLineText: localBody,
+        mailtoSubject: localSubject,
+        mailtoBody: localBody,
+        recipientEmails: recipients,
+      };
+    }
+    return {
+      emailStatus:
+        (data.emailStatus as RoomBookingDispatchResult['emailStatus']) ?? 'unconfigured',
+      lineStatus:
+        (data.lineStatus as RoomBookingDispatchResult['lineStatus']) ?? 'unconfigured',
+      summaryLabel:
+        typeof data.summaryLabel === 'string'
+          ? data.summaryLabel
+          : 'ประมวลผลการแจ้งเตือนแล้ว',
+      formattedLineText:
+        typeof data.formattedLineText === 'string' ? data.formattedLineText : localBody,
+      mailtoSubject:
+        typeof data.mailtoSubject === 'string' ? data.mailtoSubject : localSubject,
+      mailtoBody: typeof data.mailtoBody === 'string' ? data.mailtoBody : localBody,
+      recipientEmails: Array.isArray(data.recipientEmails)
+        ? (data.recipientEmails as string[])
+        : recipients,
+    };
+  } catch {
+    return {
+      emailStatus: payload.sendEmail ? 'unconfigured' : 'skipped',
+      lineStatus: payload.sendLine ? 'unconfigured' : 'skipped',
+      summaryLabel: 'บันทึกการอนุมัติแล้ว (พร้อมร่าง Email/LINE สำรอง)',
+      formattedLineText: localBody,
+      mailtoSubject: localSubject,
+      mailtoBody: localBody,
+      recipientEmails: recipients,
+    };
+  }
+}
+
+

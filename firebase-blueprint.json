@@ -65,13 +65,38 @@
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
           "maxLength": 10
         },
+        "endDateIso": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
         "timeSlot": {
           "type": "string",
-          "maxLength": 40
+          "maxLength": 80
+        },
+        "durationMode": {
+          "type": "string",
+          "enum": ["single_slot", "half_morning", "half_afternoon", "full_day", "multi_day"]
+        },
+        "coveredTimeSlots": {
+          "type": "array",
+          "description": "List of covered time slot strings from ROOM_TIME_SLOTS."
+        },
+        "bookingDates": {
+          "type": "array",
+          "description": "Explicit list of YYYY-MM-DD dates covered for multi-day or recurring bookings."
+        },
+        "recurrenceLabel": {
+          "type": "string",
+          "maxLength": 140
         },
         "title": {
           "type": "string",
           "maxLength": 180
+        },
+        "bookingReason": {
+          "type": "string",
+          "maxLength": 600
         },
         "bookedBy": {
           "type": "string",
@@ -103,6 +128,10 @@
         "rejectionNote": {
           "type": "string",
           "maxLength": 300
+        },
+        "notificationLog": {
+          "type": "string",
+          "maxLength": 240
         },
         "authorUid": {
           "type": "string",

@@ -142,11 +142,24 @@ import { serializeFacultyStationQr } from './utils/qrPayloads';
 import { logoutAccount } from './utils/authClient';
 import {
   dispatchEventNotificationWebhook,
+  dispatchRoomBookingNotification,
   fetchPublicServerPortalState,
   fetchServerPortalState,
   pushServerPortalPatch,
   recordServerAuditLog,
+  RoomBookingDispatchResult,
 } from './utils/portalSyncClient';
+import {
+  DURATION_MODE_LABELS,
+  findBookingConflicts,
+  formatBookingDateSpan,
+  getBookingCoveredDates,
+  getBookingCoveredSlots,
+} from './utils/roomBookingUtils';
+import {
+  NewRoomBookingInput,
+  RoomBookingReviewOptions,
+} from './components/ResourceBookingPanel';
 import {
   auth,
   signInWithGoogleFirebase,
@@ -483,15 +496,18 @@ export default function App() {
     return Array.isArray(saved) ? saved : [];
   });
   const [notificationSettings, setNotificationSettings] =
-    useState<NotificationChannelSettings>(() =>
-      loadSavedState<NotificationChannelSettings>('notificationSettings', {
-        enableInAppAlerts: true,
-        enableBrowserPush: false,
-        webhookEnabled: false,
-        webhookUrl: '',
-        alertBeforeShiftHours: 4,
-      })
-    );
+    useState<NotificationChannelSettings>(() => ({
+      enableInAppAlerts: true,
+      enableBrowserPush: false,
+      webhookEnabled: false,
+      webhookUrl: '',
+      enableEmailNotifications: true,
+      approverEmails: '',
+      lineNotifyEnabled: true,
+      lineWebhookUrl: '',
+      alertBeforeShiftHours: 4,
+      ...loadSavedState<Partial<NotificationChannelSettings>>('notificationSettings', {}),
+    }));
   const [serverSyncMode, setServerSyncMode] = useState<'server' | 'local'>('local');
 
   const [customQrStations, setCustomQrStations] = useState<FacultyGeneratedQrStation[]>(() => {
@@ -2570,28 +2586,26 @@ export default function App() {
           ? 'ผู้บริหารศูนย์แพทยฯ รพ.สุรินทร์'
           : activeStudentName);
 
-  const handleBookRoom = (booking: {
-    roomId: string;
-    dateIso: string;
-    timeSlot: string;
-    title: string;
-    attendeesCount: number;
-    purpose: RoomBooking['purpose'];
-  }): boolean => {
+  const handleBookRoom = (booking: NewRoomBookingInput): boolean => {
     if (!authUser) {
       handleOpenAuthModal('login');
       showToast('กรุณาเข้าสู่ระบบสมาชิก ศพค. ก่อนจองห้องเรียน/ห้องประชุม');
       return false;
     }
-    const conflict = roomBookings.some(
-      (b) =>
-        (b.status === 'ยืนยันการจอง' || b.status === 'รออนุมัติ') &&
-        b.roomId === booking.roomId &&
-        b.dateIso === booking.dateIso &&
-        b.timeSlot === booking.timeSlot
-    );
-    if (conflict) {
-      showToast('ช่วงเวลาดังกล่าวมีผู้จองหรือรอการอนุมัติแล้ว กรุณาเลือกช่วงเวลาอื่น');
+    const candidateDates = getBookingCoveredDates(booking);
+    const candidateSlots = getBookingCoveredSlots(booking, ROOM_TIME_SLOTS);
+    const conflicts = findBookingConflicts({
+      roomId: booking.roomId,
+      dates: candidateDates,
+      slots: candidateSlots,
+      existingBookings: roomBookings,
+      allSlots: ROOM_TIME_SLOTS,
+    });
+    if (conflicts.length > 0) {
+      const sample = conflicts[0];
+      showToast(
+        `ช่วงเวลา ${sample.dateIso} (${sample.slot}) มีการจอง "${sample.booking.title}" แล้ว กรุณาเลือกช่วงเวลาหรือห้องอื่น`
+      );
       return false;
     }
     const initialStatus: RoomBooking['status'] =
@@ -2603,41 +2617,95 @@ export default function App() {
       bookedByRole: activeRole,
       status: initialStatus,
       approvedBy: initialStatus === 'ยืนยันการจอง' ? currentActorName : undefined,
+      requesterEmail: booking.requesterEmail?.trim() || authUser.email?.trim() || undefined,
+      requesterLineId: booking.requesterLineId?.trim() || undefined,
     };
     setRoomBookings((prev) => [newBooking, ...prev]);
     void upsertRoomBookingFirestore(newBooking);
+
     const roomName =
       rooms.find((r) => r.id === booking.roomId)?.name ?? 'ห้องประชุม';
-    if (notificationSettings.webhookEnabled && notificationSettings.webhookUrl) {
-      void dispatchEventNotificationWebhook(authToken, {
-        webhookUrl: notificationSettings.webhookUrl,
-        eventType: 'room_booking',
-        title: initialStatus === 'รออนุมัติ' ? 'คำขอจองห้องประชุมใหม่' : 'ยืนยันการจองห้องประชุมใหม่',
-        message: `${currentActorName} จอง ${roomName} (${booking.dateIso} · ${booking.timeSlot} น.) เรื่อง: ${booking.title} [${initialStatus}]`,
+    const dateSpan = formatBookingDateSpan(newBooking);
+    const durationLabel = newBooking.durationMode
+      ? DURATION_MODE_LABELS[newBooking.durationMode]
+      : 'รายช่วงเวลา';
+
+    const shouldNotifyOnCreate =
+      notificationSettings.webhookEnabled ||
+      Boolean(notificationSettings.approverEmails?.trim()) ||
+      Boolean(newBooking.requesterEmail) ||
+      Boolean(notificationSettings.lineWebhookUrl?.trim()) ||
+      Boolean(newBooking.requesterLineId);
+
+    if (shouldNotifyOnCreate) {
+      void dispatchRoomBookingNotification(authToken, {
+        bookingId: newBooking.id,
+        roomName,
+        title: newBooking.title,
+        dateSpan,
+        timeSlot: newBooking.timeSlot,
+        durationLabel,
+        purpose: newBooking.purpose,
+        bookingReason: newBooking.bookingReason ?? newBooking.purpose,
+        bookedBy: currentActorName,
+        attendeesCount: newBooking.attendeesCount,
+        decision: initialStatus,
+        actorName: currentActorName,
+        requesterEmail: newBooking.requesterEmail,
+        requesterLineId: newBooking.requesterLineId,
+        approverEmails: notificationSettings.approverEmails,
+        webhookUrl: notificationSettings.webhookEnabled ? notificationSettings.webhookUrl : undefined,
+        lineWebhookUrl: notificationSettings.lineWebhookUrl,
+        sendEmail: notificationSettings.enableEmailNotifications !== false,
+        sendLine: notificationSettings.lineNotifyEnabled !== false,
+      }).then((res) => {
+        if (res.summaryLabel && (res.emailStatus === 'sent' || res.emailStatus === 'queued_relay' || res.lineStatus === 'sent' || res.lineStatus === 'queued_relay')) {
+          setRoomBookings((prev) =>
+            prev.map((b) =>
+              b.id === newBooking.id ? { ...b, notificationLog: res.summaryLabel } : b
+            )
+          );
+          void upsertRoomBookingFirestore({
+            ...newBooking,
+            notificationLog: res.summaryLabel,
+          });
+        }
       });
     }
+
     showToast(
       initialStatus === 'รออนุมัติ'
-        ? `ส่งคำขอจอง ${roomName} (${booking.timeSlot} น.) แล้ว รออาจารย์/เจ้าหน้าที่อนุมัติ`
-        : `จอง ${roomName} (${booking.timeSlot} น.) เรียบร้อยแล้ว`
+        ? `ส่งคำขอจอง ${roomName} (${dateSpan} · ${booking.timeSlot}) แล้ว รออาจารย์/เจ้าหน้าที่อนุมัติ`
+        : `จอง ${roomName} (${dateSpan} · ${booking.timeSlot}) เรียบร้อยแล้ว`
     );
     return true;
   };
 
-  const handleReviewRoomBooking = (
+  const handleReviewRoomBooking = async (
     bookingId: string,
     decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
-    rejectionNote?: string
-  ) => {
+    options?: RoomBookingReviewOptions
+  ): Promise<RoomBookingDispatchResult | void> => {
     if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) {
       showToast('จำกัดสิทธิ์: เฉพาะอาจารย์แพทย์ นักวิชาการ หรือแอดมินจึงจะอนุมัติการจองห้องได้');
       return;
     }
     const targetBooking = roomBookings.find((b) => b.id === bookingId);
+    const trimmedNote = options?.note?.trim();
     const cleanRejection =
       decision === 'ไม่อนุมัติ'
-        ? rejectionNote?.trim() || 'ช่วงเวลาดังกล่าวติดภารกิจหลักสูตร'
-        : undefined;
+        ? trimmedNote || 'ช่วงเวลาดังกล่าวติดภารกิจหลักสูตร'
+        : trimmedNote || undefined;
+
+    const updatedBase: RoomBooking | undefined = targetBooking
+      ? {
+          ...targetBooking,
+          status: decision,
+          approvedBy: currentActorName,
+          rejectionNote: cleanRejection,
+        }
+      : undefined;
+
     setRoomBookings((prev) =>
       prev.map((b) =>
         b.id === bookingId
@@ -2650,13 +2718,8 @@ export default function App() {
           : b
       )
     );
-    if (targetBooking) {
-      void upsertRoomBookingFirestore({
-        ...targetBooking,
-        status: decision,
-        approvedBy: currentActorName,
-        rejectionNote: cleanRejection,
-      });
+    if (updatedBase) {
+      void upsertRoomBookingFirestore(updatedBase);
     }
     appendAuditEntry(
       'admin_crud',
@@ -2664,21 +2727,70 @@ export default function App() {
       targetBooking?.title ?? bookingId,
       cleanRejection ?? `ดำเนินการโดย ${currentActorName}`
     );
-    if (notificationSettings.webhookEnabled && notificationSettings.webhookUrl) {
-      const roomName =
-        rooms.find((r) => r.id === targetBooking?.roomId)?.name ?? 'ห้องประชุม';
-      void dispatchEventNotificationWebhook(authToken, {
-        webhookUrl: notificationSettings.webhookUrl,
-        eventType: 'room_booking',
-        title: decision === 'ยืนยันการจอง' ? 'อนุมัติคำขอจองห้องแล้ว' : 'ไม่อนุมัติคำขอจองห้อง',
-        message: `${currentActorName} ปรับสถานะการจอง ${roomName} (${targetBooking?.title ?? bookingId}) เป็น "${decision}"${cleanRejection ? ` เหตุผล: ${cleanRejection}` : ''}`,
+
+    const roomName =
+      rooms.find((r) => r.id === targetBooking?.roomId)?.name ?? 'ห้องประชุม';
+    const wantEmail =
+      options?.sendEmail !== undefined
+        ? options.sendEmail
+        : notificationSettings.enableEmailNotifications !== false;
+    const wantLine =
+      options?.sendLine !== undefined
+        ? options.sendLine
+        : notificationSettings.lineNotifyEnabled !== false;
+
+    let dispatchResult: RoomBookingDispatchResult | undefined;
+    if (targetBooking && (wantEmail || wantLine)) {
+      const dateSpan = formatBookingDateSpan(targetBooking);
+      const durationLabel = targetBooking.durationMode
+        ? DURATION_MODE_LABELS[targetBooking.durationMode]
+        : 'รายช่วงเวลา';
+      dispatchResult = await dispatchRoomBookingNotification(authToken, {
+        bookingId: targetBooking.id,
+        roomName,
+        title: targetBooking.title,
+        dateSpan,
+        timeSlot: targetBooking.timeSlot,
+        durationLabel,
+        purpose: targetBooking.purpose,
+        bookingReason: targetBooking.bookingReason ?? targetBooking.purpose,
+        bookedBy: targetBooking.bookedBy,
+        attendeesCount: targetBooking.attendeesCount,
+        decision,
+        actorName: currentActorName,
+        note: cleanRejection,
+        requesterEmail: targetBooking.requesterEmail,
+        requesterLineId: targetBooking.requesterLineId,
+        approverEmails: notificationSettings.approverEmails,
+        webhookUrl: notificationSettings.webhookEnabled ? notificationSettings.webhookUrl : undefined,
+        lineWebhookUrl: notificationSettings.lineWebhookUrl,
+        sendEmail: wantEmail,
+        sendLine: wantLine,
       });
+
+      if (dispatchResult.summaryLabel) {
+        setRoomBookings((prev) =>
+          prev.map((b) =>
+            b.id === bookingId
+              ? { ...b, notificationLog: dispatchResult?.summaryLabel }
+              : b
+          )
+        );
+        if (updatedBase) {
+          void upsertRoomBookingFirestore({
+            ...updatedBase,
+            notificationLog: dispatchResult.summaryLabel,
+          });
+        }
+      }
     }
+
     showToast(
       decision === 'ยืนยันการจอง'
-        ? 'อนุมัติคำขอจองห้องเรียน/ห้องประชุมเรียบร้อยแล้ว'
-        : 'บันทึกการไม่อนุมัติคำขอจองห้องเรียบร้อยแล้ว'
+        ? `อนุมัติคำขอจองห้องเรียบร้อยแล้ว${dispatchResult ? ` (${dispatchResult.summaryLabel})` : ''}`
+        : `บันทึกการไม่อนุมัติคำขอจองห้องเรียบร้อยแล้ว${dispatchResult ? ` (${dispatchResult.summaryLabel})` : ''}`
     );
+    return dispatchResult;
   };
 
   const handleCancelRoomBooking = (bookingId: string) => {
@@ -3516,6 +3628,8 @@ export default function App() {
                 rooms={rooms}
                 roomTimeSlots={ROOM_TIME_SLOTS}
                 roomBookings={roomBookings}
+                defaultUserEmail={authUser?.email}
+                notificationSettings={notificationSettings}
                 onBookRoom={handleBookRoom}
                 onCancelRoomBooking={handleCancelRoomBooking}
                 onReviewRoomBooking={handleReviewRoomBooking}
@@ -3722,6 +3836,8 @@ export default function App() {
                 role={activeRole}
                 isAuthenticated={isAuthenticated}
                 currentUserName={currentActorName}
+                defaultUserEmail={authUser?.email}
+                notificationSettings={notificationSettings}
                 cpgProtocols={cpgProtocols}
                 researchProjects={researchProjects}
                 onAddResearch={handleAddResearch}

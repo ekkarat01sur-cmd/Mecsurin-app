@@ -54,12 +54,16 @@ export function NotificationCenterPopover({
   const [viewMode, setViewMode] = useState<'feed' | 'settings'>('feed');
   const [categoryFilter, setCategoryFilter] = useState<'all' | NotificationCategory>('all');
   const [draftUrl, setDraftUrl] = useState(settings.webhookUrl);
+  const [draftLineUrl, setDraftLineUrl] = useState(settings.lineWebhookUrl ?? '');
+  const [draftApproverEmails, setDraftApproverEmails] = useState(settings.approverEmails ?? '');
   const [draftHours, setDraftHours] = useState(settings.alertBeforeShiftHours);
   const [sendingTest, setSendingTest] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setDraftUrl(settings.webhookUrl);
+    setDraftLineUrl(settings.lineWebhookUrl ?? '');
+    setDraftApproverEmails(settings.approverEmails ?? '');
     setDraftHours(settings.alertBeforeShiftHours);
   }, [settings]);
 
@@ -109,9 +113,11 @@ export function NotificationCenterPopover({
     onSaveSettings({
       ...settings,
       webhookUrl: draftUrl.trim(),
+      lineWebhookUrl: draftLineUrl.trim(),
+      approverEmails: draftApproverEmails.trim(),
       alertBeforeShiftHours: Math.max(1, Math.min(48, Number(draftHours) || 4)),
     });
-    onNotify('บันทึกการตั้งค่าช่องทางแจ้งเตือนแล้ว');
+    onNotify('บันทึกการตั้งค่าช่องทางแจ้งเตือน Email / LINE เรียบร้อยแล้ว');
   };
 
   const handleTestWebhook = async () => {
@@ -339,6 +345,49 @@ export function NotificationCenterPopover({
                 />
               </label>
 
+              <label className="flex items-center justify-between gap-2 py-2 border-b border-slate-100 cursor-pointer">
+                <span className="font-medium text-slate-800">เปิดแจ้งเตือนการจองห้องทาง Email</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.enableEmailNotifications)}
+                  onChange={(e) =>
+                    onSaveSettings({
+                      ...settings,
+                      enableEmailNotifications: e.target.checked,
+                    })
+                  }
+                  className="w-4 h-4 accent-[#08347A]"
+                />
+              </label>
+
+              <label className="flex items-center justify-between gap-2 py-2 border-b border-slate-100 cursor-pointer">
+                <span className="font-medium text-slate-800">เปิดแจ้งเตือนการจองห้องทาง LINE Relay</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.lineNotifyEnabled)}
+                  onChange={(e) =>
+                    onSaveSettings({
+                      ...settings,
+                      lineNotifyEnabled: e.target.checked,
+                    })
+                  }
+                  className="w-4 h-4 accent-[#0D9488]"
+                />
+              </label>
+
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  อีเมลผู้รับสำเนา / ผู้อนุมัติ (คั่นด้วย , )
+                </label>
+                <input
+                  type="text"
+                  value={draftApproverEmails}
+                  onChange={(e) => setDraftApproverEmails(e.target.value)}
+                  placeholder="เช่น mec@surinhospital.go.th, admin@surinhospital.go.th"
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-[11px]"
+                />
+              </div>
+
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
                   แจ้งเตือนล่วงหน้าก่อนขึ้นเวร (ชั่วโมง)
@@ -355,13 +404,26 @@ export function NotificationCenterPopover({
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Webhook URL (HTTPS เท่านั้น)
+                  Webhook URL รวม (Google Apps Script Email + LINE Relay)
                 </label>
                 <input
                   type="url"
                   value={draftUrl}
                   onChange={(e) => setDraftUrl(e.target.value)}
                   placeholder="https://script.google.com/macros/s/.../exec"
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg font-mono text-[11px]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  LINE Messaging Webhook เฉพาะทาง (HTTPS ทางเลือก)
+                </label>
+                <input
+                  type="url"
+                  value={draftLineUrl}
+                  onChange={(e) => setDraftLineUrl(e.target.value)}
+                  placeholder="https://your-line-relay.example.com/push"
                   className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg font-mono text-[11px]"
                 />
               </div>

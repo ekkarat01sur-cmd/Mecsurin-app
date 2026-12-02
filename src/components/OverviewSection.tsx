@@ -38,6 +38,7 @@ import {
   HomeSubSection,
   LearningStreakState,
   LogbookEntry,
+  NotificationChannelSettings,
   OrganizationProfileConfig,
   OsceEvaluationRecord,
   OsceExam,
@@ -67,7 +68,12 @@ import { DepartmentFacultyDirectoryPanel } from './DepartmentFacultyDirectoryPan
 import { HomeInstitutionalSections } from './HomeInstitutionalSections';
 import { NotificationsPanel } from './NotificationsPanel';
 import { ResilientImage } from './ResilientImage';
-import { ResourceBookingPanel } from './ResourceBookingPanel';
+import {
+  NewRoomBookingInput,
+  ResourceBookingPanel,
+  RoomBookingReviewOptions,
+} from './ResourceBookingPanel';
+import { RoomBookingDispatchResult } from '../utils/portalSyncClient';
 import { StudentAvatar } from './StudentAvatar';
 import { UsageAnalyticsDashboard } from './UsageAnalyticsDashboard';
 import { WardRotationCalendar } from './WardRotationCalendar';
@@ -96,20 +102,15 @@ interface OverviewSectionProps {
   rooms: RoomResource[];
   roomTimeSlots: string[];
   roomBookings: RoomBooking[];
-  onBookRoom: (booking: {
-    roomId: string;
-    dateIso: string;
-    timeSlot: string;
-    title: string;
-    attendeesCount: number;
-    purpose: RoomBooking['purpose'];
-  }) => boolean;
+  defaultUserEmail?: string;
+  notificationSettings?: NotificationChannelSettings;
+  onBookRoom: (booking: NewRoomBookingInput) => boolean;
   onCancelRoomBooking: (bookingId: string) => void;
   onReviewRoomBooking?: (
     bookingId: string,
     decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
-    rejectionNote?: string
-  ) => void;
+    options?: RoomBookingReviewOptions
+  ) => Promise<RoomBookingDispatchResult | void> | void;
   referenceMaterials: ClinicalReferenceMaterial[];
   referenceCheckouts: ReferenceCheckoutRecord[];
   onCheckoutMaterial: (materialId: string) => void;
@@ -183,6 +184,8 @@ export function OverviewSection({
   rooms,
   roomTimeSlots,
   roomBookings,
+  defaultUserEmail,
+  notificationSettings,
   onBookRoom,
   onCancelRoomBooking,
   onReviewRoomBooking,
@@ -1142,6 +1145,7 @@ export function OverviewSection({
             role={role}
             isAuthenticated={isAuthenticated}
             currentUserName={authenticatedDisplayName ?? currentStudentName}
+            defaultUserEmail={defaultUserEmail}
             rooms={rooms}
             timeSlots={roomTimeSlots}
             bookings={roomBookings}
@@ -1153,6 +1157,7 @@ export function OverviewSection({
             onCheckoutMaterial={onCheckoutMaterial}
             onReturnMaterial={onReturnMaterial}
             roomOnlyMode={true}
+            notificationSettings={notificationSettings}
             onOpenAdminRooms={
               isAuthenticated && onOpenAdminSection
                 ? () => onOpenAdminSection('shifts', 'roomBookings')

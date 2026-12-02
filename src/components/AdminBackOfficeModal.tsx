@@ -56,6 +56,7 @@ import {
   ProcedureRole,
   ResearchProject,
   RoomBooking,
+  RoomBookingDurationMode,
   RoomResource,
   StudentCourseScore,
   StudentPhotoMap,
@@ -69,6 +70,7 @@ import { PRESET_MEMBER_PORTRAITS } from '../data/initialMedicalData';
 import { createDefaultEnabledItemsMap } from '../data/evaluationFormsSchema';
 import { sanitizeAvatarUrlInput, sanitizeExternalLinkUrl } from '../utils/imageUtils';
 import { CsvImportPresetKey } from '../utils/csvImportUtils';
+import { DURATION_MODE_LABELS, formatBookingDateSpan } from '../utils/roomBookingUtils';
 import { AdminEntityCrudList } from './admin/AdminEntityCrudList';
 import { AdminOrgProfileEditor } from './admin/AdminOrgProfileEditor';
 import { CsvImportModal } from './admin/CsvImportModal';
@@ -1951,14 +1953,17 @@ export function AdminBackOfficeModal({
           {domain === 'shifts' && subEntity === 'roomBookings' && (
             <AdminEntityCrudList<RoomBooking>
               title="การจองห้องประชุม ห้องติว และห้อง Simulation"
-              subtitle="เพิ่ม แก้ไข เปลี่ยนสถานะ หรือลบรายการจองห้องทั้งหมดในระบบ"
+              subtitle="เพิ่ม แก้ไข เปลี่ยนสถานะ จองต่อเนื่องหลายวัน ระบุเหตุผลการจอง หรือลบรายการจองห้องทั้งหมดในระบบ"
               items={roomBookings}
               getId={(b) => b.id}
-              getBadge={(b) => `${b.dateIso} · ${b.timeSlot}`}
+              getBadge={(b) => `${formatBookingDateSpan(b)} · ${b.timeSlot}`}
               getTitle={(b) => b.title}
-              getMeta={(b) =>
-                `${rooms.find((r) => r.id === b.roomId)?.name ?? b.roomId} · ผู้จอง: ${b.bookedBy} · ${b.attendeesCount} คน (${b.status})`
-              }
+              getMeta={(b) => {
+                const modeLabel = b.durationMode ? DURATION_MODE_LABELS[b.durationMode] : '';
+                const reasonText = b.bookingReason ? ` · เหตุผล: ${b.bookingReason}` : '';
+                const notifyText = b.notificationLog ? ` · แจ้งเตือน: ${b.notificationLog}` : '';
+                return `${rooms.find((r) => r.id === b.roomId)?.name ?? b.roomId}${modeLabel ? ` (${modeLabel})` : ''} · ผู้จอง: ${b.bookedBy} · ${b.attendeesCount} คน (${b.status})${reasonText}${notifyText}`;
+              }}
               fields={[
                 {
                   key: 'roomId',
@@ -1967,9 +1972,28 @@ export function AdminBackOfficeModal({
                   options: roomOptions,
                   required: true,
                 },
-                { key: 'dateIso', label: 'วันที่ (YYYY-MM-DD)', type: 'date', required: true },
-                { key: 'timeSlot', label: 'ช่วงเวลา (เช่น 13:00 - 15:00)', type: 'text', required: true },
+                {
+                  key: 'durationMode',
+                  label: 'รูปแบบระยะเวลา',
+                  type: 'select',
+                  options: [
+                    { value: 'single_slot', label: 'รายช่วงเวลา (1-2 ชม.)' },
+                    { value: 'half_morning', label: 'ครึ่งวันเช้า (08:00-12:00)' },
+                    { value: 'half_afternoon', label: 'ครึ่งวันบ่าย (13:00-17:00)' },
+                    { value: 'full_day', label: 'ทั้งวัน (08:00-20:00)' },
+                    { value: 'multi_day', label: 'หลายวันต่อเนื่อง / ระยะยาว' },
+                  ],
+                },
+                { key: 'dateIso', label: 'วันที่เริ่มต้น (YYYY-MM-DD)', type: 'date', required: true },
+                { key: 'endDateIso', label: 'วันที่สิ้นสุด (กรณีหลายวัน)', type: 'date' },
+                { key: 'timeSlot', label: 'ช่วงเวลาที่แสดงผล', type: 'text', required: true },
                 { key: 'title', label: 'หัวข้อการจอง', type: 'text', required: true },
+                {
+                  key: 'bookingReason',
+                  label: 'เหตุผลในการจอง / ความจำเป็นใช้งาน',
+                  type: 'textarea',
+                  colSpan: 2,
+                },
                 { key: 'bookedBy', label: 'ผู้จอง', type: 'text', required: true },
                 { key: 'attendeesCount', label: 'จำนวนผู้เข้าร่วม', type: 'number', min: 1, max: 200 },
                 {
@@ -1998,9 +2022,12 @@ export function AdminBackOfficeModal({
               ]}
               createDefaults={() => ({
                 roomId: rooms[0]?.id ?? 'room-1',
+                durationMode: 'single_slot',
                 dateIso: '2026-11-26',
+                endDateIso: '2026-11-26',
                 timeSlot: '13:00 - 15:00',
                 title: '',
+                bookingReason: '',
                 bookedBy: currentUserName,
                 attendeesCount: 8,
                 purpose: 'ประชุมวิชาการ / Journal Club',
@@ -2009,24 +2036,50 @@ export function AdminBackOfficeModal({
                 rejectionNote: '',
               })}
               toFormValues={(b) => ({
-                ...b,
+                id: b.id,
+                roomId: b.roomId,
+                durationMode: b.durationMode ?? 'single_slot',
+                dateIso: b.dateIso,
+                endDateIso: b.endDateIso ?? b.dateIso,
+                timeSlot: b.timeSlot,
+                title: b.title,
+                bookingReason: b.bookingReason ?? '',
+                bookedBy: b.bookedBy,
+                attendeesCount: b.attendeesCount,
+                purpose: b.purpose,
+                status: b.status,
                 approvedBy: b.approvedBy ?? '',
                 rejectionNote: b.rejectionNote ?? '',
               })}
-              fromFormValues={(v, existing) => ({
-                id: existing?.id ?? `book-${Date.now()}`,
-                roomId: String(v.roomId).trim(),
-                dateIso: String(v.dateIso).trim(),
-                timeSlot: String(v.timeSlot).trim(),
-                title: String(v.title).trim(),
-                bookedBy: String(v.bookedBy).trim(),
-                bookedByRole: existing?.bookedByRole ?? 'admin',
-                attendeesCount: Number(v.attendeesCount) || 1,
-                purpose: v.purpose as RoomBooking['purpose'],
-                status: v.status as RoomBooking['status'],
-                approvedBy: String(v.approvedBy ?? '').trim() || undefined,
-                rejectionNote: String(v.rejectionNote ?? '').trim() || undefined,
-              })}
+              fromFormValues={(v, existing) => {
+                const start = String(v.dateIso).trim();
+                const endRaw = String(v.endDateIso ?? '').trim();
+                const mode = (String(v.durationMode ?? 'single_slot').trim() ||
+                  'single_slot') as RoomBookingDurationMode;
+                return {
+                  id: existing?.id ?? `book-${Date.now()}`,
+                  roomId: String(v.roomId).trim(),
+                  durationMode: mode,
+                  dateIso: start,
+                  endDateIso: endRaw && endRaw >= start ? endRaw : undefined,
+                  timeSlot: String(v.timeSlot).trim(),
+                  coveredTimeSlots: existing?.coveredTimeSlots,
+                  bookingDates: existing?.bookingDates,
+                  recurrenceLabel: existing?.recurrenceLabel,
+                  title: String(v.title).trim(),
+                  bookingReason: String(v.bookingReason ?? '').trim() || undefined,
+                  bookedBy: String(v.bookedBy).trim(),
+                  bookedByRole: existing?.bookedByRole ?? 'admin',
+                  attendeesCount: Number(v.attendeesCount) || 1,
+                  purpose: v.purpose as RoomBooking['purpose'],
+                  status: v.status as RoomBooking['status'],
+                  requesterEmail: existing?.requesterEmail,
+                  requesterLineId: existing?.requesterLineId,
+                  approvedBy: String(v.approvedBy ?? '').trim() || undefined,
+                  rejectionNote: String(v.rejectionNote ?? '').trim() || undefined,
+                  notificationLog: existing?.notificationLog,
+                };
+              }}
               onCreate={(item) => {
                 onSaveRoomBookings([item, ...roomBookings]);
                 onNotify('เพิ่มการจองห้องเรียบร้อยแล้ว');

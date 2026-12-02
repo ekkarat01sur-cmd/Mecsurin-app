@@ -1,52 +1,81 @@
 import { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   BookMarked,
   Calendar,
+  CalendarRange,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   DoorOpen,
   Lock,
+  Mail,
   MapPin,
+  MessageSquare,
   Plus,
   RotateCcw,
   Search,
+  Send,
   Users,
   X,
 } from 'lucide-react';
 import {
   ClinicalReferenceMaterial,
+  NotificationChannelSettings,
   ReferenceCheckoutRecord,
   RoomBooking,
+  RoomBookingDurationMode,
   RoomResource,
   UserRole,
 } from '../types/medicalSchool';
+import { RoomBookingDispatchResult } from '../utils/portalSyncClient';
+import {
+  addDaysIso,
+  buildTimeSlotDisplayLabel,
+  DURATION_MODE_LABELS,
+  expandConsecutiveDates,
+  expandWeeklyDates,
+  findBookingConflicts,
+  formatBookingDateSpan,
+  formatThaiDateShort,
+  getBookingCoveredDates,
+  getBookingCoveredSlots,
+  resolveCoveredTimeSlots,
+} from '../utils/roomBookingUtils';
+
+export type NewRoomBookingInput = Omit<
+  RoomBooking,
+  'id' | 'bookedBy' | 'bookedByRole' | 'status' | 'approvedBy' | 'rejectionNote' | 'notificationLog'
+>;
+
+export interface RoomBookingReviewOptions {
+  note?: string;
+  sendEmail?: boolean;
+  sendLine?: boolean;
+}
 
 interface ResourceBookingPanelProps {
   role: UserRole;
   isAuthenticated?: boolean;
   currentUserName: string;
+  defaultUserEmail?: string;
   rooms: RoomResource[];
   timeSlots: string[];
   bookings: RoomBooking[];
-  onBookRoom: (booking: {
-    roomId: string;
-    dateIso: string;
-    timeSlot: string;
-    title: string;
-    attendeesCount: number;
-    purpose: RoomBooking['purpose'];
-  }) => boolean;
+  onBookRoom: (booking: NewRoomBookingInput) => boolean;
   onCancelBooking: (bookingId: string) => void;
   onReviewBooking?: (
     bookingId: string,
     decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
-    rejectionNote?: string
-  ) => void;
+    options?: RoomBookingReviewOptions
+  ) => Promise<RoomBookingDispatchResult | void> | void;
   materials: ClinicalReferenceMaterial[];
   checkouts: ReferenceCheckoutRecord[];
   onCheckoutMaterial: (materialId: string) => void;
   onReturnMaterial: (checkoutId: string) => void;
   roomOnlyMode?: boolean;
+  notificationSettings?: NotificationChannelSettings;
   onOpenAdminRooms?: () => void;
   onRequireLogin?: () => void;
 }
@@ -63,34 +92,11 @@ const QUICK_DATES = [
   { iso: '2026-11-26', label: '26 พ.ย. 69' },
 ];
 
-function formatThaiDateShort(isoDate?: string): string {
-  if (!isoDate || typeof isoDate !== 'string') return 'ไม่ระบุวันที่';
-  const parts = isoDate.split('-');
-  if (parts.length !== 3) return isoDate;
-  const year = Number(parts[0]) + 543;
-  const monthIdx = Number(parts[1]) - 1;
-  const day = Number(parts[2]);
-  const months = [
-    'ม.ค.',
-    'ก.พ.',
-    'มี.ค.',
-    'เม.ย.',
-    'พ.ค.',
-    'มิ.ย.',
-    'ก.ค.',
-    'ส.ค.',
-    'ก.ย.',
-    'ต.ค.',
-    'พ.ย.',
-    'ธ.ค.',
-  ];
-  return `${day} ${months[monthIdx] ?? ''} ${year}`;
-}
-
 export function ResourceBookingPanel({
   role,
   isAuthenticated = true,
   currentUserName,
+  defaultUserEmail = '',
   rooms,
   timeSlots,
   bookings,
@@ -102,25 +108,52 @@ export function ResourceBookingPanel({
   onCheckoutMaterial,
   onReturnMaterial,
   roomOnlyMode = false,
+  notificationSettings,
   onOpenAdminRooms,
   onRequireLogin,
 }: ResourceBookingPanelProps) {
   const [activeSubTab, setActiveSubTab] = useState<'rooms' | 'materials'>('rooms');
+  const [roomViewMode, setRoomViewMode] = useState<'daily' | 'weekly' | 'queue'>('daily');
   const [selectedDate, setSelectedDate] = useState<string>('2026-11-24');
   const [roomTypeFilter, setRoomTypeFilter] = useState<'all' | RoomResource['roomType']>('all');
-  const [bookingListFilter, setBookingListFilter] = useState<
-    'active' | 'pending' | 'all'
-  >('active');
+  const [bookingListFilter, setBookingListFilter] = useState<'active' | 'pending' | 'all'>('active');
+  const [bookingSearch, setBookingSearch] = useState<string>('');
 
   // Room booking modal state
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [draftRoomId, setDraftRoomId] = useState<string>(rooms[0]?.id ?? '');
+  const [draftDurationMode, setDraftDurationMode] =
+    useState<RoomBookingDurationMode>('single_slot');
   const [draftDateIso, setDraftDateIso] = useState<string>('2026-11-24');
-  const [draftTimeSlot, setDraftTimeSlot] = useState<string>(timeSlots[0] ?? '08:00 - 10:00');
+  const [draftEndDateIso, setDraftEndDateIso] = useState<string>('2026-11-26');
+  const [draftMultiPattern, setDraftMultiPattern] = useState<'consecutive' | 'weekly'>('consecutive');
+  const [draftMultiDailyScope, setDraftMultiDailyScope] = useState<
+    'full_day' | 'half_morning' | 'half_afternoon' | 'single_slot'
+  >('full_day');
+  const [draftWeeklyCount, setDraftWeeklyCount] = useState<number>(4);
+  const [draftSelectedSlots, setDraftSelectedSlots] = useState<string[]>([
+    timeSlots[0] ?? '08:00 - 10:00',
+  ]);
   const [draftTitle, setDraftTitle] = useState<string>('');
+  const [draftBookingReason, setDraftBookingReason] = useState<string>('');
   const [draftPurpose, setDraftPurpose] = useState<RoomBooking['purpose']>('กลุ่มติว / Study Group');
   const [draftAttendees, setDraftAttendees] = useState<number>(6);
+  const [draftRequesterEmail, setDraftRequesterEmail] = useState<string>(defaultUserEmail);
+  const [draftRequesterLineId, setDraftRequesterLineId] = useState<string>('');
   const [bookingError, setBookingError] = useState<string>('');
+
+  // Approval / Notification Review Modal
+  const [reviewTarget, setReviewTarget] = useState<{
+    booking: RoomBooking;
+    defaultDecision: 'ยืนยันการจอง' | 'ไม่อนุมัติ';
+  } | null>(null);
+  const [reviewDecision, setReviewDecision] = useState<'ยืนยันการจอง' | 'ไม่อนุมัติ'>('ยืนยันการจอง');
+  const [reviewNote, setReviewNote] = useState<string>('');
+  const [reviewSendEmail, setReviewSendEmail] = useState<boolean>(true);
+  const [reviewSendLine, setReviewSendLine] = useState<boolean>(true);
+  const [reviewSubmitting, setReviewSubmitting] = useState<boolean>(false);
+  const [dispatchOutcome, setDispatchOutcome] = useState<RoomBookingDispatchResult | null>(null);
+  const [copiedLineFlag, setCopiedLineFlag] = useState<boolean>(false);
 
   // Materials filter state
   const [materialSearch, setMaterialSearch] = useState<string>('');
@@ -145,10 +178,7 @@ export function ResourceBookingPanel({
   };
 
   const activeBookings = useMemo(
-    () =>
-      bookings.filter(
-        (b) => b.status === 'ยืนยันการจอง' || b.status === 'รออนุมัติ'
-      ),
+    () => bookings.filter((b) => b.status === 'ยืนยันการจอง' || b.status === 'รออนุมัติ'),
     [bookings]
   );
 
@@ -158,30 +188,59 @@ export function ResourceBookingPanel({
   );
 
   const listedBookings = useMemo(() => {
-    if (bookingListFilter === 'pending') {
-      return bookings.filter((b) => b.status === 'รออนุมัติ');
-    }
-    if (bookingListFilter === 'all') {
-      return bookings;
-    }
-    return activeBookings;
-  }, [bookings, activeBookings, bookingListFilter]);
+    const q = bookingSearch.trim().toLowerCase();
+    const base =
+      bookingListFilter === 'pending'
+        ? bookings.filter((b) => b.status === 'รออนุมัติ')
+        : bookingListFilter === 'all'
+          ? bookings
+          : activeBookings;
+
+    if (!q) return base;
+    return base.filter((b) => {
+      const roomName = rooms.find((r) => r.id === b.roomId)?.name ?? b.roomId;
+      return (
+        b.title.toLowerCase().includes(q) ||
+        roomName.toLowerCase().includes(q) ||
+        b.bookedBy.toLowerCase().includes(q) ||
+        (b.bookingReason ?? '').toLowerCase().includes(q) ||
+        b.purpose.toLowerCase().includes(q)
+      );
+    });
+  }, [bookings, activeBookings, bookingListFilter, bookingSearch, rooms]);
 
   const filteredRooms = useMemo(() => {
     if (roomTypeFilter === 'all') return rooms;
     return rooms.filter((r) => r.roomType === roomTypeFilter);
   }, [rooms, roomTypeFilter]);
 
-  const bookingsOnSelectedDate = useMemo(
-    () => activeBookings.filter((b) => b.dateIso === selectedDate),
-    [activeBookings, selectedDate]
-  );
+  const findBookingForSlot = (roomId: string, dateIso: string, slot: string) =>
+    activeBookings.find((b) => {
+      if (b.roomId !== roomId) return false;
+      const dates = getBookingCoveredDates(b);
+      if (!dates.includes(dateIso)) return false;
+      const slots = getBookingCoveredSlots(b, timeSlots);
+      return slots.includes(slot);
+    });
 
   const totalSlotsForDate = filteredRooms.length * timeSlots.length;
-  const occupiedSlotsForDate = bookingsOnSelectedDate.filter((b) =>
-    filteredRooms.some((r) => r.id === b.roomId)
-  ).length;
+  const occupiedSlotsForDate = useMemo(() => {
+    let count = 0;
+    for (const room of filteredRooms) {
+      for (const slot of timeSlots) {
+        if (findBookingForSlot(room.id, selectedDate, slot)) {
+          count += 1;
+        }
+      }
+    }
+    return count;
+  }, [filteredRooms, timeSlots, selectedDate, activeBookings]);
   const availableSlotsForDate = Math.max(0, totalSlotsForDate - occupiedSlotsForDate);
+
+  const weeklyHorizonDates = useMemo(
+    () => Array.from({ length: 7 }, (_, idx) => addDaysIso(selectedDate, idx)),
+    [selectedDate]
+  );
 
   const myActiveBookingsCount = isAuthenticated
     ? activeBookings.filter((b) => b.bookedBy === currentUserName).length
@@ -195,8 +254,7 @@ export function ResourceBookingPanel({
   const filteredMaterials = useMemo(() => {
     const q = materialSearch.trim().toLowerCase();
     return materials.filter((m) => {
-      const matchCategory =
-        materialCategory === 'ทั้งหมด' || m.category === materialCategory;
+      const matchCategory = materialCategory === 'ทั้งหมด' || m.category === materialCategory;
       const matchQuery =
         !q ||
         m.title.toLowerCase().includes(q) ||
@@ -206,58 +264,149 @@ export function ResourceBookingPanel({
     });
   }, [materials, materialCategory, materialSearch]);
 
-  const findBookingForSlot = (roomId: string, dateIso: string, slot: string) =>
-    activeBookings.find(
-      (b) => b.roomId === roomId && b.dateIso === dateIso && b.timeSlot === slot
-    );
+  // Live computation for draft booking modal
+  const computedDraftDates = useMemo(() => {
+    if (draftDurationMode !== 'multi_day') {
+      return draftDateIso ? [draftDateIso] : [];
+    }
+    if (draftMultiPattern === 'weekly') {
+      return expandWeeklyDates(draftDateIso, draftWeeklyCount);
+    }
+    return expandConsecutiveDates(draftDateIso, draftEndDateIso, 30);
+  }, [
+    draftDurationMode,
+    draftDateIso,
+    draftEndDateIso,
+    draftMultiPattern,
+    draftWeeklyCount,
+  ]);
 
-  const openBookingModal = (roomId: string, dateIso: string, timeSlot: string) => {
+  const computedDraftSlots = useMemo(() => {
+    const effectiveMode =
+      draftDurationMode === 'multi_day' ? draftMultiDailyScope : draftDurationMode;
+    return resolveCoveredTimeSlots(effectiveMode, draftSelectedSlots, timeSlots);
+  }, [draftDurationMode, draftMultiDailyScope, draftSelectedSlots, timeSlots]);
+
+  const draftConflicts = useMemo(() => {
+    if (!bookingModalOpen || !draftRoomId || computedDraftDates.length === 0) return [];
+    return findBookingConflicts({
+      roomId: draftRoomId,
+      dates: computedDraftDates,
+      slots: computedDraftSlots,
+      existingBookings: bookings,
+      allSlots: timeSlots,
+    });
+  }, [bookingModalOpen, draftRoomId, computedDraftDates, computedDraftSlots, bookings, timeSlots]);
+
+  const openBookingModal = (
+    roomId: string,
+    dateIso: string,
+    timeSlot: string,
+    presetMode: RoomBookingDurationMode = 'single_slot'
+  ) => {
     if (!isAuthenticated) {
       onRequireLogin?.();
       return;
     }
     const room = rooms.find((r) => r.id === roomId);
     setDraftRoomId(roomId);
+    setDraftDurationMode(presetMode);
     setDraftDateIso(dateIso);
-    setDraftTimeSlot(timeSlot);
+    setDraftEndDateIso(addDaysIso(dateIso, 2));
+    setDraftMultiPattern('consecutive');
+    setDraftMultiDailyScope('full_day');
+    setDraftWeeklyCount(4);
+    setDraftSelectedSlots([timeSlot || timeSlots[0] || '08:00 - 10:00']);
     setDraftTitle('');
+    setDraftBookingReason('');
     setDraftPurpose(
       role === 'faculty' ? 'ประชุมวิชาการ / Journal Club' : 'กลุ่มติว / Study Group'
     );
     setDraftAttendees(room ? Math.min(6, room.capacity) : 6);
+    setDraftRequesterEmail((prev) => prev || defaultUserEmail);
     setBookingError('');
     setBookingModalOpen(true);
+  };
+
+  const toggleDraftSlot = (slot: string) => {
+    setBookingError('');
+    setDraftSelectedSlots((prev) => {
+      if (prev.includes(slot)) {
+        return prev.length > 1 ? prev.filter((s) => s !== slot) : prev;
+      }
+      return timeSlots.filter((s) => prev.includes(s) || s === slot);
+    });
   };
 
   const handleConfirmBooking = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedTitle = draftTitle.trim();
+    const trimmedReason = draftBookingReason.trim();
     if (!trimmedTitle) {
-      setBookingError('กรุณาระบุหัวข้อกิจกรรมหรือกลุ่มติว');
+      setBookingError('กรุณาระบุหัวข้อกิจกรรม / รายวิชา / ชื่อกลุ่มติว');
       return;
     }
+    if (trimmedReason.length < 6) {
+      setBookingError('กรุณาระบุเหตุผลและความจำเป็นในการขอใช้ห้อง (อย่างน้อย 6 ตัวอักษร)');
+      return;
+    }
+    if (computedDraftDates.length === 0) {
+      setBookingError('กรุณาเลือกวันที่ใช้งานให้ถูกต้อง');
+      return;
+    }
+    if (draftDurationMode === 'multi_day' && draftMultiPattern === 'consecutive' && draftEndDateIso < draftDateIso) {
+      setBookingError('วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มต้น');
+      return;
+    }
+
     const targetRoom = rooms.find((r) => r.id === draftRoomId);
     if (targetRoom && draftAttendees > targetRoom.capacity) {
-      setBookingError(
-        `จำนวนผู้เข้าร่วมเกินความจุของห้อง (${targetRoom.capacity} ที่นั่ง)`
-      );
+      setBookingError(`จำนวนผู้เข้าร่วมเกินความจุของห้อง (${targetRoom.capacity} ที่นั่ง)`);
       return;
     }
-    const conflict = findBookingForSlot(draftRoomId, draftDateIso, draftTimeSlot);
-    if (conflict) {
+
+    const cleanEmail = draftRequesterEmail.trim();
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setBookingError('รูปแบบอีเมลรับผลแจ้งเตือนไม่ถูกต้อง');
+      return;
+    }
+
+    if (draftConflicts.length > 0) {
+      const firstHit = draftConflicts[0];
       setBookingError(
-        `ช่วงเวลานี้ถูกจองแล้วโดย ${conflict.bookedBy} (${conflict.title})`
+        `พบช่วงเวลาทับซ้อน (${draftConflicts.length} ช่อง) เช่น วันที่ ${formatThaiDateShort(
+          firstHit.dateIso
+        )} เวลา ${firstHit.slot} น. โดย ${firstHit.booking.bookedBy}`
       );
       return;
     }
 
+    const effectiveDailyMode =
+      draftDurationMode === 'multi_day' ? draftMultiDailyScope : draftDurationMode;
+    const displayTimeLabel = buildTimeSlotDisplayLabel(effectiveDailyMode, computedDraftSlots);
+    const endDateIso = computedDraftDates[computedDraftDates.length - 1] ?? draftDateIso;
+    const recurrenceLabel =
+      draftDurationMode === 'multi_day'
+        ? draftMultiPattern === 'weekly'
+          ? `ระยะยาวรายสัปดาห์ (${computedDraftDates.length} สัปดาห์)`
+          : `ต่อเนื่องหลายวัน (${computedDraftDates.length} วัน)`
+        : DURATION_MODE_LABELS[draftDurationMode];
+
     const success = onBookRoom({
       roomId: draftRoomId,
       dateIso: draftDateIso,
-      timeSlot: draftTimeSlot,
+      endDateIso,
+      timeSlot: displayTimeLabel,
+      coveredTimeSlots: computedDraftSlots,
+      durationMode: draftDurationMode,
+      bookingDates: computedDraftDates,
+      recurrenceLabel,
       title: trimmedTitle,
+      bookingReason: trimmedReason,
       attendeesCount: Math.max(1, draftAttendees),
       purpose: draftPurpose,
+      requesterEmail: cleanEmail || undefined,
+      requesterLineId: draftRequesterLineId.trim() || undefined,
     });
 
     if (success) {
@@ -266,7 +415,54 @@ export function ResourceBookingPanel({
     }
   };
 
+  const openReviewModal = (
+    booking: RoomBooking,
+    defaultDecision: 'ยืนยันการจอง' | 'ไม่อนุมัติ'
+  ) => {
+    setReviewTarget({ booking, defaultDecision });
+    setReviewDecision(defaultDecision);
+    setReviewNote(
+      defaultDecision === 'ไม่อนุมัติ'
+        ? 'ขออภัย ช่วงเวลาดังกล่าวติดภารกิจสอนหลักสูตรหรือห้องไม่พร้อมใช้งาน'
+        : ''
+    );
+    setReviewSendEmail(true);
+    setReviewSendLine(true);
+    setDispatchOutcome(null);
+    setCopiedLineFlag(false);
+  };
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewTarget || !onReviewBooking) return;
+    setReviewSubmitting(true);
+    const result = await onReviewBooking(reviewTarget.booking.id, reviewDecision, {
+      note: reviewNote.trim() || undefined,
+      sendEmail: reviewSendEmail,
+      sendLine: reviewSendLine,
+    });
+    setReviewSubmitting(false);
+    if (result) {
+      setDispatchOutcome(result);
+    } else {
+      setReviewTarget(null);
+    }
+  };
+
+  const copyTextToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedLineFlag(true);
+      window.setTimeout(() => setCopiedLineFlag(false), 2000);
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  };
+
   const selectedModalRoom = rooms.find((r) => r.id === draftRoomId);
+  const channelsReadyCount =
+    (notificationSettings?.enableEmailNotifications ? 1 : 0) +
+    (notificationSettings?.lineNotifyEnabled || notificationSettings?.webhookEnabled ? 1 : 0);
 
   return (
     <section className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-6">
@@ -280,9 +476,7 @@ export function ResourceBookingPanel({
               : 'ระบบจองห้องประชุม ห้องติวกลุ่มย่อย และยืม-คืนสื่อการเรียนทางคลินิก'}
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 mt-1">
-            {roomOnlyMode
-              ? 'ตรวจสอบตารางห้องว่างแบบรายช่วงเวลา จองห้องเรียน ห้องประชุมวิชาการ ห้องติว และห้อง Simulation Briefing ออนไลน์ได้ทันที'
-              : 'ตรวจสอบตารางห้องว่างแบบรายช่วงเวลา จองห้องสำหรับกลุ่มติว/Journal Club และยืมตำราหรืออุปกรณ์ฝึกตรวจทางคลินิก'}
+            รองรับการจองรายช่วงเวลา ครึ่งวัน ทั้งวัน ต่อเนื่องหลายวัน และระยะยาวรายสัปดาห์ พร้อมเหตุผลการจองและแจ้งเตือนผลอนุมัติทาง Email / LINE
           </p>
         </div>
 
@@ -315,15 +509,16 @@ export function ResourceBookingPanel({
               </button>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-[#0284C7] tabular-nums">
-                ช่วงเวลาว่างวันที่เลือก {availableSlotsForDate} ช่องเวลา · {rooms.length} ห้อง
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              <span className="font-medium text-[#0284C7] tabular-nums">
+                ว่างวันที่เลือก {availableSlotsForDate} ช่อง · {rooms.length} ห้อง
+                {pendingBookingsCount > 0 ? ` · รออนุมัติ ${pendingBookingsCount}` : ''}
               </span>
               {role === 'admin' && onOpenAdminRooms && (
                 <button
                   type="button"
                   onClick={onOpenAdminRooms}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                 >
                   จัดการห้องและรายการจอง (Admin)
                 </button>
@@ -333,12 +528,12 @@ export function ResourceBookingPanel({
         </div>
       </div>
 
-      {/* Sub-tab 1: Room Availability & Time Slot Booking */}
+      {/* Sub-tab 1: Professional Room Availability & Booking */}
       {activeSubTab === 'rooms' && (
-        <div className="space-y-6">
-          {/* Summary Bar + Controls */}
+        <div className="space-y-5">
+          {/* Summary Bar + Quick Controls */}
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
               <span>
                 วันที่เลือก:{' '}
                 <strong className="text-slate-900 tabular-nums">
@@ -349,9 +544,9 @@ export function ResourceBookingPanel({
                 ·
               </span>
               <span>
-                ช่วงเวลาว่าง:{' '}
+                ช่องเวลาว่าง:{' '}
                 <strong className="text-emerald-700 tabular-nums">
-                  {availableSlotsForDate} / {totalSlotsForDate} ช่วง
+                  {availableSlotsForDate} / {totalSlotsForDate}
                 </strong>
               </span>
               <span aria-hidden="true" className="text-slate-300">
@@ -368,10 +563,20 @@ export function ResourceBookingPanel({
                 ) : (
                   <span className="inline-flex items-center gap-1 text-[#08347A] font-medium">
                     <Lock className="w-3 h-3" aria-hidden="true" />
-                    เข้าชมสาธารณะ (เข้าสู่ระบบเพื่อจองห้อง)
+                    เข้าชมสาธารณะ (ล็อกอินเพื่อจองห้อง)
                   </span>
                 )}
               </span>
+              {isAuthenticated && (
+                <>
+                  <span aria-hidden="true" className="text-slate-300">
+                    ·
+                  </span>
+                  <span className="text-slate-500">
+                    ช่องทางแจ้งผล: Email & LINE ({channelsReadyCount > 0 ? 'เปิดใช้งาน' : 'พร้อมร่างข้อความ'})
+                  </span>
+                </>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -417,10 +622,6 @@ export function ResourceBookingPanel({
               <button
                 type="button"
                 onClick={() => {
-                  if (!isAuthenticated) {
-                    onRequireLogin?.();
-                    return;
-                  }
                   const firstFreeRoom =
                     filteredRooms.find((r) =>
                       timeSlots.some((slot) => !findBookingForSlot(r.id, selectedDate, slot))
@@ -432,189 +633,380 @@ export function ResourceBookingPanel({
                       )) ??
                     timeSlots[0];
                   if (firstFreeRoom) {
-                    openBookingModal(firstFreeRoom.id, selectedDate, firstFreeSlot);
+                    openBookingModal(firstFreeRoom.id, selectedDate, firstFreeSlot, 'single_slot');
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {isAuthenticated ? (
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 ) : (
                   <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
-                <span>{isAuthenticated ? 'จองห้องด่วน' : 'เข้าสู่ระบบเพื่อจองห้อง'}</span>
+                <span>{isAuthenticated ? 'จองห้องเรียน/ประชุม' : 'เข้าสู่ระบบเพื่อจองห้อง'}</span>
               </button>
+
+              {isAuthenticated && filteredRooms[0] && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    openBookingModal(
+                      filteredRooms[0].id,
+                      selectedDate,
+                      timeSlots[0],
+                      'multi_day'
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F766E] bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <CalendarRange className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>จองหลายวัน/ระยะยาว</span>
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Availability Matrix Table */}
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
-            <table className="w-full text-left border-collapse min-w-[820px]">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                  <th className="py-3 px-4 w-64">ห้องประชุม / ห้องติวกลุ่มย่อย</th>
-                  {timeSlots.map((slot) => (
-                    <th key={slot} className="py-3 px-3 text-center tabular-nums">
-                      <span className="inline-flex items-center gap-1 justify-center">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                        {slot}
-                      </span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 text-xs">
-                {filteredRooms.map((room) => (
-                  <tr key={room.id} className="align-top">
-                    <td className="py-3.5 px-4 bg-white">
-                      <div className="font-semibold text-slate-900 leading-snug">
-                        {room.name}
-                      </div>
-                      <div className="text-[11px] text-slate-500 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="w-3 h-3" aria-hidden="true" />
-                          {room.location}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1 tabular-nums">
-                          <Users className="w-3 h-3" aria-hidden="true" />
-                          {room.capacity} ที่นั่ง
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{ROOM_TYPE_LABELS[room.roomType]}</span>
-                      </div>
-                      <div className="text-[11px] text-slate-500 mt-1">
-                        อุปกรณ์: {(room.equipment ?? []).join(' · ')}
-                      </div>
-                    </td>
+          {/* Room View Switcher */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
+              <button
+                type="button"
+                onClick={() => setRoomViewMode('daily')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  roomViewMode === 'daily'
+                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                ตารางรายวัน (รายช่วงเวลา)
+              </button>
+              <button
+                type="button"
+                onClick={() => setRoomViewMode('weekly')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  roomViewMode === 'weekly'
+                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                ปฏิทิน 7 วัน (ดูภาพรวมระยะยาว)
+              </button>
+              <button
+                type="button"
+                onClick={() => setRoomViewMode('queue')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  roomViewMode === 'queue'
+                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                คิวอนุมัติและรายการจอง ({pendingBookingsCount > 0 ? `รอตรวจ ${pendingBookingsCount}` : activeBookings.length})
+              </button>
+            </div>
 
-                    {timeSlots.map((slot) => {
-                      const booking = findBookingForSlot(room.id, selectedDate, slot);
-                      if (!booking) {
+            {roomViewMode !== 'queue' && (
+              <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-emerald-100 border border-emerald-300" />
+                  ว่าง (กดจองได้)
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-amber-100 border border-amber-300" />
+                  รออนุมัติ
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-slate-200 border border-slate-300" />
+                  ยืนยันการจองแล้ว
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* VIEW 1: Daily Matrix Table */}
+          {roomViewMode === 'daily' && (
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-left border-collapse min-w-[860px]">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                    <th className="py-3 px-4 w-64">ห้องประชุม / ห้องติวกลุ่มย่อย</th>
+                    {timeSlots.map((slot) => (
+                      <th key={slot} className="py-3 px-3 text-center tabular-nums">
+                        <span className="inline-flex items-center gap-1 justify-center whitespace-nowrap">
+                          <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                          {slot}
+                        </span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-xs">
+                  {filteredRooms.map((room) => (
+                    <tr key={room.id} className="align-top">
+                      <td className="py-3.5 px-4 bg-white">
+                        <div className="font-semibold text-slate-900 leading-snug">
+                          {room.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="w-3 h-3" aria-hidden="true" />
+                            {room.location}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <Users className="w-3 h-3" aria-hidden="true" />
+                            {room.capacity} ที่นั่ง
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{ROOM_TYPE_LABELS[room.roomType]}</span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-1">
+                          อุปกรณ์: {(room.equipment ?? []).join(' · ')}
+                        </div>
+                      </td>
+
+                      {timeSlots.map((slot) => {
+                        const booking = findBookingForSlot(room.id, selectedDate, slot);
+                        if (!booking) {
+                          return (
+                            <td key={slot} className="py-3 px-2.5 text-center align-middle">
+                              <button
+                                type="button"
+                                onClick={() => openBookingModal(room.id, selectedDate, slot)}
+                                className="w-full py-2.5 px-2 rounded-lg border border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100 font-medium transition-colors cursor-pointer"
+                              >
+                                {isAuthenticated ? 'ว่าง · กดจอง' : 'ว่าง · ล็อกอินจอง'}
+                              </button>
+                            </td>
+                          );
+                        }
+
+                        const canCancel =
+                          isAuthenticated &&
+                          (canManageAllBookings || booking.bookedBy === currentUserName);
+
                         return (
-                          <td key={slot} className="py-3 px-2.5 text-center align-middle">
-                            <button
-                              type="button"
-                              onClick={() => openBookingModal(room.id, selectedDate, slot)}
-                              className="w-full py-2.5 px-2 rounded-lg border border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100 font-medium transition-colors cursor-pointer"
+                          <td key={slot} className="py-2.5 px-2.5 align-middle">
+                            <div
+                              className={`p-2.5 rounded-lg border space-y-1 ${
+                                booking.status === 'รออนุมัติ'
+                                  ? 'border-amber-200 bg-amber-50/75'
+                                  : 'border-slate-200 bg-slate-50'
+                              }`}
                             >
-                              {isAuthenticated ? 'ว่าง · กดจอง' : 'ว่าง · ล็อกอินจอง'}
-                            </button>
-                          </td>
-                        );
-                      }
-
-                      const canCancel =
-                        isAuthenticated &&
-                        (canManageAllBookings || booking.bookedBy === currentUserName);
-
-                      return (
-                        <td key={slot} className="py-2.5 px-2.5 align-middle">
-                          <div
-                            className={`p-2.5 rounded-lg border space-y-1 ${
-                              booking.status === 'รออนุมัติ'
-                                ? 'border-amber-200 bg-amber-50/75'
-                                : 'border-slate-200 bg-slate-50'
-                            }`}
-                          >
-                            <div className="flex items-start justify-between gap-1">
                               <div className="font-semibold text-slate-900 line-clamp-2 leading-snug">
                                 {booking.title}
                               </div>
-                            </div>
-                            <div className="text-[11px] text-slate-600 truncate">
-                              {formatPublicBooker(booking.bookedBy)}
-                            </div>
-                            <div className="flex items-center justify-between gap-1 text-[11px] text-slate-500">
-                              <span
-                                className={`font-semibold ${
-                                  booking.status === 'รออนุมัติ'
-                                    ? 'text-amber-800'
-                                    : 'text-emerald-700'
-                                }`}
-                              >
-                                {booking.status === 'รออนุมัติ' ? 'รออนุมัติ' : `${booking.attendeesCount} คน`}
-                              </span>
-                              <div className="flex items-center gap-1.5">
-                                {canManageAllBookings &&
-                                  booking.status === 'รออนุมัติ' &&
-                                  onReviewBooking && (
+                              <div className="text-[11px] text-slate-600 truncate">
+                                {formatPublicBooker(booking.bookedBy)}
+                              </div>
+                              {(booking.durationMode && booking.durationMode !== 'single_slot') && (
+                                <div className="text-[10px] font-medium text-[#08347A]">
+                                  {booking.recurrenceLabel || DURATION_MODE_LABELS[booking.durationMode]}
+                                </div>
+                              )}
+                              <div className="flex items-center justify-between gap-1 text-[11px] text-slate-500 pt-0.5">
+                                <span
+                                  className={`font-semibold ${
+                                    booking.status === 'รออนุมัติ'
+                                      ? 'text-amber-800'
+                                      : 'text-emerald-700'
+                                  }`}
+                                >
+                                  {booking.status === 'รออนุมัติ'
+                                    ? 'รออนุมัติ'
+                                    : `${booking.attendeesCount} คน`}
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  {canManageAllBookings &&
+                                    booking.status === 'รออนุมัติ' &&
+                                    onReviewBooking && (
+                                      <button
+                                        type="button"
+                                        onClick={() => openReviewModal(booking, 'ยืนยันการจอง')}
+                                        className="text-emerald-700 hover:underline font-semibold cursor-pointer whitespace-nowrap"
+                                      >
+                                        พิจารณา
+                                      </button>
+                                    )}
+                                  {canCancel && (
                                     <button
                                       type="button"
-                                      onClick={() => onReviewBooking(booking.id, 'ยืนยันการจอง')}
-                                      className="text-emerald-700 hover:underline font-semibold cursor-pointer whitespace-nowrap"
+                                      onClick={() => onCancelBooking(booking.id)}
+                                      className="text-rose-700 hover:underline font-medium cursor-pointer whitespace-nowrap shrink-0"
                                     >
-                                      อนุมัติ
+                                      ยกเลิก
                                     </button>
                                   )}
-                                {canCancel && (
-                                  <button
-                                    type="button"
-                                    onClick={() => onCancelBooking(booking.id)}
-                                    className="text-rose-700 hover:underline font-medium cursor-pointer whitespace-nowrap shrink-0"
-                                  >
-                                    ยกเลิก
-                                  </button>
-                                )}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
-          {/* Reservations & Approval Workflow List */}
-          <div className="space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                รายการจองห้องและสถานะการอนุมัติ ({listedBookings.length} รายการ
-                {pendingBookingsCount > 0 ? ` · รออนุมัติ ${pendingBookingsCount}` : ''})
-              </h3>
-              <div className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg self-start">
-                <button
-                  type="button"
-                  onClick={() => setBookingListFilter('active')}
-                  className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer ${
-                    bookingListFilter === 'active'
-                      ? 'bg-white text-[#0F2A4A] shadow-xs'
-                      : 'text-slate-600'
-                  }`}
-                >
-                  ใช้งาน/รออนุมัติ ({activeBookings.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBookingListFilter('pending')}
-                  className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer ${
-                    bookingListFilter === 'pending'
-                      ? 'bg-white text-amber-800 shadow-xs'
-                      : 'text-slate-600'
-                  }`}
-                >
-                  รออนุมัติ ({pendingBookingsCount})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBookingListFilter('all')}
-                  className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer ${
-                    bookingListFilter === 'all'
-                      ? 'bg-white text-[#0F2A4A] shadow-xs'
-                      : 'text-slate-600'
-                  }`}
-                >
-                  ทั้งหมด ({bookings.length})
-                </button>
+          {/* VIEW 2: 7-Day Multi-Day Overview Grid */}
+          {roomViewMode === 'weekly' && (
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-left border-collapse min-w-[880px]">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                    <th className="py-3 px-4 w-56">ห้องเรียน / ห้องประชุม</th>
+                    {weeklyHorizonDates.map((dIso) => (
+                      <th key={dIso} className="py-3 px-2.5 text-center tabular-nums">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedDate(dIso);
+                            setRoomViewMode('daily');
+                          }}
+                          className="hover:text-[#08347A] hover:underline cursor-pointer"
+                        >
+                          {formatThaiDateShort(dIso)}
+                        </button>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-xs">
+                  {filteredRooms.map((room) => (
+                    <tr key={room.id} className="align-top">
+                      <td className="py-3 px-4 bg-white">
+                        <div className="font-semibold text-slate-900">{room.name}</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                          {room.location} · {room.capacity} ที่นั่ง
+                        </div>
+                      </td>
+                      {weeklyHorizonDates.map((dIso) => {
+                        const occupiedSlots = timeSlots.filter((s) =>
+                          Boolean(findBookingForSlot(room.id, dIso, s))
+                        );
+                        const dayBookings = activeBookings.filter(
+                          (b) => b.roomId === room.id && getBookingCoveredDates(b).includes(dIso)
+                        );
+                        const freeCount = timeSlots.length - occupiedSlots.length;
+                        const hasPending = dayBookings.some((b) => b.status === 'รออนุมัติ');
+                        const isFull = freeCount <= 0;
+
+                        return (
+                          <td key={dIso} className="py-2.5 px-2 text-center align-middle">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isFull || !isAuthenticated) {
+                                  setSelectedDate(dIso);
+                                  setRoomViewMode('daily');
+                                  return;
+                                }
+                                const nextFreeSlot =
+                                  timeSlots.find((s) => !occupiedSlots.includes(s)) ?? timeSlots[0];
+                                openBookingModal(room.id, dIso, nextFreeSlot, 'single_slot');
+                              }}
+                              className={`w-full py-2.5 px-2 rounded-lg border text-[11px] transition-colors cursor-pointer ${
+                                isFull
+                                  ? 'border-slate-200 bg-slate-100 text-slate-600'
+                                  : hasPending
+                                    ? 'border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100'
+                                    : occupiedSlots.length > 0
+                                      ? 'border-sky-200 bg-sky-50/70 text-[#08347A] hover:bg-sky-100'
+                                      : 'border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100'
+                              }`}
+                            >
+                              <div className="font-semibold tabular-nums">
+                                {isFull
+                                  ? 'เต็มทั้งวัน'
+                                  : `ว่าง ${freeCount}/${timeSlots.length} ช่วง`}
+                              </div>
+                              <div className="text-[10px] opacity-80 truncate mt-0.5">
+                                {dayBookings.length > 0
+                                  ? `${dayBookings.length} รายการ`
+                                  : 'กดเพื่อจอง'}
+                              </div>
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Reservations & Approval Queue List (Always shown below Matrix or full in queue view) */}
+          <div className="space-y-3 pt-1">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-xs font-semibold text-[#04183B] uppercase tracking-wider">
+                  รายการจองห้องและคิวอนุมัติ ({listedBookings.length} รายการ
+                  {pendingBookingsCount > 0 ? ` · รออนุมัติ ${pendingBookingsCount}` : ''})
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  แสดงช่วงวันที่ ระยะเวลา เหตุผลในการจอง และบันทึกผลการส่งแจ้งเตือน Email / LINE
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search
+                    className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="text"
+                    value={bookingSearch}
+                    onChange={(e) => setBookingSearch(e.target.value)}
+                    placeholder="ค้นหาหัวข้อ ห้อง ผู้จอง หรือเหตุผล..."
+                    className="w-56 sm:w-64 pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                  />
+                </div>
+
+                <div className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => setBookingListFilter('active')}
+                    className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer ${
+                      bookingListFilter === 'active'
+                        ? 'bg-white text-[#0F2A4A] shadow-xs'
+                        : 'text-slate-600'
+                    }`}
+                  >
+                    ใช้งาน/รออนุมัติ ({activeBookings.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBookingListFilter('pending')}
+                    className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer ${
+                      bookingListFilter === 'pending'
+                        ? 'bg-white text-amber-800 shadow-xs'
+                        : 'text-slate-600'
+                    }`}
+                  >
+                    รออนุมัติ ({pendingBookingsCount})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBookingListFilter('all')}
+                    className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer ${
+                      bookingListFilter === 'all'
+                        ? 'bg-white text-[#0F2A4A] shadow-xs'
+                        : 'text-slate-600'
+                    }`}
+                  >
+                    ทั้งหมด ({bookings.length})
+                  </button>
+                </div>
               </div>
             </div>
 
             {listedBookings.length === 0 ? (
-              <div className="text-xs text-slate-500 py-4 border border-dashed border-slate-200 rounded-lg text-center">
-                ไม่พบรายการจองห้องในหมวดที่เลือก
+              <div className="text-xs text-slate-500 py-5 border border-dashed border-slate-200 rounded-lg text-center">
+                ไม่พบรายการจองห้องในเงื่อนไขที่เลือก
               </div>
             ) : (
               <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl px-4">
@@ -630,33 +1022,73 @@ export function ResourceBookingPanel({
                     canManageAllBookings &&
                     booking.status === 'รออนุมัติ' &&
                     Boolean(onReviewBooking);
+                  const canViewContactDetails =
+                    isAuthenticated &&
+                    (canManageAllBookings || booking.bookedBy === currentUserName);
+                  const durationText = booking.durationMode
+                    ? booking.recurrenceLabel || DURATION_MODE_LABELS[booking.durationMode]
+                    : 'รายช่วงเวลา';
 
                   return (
                     <div
                       key={booking.id}
-                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                      className="py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs"
                     >
-                      <div className="space-y-1">
+                      <div className="space-y-1.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-500">
                           <span className="font-semibold text-[#0F2A4A] tabular-nums">
-                            {formatThaiDateShort(booking.dateIso)} · {booking.timeSlot} น.
+                            {formatBookingDateSpan(booking)} · {booking.timeSlot}
                           </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-medium text-[#0F766E]">{durationText}</span>
                           <span aria-hidden="true">·</span>
                           <span>{room?.name ?? booking.roomId}</span>
                           <span aria-hidden="true">·</span>
                           <span>{booking.purpose}</span>
                         </div>
-                        <div className="text-sm font-medium text-slate-900">
+
+                        <div className="text-sm font-semibold text-slate-900">
                           {booking.title}
                         </div>
-                        <div className="text-slate-600">
-                          ผู้จอง: {formatPublicBooker(booking.bookedBy)} · ผู้เข้าร่วม{' '}
-                          <span className="tabular-nums">{booking.attendeesCount}</span> คน
+
+                        {booking.bookingReason && (
+                          <div className="text-xs text-slate-600 leading-relaxed">
+                            <span className="font-medium text-slate-700">เหตุผลในการจอง:</span>{' '}
+                            {booking.bookingReason}
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-600">
+                          <span>
+                            ผู้จอง: {formatPublicBooker(booking.bookedBy)} (
+                            <span className="tabular-nums">{booking.attendeesCount}</span> คน)
+                          </span>
+                          {canViewContactDetails && booking.requesterEmail && (
+                            <span className="inline-flex items-center gap-1 text-slate-500">
+                              <Mail className="w-3 h-3" aria-hidden="true" />
+                              {booking.requesterEmail}
+                            </span>
+                          )}
+                          {canViewContactDetails && booking.requesterLineId && (
+                            <span className="inline-flex items-center gap-1 text-slate-500">
+                              <MessageSquare className="w-3 h-3" aria-hidden="true" />
+                              LINE: {booking.requesterLineId}
+                            </span>
+                          )}
                           {booking.approvedBy && (
-                            <span className="text-slate-500"> · ผู้อนุมัติ: {booking.approvedBy}</span>
+                            <span className="text-slate-500">
+                              · ผู้อนุมัติ: {booking.approvedBy}
+                            </span>
                           )}
                           {booking.rejectionNote && (
-                            <span className="text-rose-700"> · เหตุผล: {booking.rejectionNote}</span>
+                            <span className="text-rose-700">
+                              · หมายเหตุ: {booking.rejectionNote}
+                            </span>
+                          )}
+                          {booking.notificationLog && (
+                            <span className="text-[#0F766E] font-medium">
+                              · {booking.notificationLog}
+                            </span>
                           )}
                         </div>
                       </div>
@@ -678,35 +1110,32 @@ export function ResourceBookingPanel({
                           )}
                           {booking.status}
                         </span>
+
                         {canReview && onReviewBooking && (
                           <>
                             <button
                               type="button"
-                              onClick={() => onReviewBooking(booking.id, 'ยืนยันการจอง')}
-                              className="px-2.5 py-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                              onClick={() => openReviewModal(booking, 'ยืนยันการจอง')}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md cursor-pointer whitespace-nowrap shrink-0"
                             >
-                              อนุมัติ
+                              <Send className="w-3 h-3" aria-hidden="true" />
+                              <span>อนุมัติ & แจ้งเตือน</span>
                             </button>
                             <button
                               type="button"
-                              onClick={() =>
-                                onReviewBooking(
-                                  booking.id,
-                                  'ไม่อนุมัติ',
-                                  'ขออภัย ช่วงเวลาติดภารกิจสอนหรือห้องไม่พร้อมใช้งาน'
-                                )
-                              }
-                              className="px-2.5 py-1 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-md hover:bg-rose-100 cursor-pointer whitespace-nowrap shrink-0"
+                              onClick={() => openReviewModal(booking, 'ไม่อนุมัติ')}
+                              className="px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-md hover:bg-rose-100 cursor-pointer whitespace-nowrap shrink-0"
                             >
                               ไม่อนุมัติ
                             </button>
                           </>
                         )}
+
                         {canCancel && (
                           <button
                             type="button"
                             onClick={() => onCancelBooking(booking.id)}
-                            className="px-2.5 py-1 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-md hover:bg-rose-100 cursor-pointer whitespace-nowrap shrink-0"
+                            className="px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-md hover:bg-rose-100 cursor-pointer whitespace-nowrap shrink-0"
                           >
                             ยกเลิกจอง
                           </button>
@@ -764,7 +1193,6 @@ export function ResourceBookingPanel({
             </div>
           </div>
 
-          {/* Materials Catalog */}
           <div className="overflow-x-auto border border-slate-200 rounded-xl">
             <table className="w-full text-left border-collapse min-w-[760px]">
               <thead>
@@ -781,8 +1209,7 @@ export function ResourceBookingPanel({
                   const alreadyBorrowedByUser =
                     isAuthenticated &&
                     activeCheckouts.some(
-                      (c) =>
-                        c.materialId === mat.id && c.borrowerName === currentUserName
+                      (c) => c.materialId === mat.id && c.borrowerName === currentUserName
                     );
                   const outOfStock = mat.availableCopies <= 0;
 
@@ -792,12 +1219,8 @@ export function ResourceBookingPanel({
                         <div className="font-mono text-xs text-[#0F2A4A] font-semibold tabular-nums">
                           {mat.callNumber}
                         </div>
-                        <div className="font-medium text-slate-900 mt-0.5">
-                          {mat.title}
-                        </div>
-                        <div className="text-xs text-slate-500 mt-0.5">
-                          {mat.department}
-                        </div>
+                        <div className="font-medium text-slate-900 mt-0.5">{mat.title}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">{mat.department}</div>
                       </td>
                       <td className="py-3.5 px-4 text-xs text-slate-600">
                         <div className="font-medium text-slate-800">{mat.category}</div>
@@ -852,7 +1275,6 @@ export function ResourceBookingPanel({
             </table>
           </div>
 
-          {/* Checkout History & Return */}
           <div className="space-y-3">
             <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               รายการยืม-คืนสื่ออ้างอิงทางคลินิก ({checkouts.length} รายการ)
@@ -889,9 +1311,7 @@ export function ResourceBookingPanel({
                     <div className="flex items-center gap-3 shrink-0">
                       <span
                         className={`font-semibold ${
-                          rec.status === 'กำลังยืม'
-                            ? 'text-amber-700'
-                            : 'text-emerald-700'
+                          rec.status === 'กำลังยืม' ? 'text-amber-700' : 'text-emerald-700'
                         }`}
                       >
                         {rec.status === 'คืนแล้ว' && rec.returnedDate
@@ -918,32 +1338,45 @@ export function ResourceBookingPanel({
         </div>
       )}
 
-      {/* Room Booking Modal */}
+      {/* Professional Multi-Mode Room Booking Modal */}
       {bookingModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
           role="dialog"
           aria-modal="true"
+          aria-labelledby="room-booking-modal-title"
         >
-          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-lg shadow-xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
-              <h3 className="text-base font-semibold text-slate-900">
-                จองห้องประชุม / ห้องติวกลุ่มย่อย
-              </h3>
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-[#04183B] to-[#08347A] text-white">
+              <div>
+                <h3
+                  id="room-booking-modal-title"
+                  className="font-serif text-base sm:text-lg font-bold"
+                >
+                  แบบฟอร์มขอจองห้องเรียนและห้องประชุมออนไลน์
+                </h3>
+                <p className="text-[11px] text-sky-200 mt-0.5">
+                  เลือกจองรายช่วงเวลา ครึ่งวัน ทั้งวัน หรือต่อเนื่องหลายวัน/ระยะยาว พร้อมแจ้งผลผ่าน Email และ LINE
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setBookingModalOpen(false)}
-                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-sky-200 hover:text-white cursor-pointer"
                 aria-label="ปิดหน้าต่าง"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleConfirmBooking} className="p-5 space-y-4">
+            <form
+              onSubmit={handleConfirmBooking}
+              className="p-6 overflow-y-auto space-y-5 text-xs sm:text-sm"
+            >
+              {/* 1. Room selection */}
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  ห้องที่ต้องการจอง
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  ห้องที่ต้องการขอใช้งาน
                 </label>
                 <select
                   value={draftRoomId}
@@ -967,107 +1400,351 @@ export function ResourceBookingPanel({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* 2. Duration Mode Selector */}
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/75 p-4">
+                <div className="text-xs font-semibold text-[#04183B]">
+                  1. เลือกรูปแบบระยะเวลาการจอง
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                  {(
+                    [
+                      { id: 'single_slot', label: 'รายช่วงเวลา' },
+                      { id: 'half_morning', label: 'ครึ่งวันเช้า' },
+                      { id: 'half_afternoon', label: 'ครึ่งวันบ่าย' },
+                      { id: 'full_day', label: 'ทั้งวัน' },
+                      { id: 'multi_day', label: 'หลายวัน / ระยะยาว' },
+                    ] as const
+                  ).map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => {
+                        setDraftDurationMode(mode.id);
+                        setBookingError('');
+                      }}
+                      className={`px-2.5 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
+                        draftDurationMode === mode.id
+                          ? 'bg-[#08347A] text-white border-[#08347A]'
+                          : 'bg-white text-slate-700 border-slate-300 hover:border-sky-400'
+                      }`}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Date controls */}
+                {draftDurationMode !== 'multi_day' ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        วันที่ใช้งาน
+                      </label>
+                      <input
+                        type="date"
+                        value={draftDateIso}
+                        onChange={(e) => {
+                          setDraftDateIso(e.target.value);
+                          setBookingError('');
+                        }}
+                        className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        สรุปช่วงเวลาที่ครอบคลุม
+                      </label>
+                      <div className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg font-medium text-[#08347A] tabular-nums">
+                        {buildTimeSlotDisplayLabel(draftDurationMode, computedDraftSlots)}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3 pt-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setDraftMultiPattern('consecutive')}
+                        className={`px-3 py-1.5 text-xs font-medium rounded-md border cursor-pointer ${
+                          draftMultiPattern === 'consecutive'
+                            ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                            : 'bg-white text-slate-700 border-slate-300'
+                        }`}
+                      >
+                        จองต่อเนื่องหลายวัน (ระบุวันเริ่ม–สิ้นสุด)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDraftMultiPattern('weekly')}
+                        className={`px-3 py-1.5 text-xs font-medium rounded-md border cursor-pointer ${
+                          draftMultiPattern === 'weekly'
+                            ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                            : 'bg-white text-slate-700 border-slate-300'
+                        }`}
+                      >
+                        จองระยะยาวรายสัปดาห์ (เช่น ทุกสัปดาห์)
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          วันที่เริ่มต้น
+                        </label>
+                        <input
+                          type="date"
+                          value={draftDateIso}
+                          onChange={(e) => {
+                            setDraftDateIso(e.target.value);
+                            setBookingError('');
+                          }}
+                          className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg tabular-nums"
+                        />
+                      </div>
+
+                      {draftMultiPattern === 'consecutive' ? (
+                        <div>
+                          <label className="block text-xs font-medium text-slate-700 mb-1">
+                            วันที่สิ้นสุด (สูงสุด 30 วัน)
+                          </label>
+                          <input
+                            type="date"
+                            min={draftDateIso}
+                            value={draftEndDateIso}
+                            onChange={(e) => {
+                              setDraftEndDateIso(e.target.value);
+                              setBookingError('');
+                            }}
+                            className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg tabular-nums"
+                          />
+                        </div>
+                      ) : (
+                        <div>
+                          <label className="block text-xs font-medium text-slate-700 mb-1">
+                            จำนวนสัปดาห์ต่อเนื่อง
+                          </label>
+                          <select
+                            value={draftWeeklyCount}
+                            onChange={(e) => setDraftWeeklyCount(Number(e.target.value))}
+                            className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg tabular-nums"
+                          >
+                            {[2, 4, 6, 8, 10, 12, 16].map((w) => (
+                              <option key={w} value={w}>
+                                ต่อเนื่อง {w} สัปดาห์
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                          ช่วงเวลาในแต่ละวัน
+                        </label>
+                        <select
+                          value={draftMultiDailyScope}
+                          onChange={(e) =>
+                            setDraftMultiDailyScope(
+                              e.target.value as
+                                | 'full_day'
+                                | 'half_morning'
+                                | 'half_afternoon'
+                                | 'single_slot'
+                            )
+                          }
+                          className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
+                        >
+                          <option value="full_day">ทั้งวัน (08:00 - 20:00)</option>
+                          <option value="half_morning">ครึ่งวันเช้า (08:00 - 12:00)</option>
+                          <option value="half_afternoon">ครึ่งวันบ่าย (13:00 - 17:00)</option>
+                          <option value="single_slot">เลือกช่วงเวลาเอง</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Slot selection checkboxes when single_slot or multi-day custom slots */}
+                {(draftDurationMode === 'single_slot' ||
+                  (draftDurationMode === 'multi_day' && draftMultiDailyScope === 'single_slot')) && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="text-[11px] font-medium text-slate-600">
+                      เลือกช่วงเวลา (กดเลือกได้หลายช่วงเวลาพร้อมกัน):
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                      {timeSlots.map((slot) => {
+                        const isChecked = draftSelectedSlots.includes(slot);
+                        const singleDayOccupied =
+                          computedDraftDates.length === 1 &&
+                          Boolean(findBookingForSlot(draftRoomId, computedDraftDates[0], slot));
+                        return (
+                          <button
+                            key={slot}
+                            type="button"
+                            onClick={() => toggleDraftSlot(slot)}
+                            className={`px-2.5 py-2 text-xs rounded-lg border text-left transition-colors cursor-pointer tabular-nums ${
+                              isChecked
+                                ? 'bg-sky-50 border-[#08347A] text-[#08347A] font-semibold'
+                                : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                            }`}
+                          >
+                            <div>{slot} น.</div>
+                            {singleDayOccupied && (
+                              <div className="text-[10px] text-rose-700 font-medium">
+                                ชนกับรายการเดิม
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Real-time Availability & Conflict Summary */}
+                <div
+                  className={`rounded-lg px-3 py-2 text-xs flex items-start gap-2 border ${
+                    draftConflicts.length > 0
+                      ? 'bg-rose-50 border-rose-200 text-rose-800'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  }`}
+                >
+                  {draftConflicts.length > 0 ? (
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  )}
+                  <div className="space-y-0.5">
+                    {draftConflicts.length > 0 ? (
+                      <>
+                        <div className="font-semibold">
+                          พบช่วงเวลาทับซ้อน {draftConflicts.length} ช่วงเวลา
+                        </div>
+                        <div className="text-[11px]">
+                          ตัวอย่าง: {formatThaiDateShort(draftConflicts[0].dateIso)} เวลา{' '}
+                          {draftConflicts[0].slot} น. ({draftConflicts[0].booking.title})
+                        </div>
+                      </>
+                    ) : (
+                      <div className="font-medium tabular-nums">
+                        พร้อมจองจำนวน {computedDraftDates.length} วัน · รวม{' '}
+                        {computedDraftDates.length * computedDraftSlots.length} ช่วงเวลา (ไม่พบการซ้ำซ้อน)
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Title, Purpose, Attendees, Reason */}
+              <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    วันที่ใช้งาน
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    หัวข้อกิจกรรม / รายวิชา / การประชุม *
                   </label>
                   <input
-                    type="date"
-                    value={draftDateIso}
+                    type="text"
+                    value={draftTitle}
                     onChange={(e) => {
-                      setDraftDateIso(e.target.value);
+                      setDraftTitle(e.target.value);
                       setBookingError('');
                     }}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    ช่วงเวลา
-                  </label>
-                  <select
-                    value={draftTimeSlot}
-                    onChange={(e) => {
-                      setDraftTimeSlot(e.target.value);
-                      setBookingError('');
-                    }}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg tabular-nums"
-                  >
-                    {timeSlots.map((slot) => {
-                      const occupied = findBookingForSlot(
-                        draftRoomId,
-                        draftDateIso,
-                        slot
-                      );
-                      return (
-                        <option key={slot} value={slot}>
-                          {slot} {occupied ? '(ไม่ว่าง)' : '(ว่าง)'}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  หัวข้อกิจกรรม / ชื่อกลุ่มติว
-                </label>
-                <input
-                  type="text"
-                  value={draftTitle}
-                  onChange={(e) => {
-                    setDraftTitle(e.target.value);
-                    setBookingError('');
-                  }}
-                  placeholder="เช่น ติวกลุ่มย่อย OSCE อายุรศาสตร์ หรือ Journal Club"
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    วัตถุประสงค์การใช้งาน
-                  </label>
-                  <select
-                    value={draftPurpose}
-                    onChange={(e) =>
-                      setDraftPurpose(e.target.value as RoomBooking['purpose'])
-                    }
+                    placeholder="เช่น อบรมปฐมนิเทศ นศพ.ปี 4 ต่อเนื่อง หรือ สอบ OSCE กลุ่มงานศัลยศาสตร์"
                     className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                  >
-                    <option value="กลุ่มติว / Study Group">กลุ่มติว / Study Group</option>
-                    <option value="เตรียมสอบ OSCE / Case Review">
-                      เตรียมสอบ OSCE / Case Review
-                    </option>
-                    <option value="ประชุมวิชาการ / Journal Club">
-                      ประชุมวิชาการ / Journal Club
-                    </option>
-                  </select>
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      วัตถุประสงค์หลัก
+                    </label>
+                    <select
+                      value={draftPurpose}
+                      onChange={(e) =>
+                        setDraftPurpose(e.target.value as RoomBooking['purpose'])
+                      }
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                    >
+                      <option value="กลุ่มติว / Study Group">กลุ่มติว / Study Group</option>
+                      <option value="เตรียมสอบ OSCE / Case Review">
+                        เตรียมสอบ OSCE / Case Review
+                      </option>
+                      <option value="ประชุมวิชาการ / Journal Club">
+                        ประชุมวิชาการ / Journal Club
+                      </option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      จำนวนผู้เข้าร่วม (คน)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={selectedModalRoom?.capacity ?? 200}
+                      value={draftAttendees}
+                      onChange={(e) => {
+                        setDraftAttendees(Number(e.target.value));
+                        setBookingError('');
+                      }}
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg tabular-nums"
+                    />
+                  </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    จำนวนผู้เข้าร่วม (คน)
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    เหตุผลและความจำเป็นในการขอใช้ห้อง *
                   </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={selectedModalRoom?.capacity ?? 60}
-                    value={draftAttendees}
+                  <textarea
+                    rows={3}
+                    value={draftBookingReason}
                     onChange={(e) => {
-                      setDraftAttendees(Number(e.target.value));
+                      setDraftBookingReason(e.target.value);
                       setBookingError('');
                     }}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg tabular-nums"
+                    placeholder="ระบุเหตุผลการขอใช้งาน อุปกรณ์โสตฯ ที่ต้องการใช้ หรือรายละเอียดผู้เข้าอบรมเพื่อให้ผู้อนุมัติพิจารณา"
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg"
                   />
                 </div>
               </div>
 
-              <div className="text-xs text-slate-500">
-                ผู้จอง: <strong className="text-slate-800">{currentUserName}</strong>
+              {/* 4. Notification Preferences (Email + LINE) */}
+              <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-3">
+                <div className="text-xs font-semibold text-[#04183B]">
+                  ช่องทางรับการแจ้งเตือนผลการอนุมัติ (Email และ LINE)
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                      อีเมลสำหรับรับผลการอนุมัติ
+                    </label>
+                    <input
+                      type="email"
+                      value={draftRequesterEmail}
+                      onChange={(e) => setDraftRequesterEmail(e.target.value)}
+                      placeholder="เช่น doctor.name@surinhospital.go.th"
+                      className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                      LINE ID / ชื่อผู้ประสานงานทาง LINE
+                    </label>
+                    <input
+                      type="text"
+                      value={draftRequesterLineId}
+                      onChange={(e) => setDraftRequesterLineId(e.target.value)}
+                      placeholder="เช่น @med_surin หรือชื่อไลน์ผู้ติดต่อ"
+                      className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  ผู้ขอจอง: <strong className="text-slate-700">{currentUserName}</strong> ·
+                  ข้อมูลอีเมลและ LINE สงวนไว้เพื่อแจ้งเตือนผลการอนุมัติเท่านั้น ไม่แสดงผลในหน้าสาธารณะ (PDPA)
+                </p>
               </div>
 
               {bookingError && (
@@ -1076,7 +1753,7 @@ export function ResourceBookingPanel({
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setBookingModalOpen(false)}
@@ -1086,12 +1763,217 @@ export function ResourceBookingPanel({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer"
+                  className="px-5 py-2 text-xs font-semibold text-white bg-[#08347A] rounded-lg hover:bg-[#0D58CF] cursor-pointer"
                 >
-                  ยืนยันการจองห้อง
+                  {role === 'student' ? 'ส่งคำขอจองเพื่อรอการอนุมัติ' : 'ยืนยันการจองห้องทันที'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Approval & Email/LINE Dispatch Modal */}
+      {reviewTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="review-booking-modal-title"
+        >
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 bg-[#04183B] text-white flex items-center justify-between gap-3">
+              <div>
+                <h3 id="review-booking-modal-title" className="font-serif text-base font-bold">
+                  พิจารณาคำขอจองห้องและส่งแจ้งเตือน Email / LINE
+                </h3>
+                <p className="text-[11px] text-sky-200 mt-0.5 truncate">
+                  {reviewTarget.booking.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewTarget(null)}
+                className="p-1 text-sky-200 hover:text-white cursor-pointer"
+                aria-label="ปิดหน้าต่าง"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {!dispatchOutcome ? (
+              <form onSubmit={(e) => void handleSubmitReview(e)} className="p-5 overflow-y-auto space-y-4 text-xs">
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5">
+                  <div className="font-semibold text-slate-900">
+                    {rooms.find((r) => r.id === reviewTarget.booking.roomId)?.name ??
+                      reviewTarget.booking.roomId}
+                  </div>
+                  <div className="text-slate-600 tabular-nums">
+                    วันที่: {formatBookingDateSpan(reviewTarget.booking)} · เวลา{' '}
+                    {reviewTarget.booking.timeSlot}
+                  </div>
+                  <div className="text-slate-600">
+                    ผู้ขอจอง: {reviewTarget.booking.bookedBy} ({reviewTarget.booking.attendeesCount}{' '}
+                    คน)
+                  </div>
+                  {reviewTarget.booking.bookingReason && (
+                    <div className="text-slate-700 pt-1 border-t border-slate-200">
+                      <strong>เหตุผลในการจอง:</strong> {reviewTarget.booking.bookingReason}
+                    </div>
+                  )}
+                  {(reviewTarget.booking.requesterEmail || reviewTarget.booking.requesterLineId) && (
+                    <div className="text-[11px] text-[#08347A] pt-1">
+                      ช่องทางติดต่อผู้ขอ: {reviewTarget.booking.requesterEmail || '-'}{' '}
+                      {reviewTarget.booking.requesterLineId
+                        ? `· LINE: ${reviewTarget.booking.requesterLineId}`
+                        : ''}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block font-semibold text-slate-700">
+                    ผลการพิจารณา
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setReviewDecision('ยืนยันการจอง')}
+                      className={`py-2 px-3 rounded-lg border font-semibold cursor-pointer ${
+                        reviewDecision === 'ยืนยันการจอง'
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-white text-slate-700 border-slate-300'
+                      }`}
+                    >
+                      อนุมัติการจอง
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setReviewDecision('ไม่อนุมัติ')}
+                      className={`py-2 px-3 rounded-lg border font-semibold cursor-pointer ${
+                        reviewDecision === 'ไม่อนุมัติ'
+                          ? 'bg-rose-600 text-white border-rose-600'
+                          : 'bg-white text-slate-700 border-slate-300'
+                      }`}
+                    >
+                      ไม่อนุมัติ
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    ข้อความถึงผู้จอง / หมายเหตุประกอบการอนุมัติ
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={reviewNote}
+                    onChange={(e) => setReviewNote(e.target.value)}
+                    placeholder="เช่น ติดต่อรับกุญแจห้องที่เคาน์เตอร์สำนักงาน ศพค. ก่อนเวลา 15 นาที หรือเหตุผลหากไม่อนุมัติ"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3.5 space-y-2">
+                  <div className="font-semibold text-[#04183B]">
+                    ส่งแจ้งเตือนอัตโนมัติหลังบันทึกผล
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={reviewSendEmail}
+                      onChange={(e) => setReviewSendEmail(e.target.checked)}
+                      className="h-4 w-4 accent-[#08347A]"
+                    />
+                    <span>ส่งแจ้งเตือนทาง Email ({reviewTarget.booking.requesterEmail || 'ผู้ประสานงาน/อีเมลสำรอง'})</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={reviewSendLine}
+                      onChange={(e) => setReviewSendLine(e.target.checked)}
+                      className="h-4 w-4 accent-[#0D9488]"
+                    />
+                    <span>ส่งแจ้งเตือนทาง LINE ({reviewTarget.booking.requesterLineId || 'LINE กลุ่มประสานงาน/Relay'})</span>
+                  </label>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setReviewTarget(null)}
+                    className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+                  >
+                    ยกเลิก
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={reviewSubmitting}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] disabled:opacity-60 rounded-lg cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      {reviewSubmitting
+                        ? 'กำลังบันทึกและส่งแจ้งเตือน...'
+                        : 'บันทึกผลและส่งแจ้งเตือน Email / LINE'}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="p-5 overflow-y-auto space-y-4 text-xs">
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 space-y-1.5">
+                  <div className="font-semibold text-emerald-900 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+                    <span>บันทึกผลการพิจารณาเรียบร้อยแล้ว · {dispatchOutcome.summaryLabel}</span>
+                  </div>
+                  <p className="text-[11px] text-emerald-800">
+                    คุณสามารถคัดลอกข้อความด้านล่างเพื่อส่งซ้ำเข้ากลุ่ม LINE หรือเปิดโปรแกรมอีเมลได้ทันที
+                  </p>
+                </div>
+
+                <pre className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 whitespace-pre-wrap font-sans leading-relaxed">
+                  {dispatchOutcome.formattedLineText}
+                </pre>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void copyTextToClipboard(dispatchOutcome.formattedLineText)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-lg cursor-pointer"
+                    >
+                      {copiedLineFlag ? (
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>{copiedLineFlag ? 'คัดลอกข้อความ LINE แล้ว' : 'คัดลอกข้อความส่ง LINE'}</span>
+                    </button>
+
+                    <a
+                      href={`mailto:${encodeURIComponent(
+                        dispatchOutcome.recipientEmails.join(',')
+                      )}?subject=${encodeURIComponent(
+                        dispatchOutcome.mailtoSubject
+                      )}&body=${encodeURIComponent(dispatchOutcome.mailtoBody)}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#08347A] bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-lg"
+                    >
+                      <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>เปิดแอป Email ส่งถึงผู้จอง</span>
+                    </a>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setReviewTarget(null)}
+                    className="px-4 py-2 text-xs font-semibold text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+                  >
+                    เสร็จสิ้น
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

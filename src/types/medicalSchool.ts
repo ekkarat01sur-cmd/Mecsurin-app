@@ -390,19 +390,35 @@ export interface RoomResource {
   equipment: string[];
 }
 
+export type RoomBookingDurationMode =
+  | 'single_slot'
+  | 'half_morning'
+  | 'half_afternoon'
+  | 'full_day'
+  | 'multi_day';
+
 export interface RoomBooking {
   id: string;
   roomId: string;
   dateIso: string;
+  endDateIso?: string;
   timeSlot: string;
+  coveredTimeSlots?: string[];
+  durationMode?: RoomBookingDurationMode;
+  bookingDates?: string[];
+  recurrenceLabel?: string;
   title: string;
+  bookingReason?: string;
   bookedBy: string;
   bookedByRole: UserRole;
   attendeesCount: number;
   purpose: 'กลุ่มติว / Study Group' | 'ประชุมวิชาการ / Journal Club' | 'เตรียมสอบ OSCE / Case Review';
   status: 'รออนุมัติ' | 'ยืนยันการจอง' | 'ไม่อนุมัติ' | 'ยกเลิกแล้ว';
+  requesterEmail?: string;
+  requesterLineId?: string;
   approvedBy?: string;
   rejectionNote?: string;
+  notificationLog?: string;
 }
 
 export interface ClinicalReferenceMaterial {
@@ -660,6 +676,10 @@ export interface NotificationChannelSettings {
   enableBrowserPush: boolean;
   webhookEnabled: boolean;
   webhookUrl: string;
+  enableEmailNotifications?: boolean;
+  approverEmails?: string;
+  lineNotifyEnabled?: boolean;
+  lineWebhookUrl?: string;
   alertBeforeShiftHours: number;
 }
 

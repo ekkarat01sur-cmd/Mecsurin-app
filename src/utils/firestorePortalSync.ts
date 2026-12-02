@@ -178,14 +178,28 @@ export async function upsertRoomBookingFirestore(booking: RoomBooking): Promise<
     const existing = await getDoc(docRef);
     const isStudent = booking.bookedByRole === 'student' || booking.bookedBy.includes('นศพ.');
     const safeBooker = isStudent ? 'นักศึกษาแพทย์ (สงวนนาม PDPA)' : booking.bookedBy.slice(0, 120);
+    const coveredSlots =
+      Array.isArray(booking.coveredTimeSlots) && booking.coveredTimeSlots.length > 0
+        ? booking.coveredTimeSlots.slice(0, 8).map((s) => s.slice(0, 40))
+        : undefined;
+    const bookingDates =
+      Array.isArray(booking.bookingDates) && booking.bookingDates.length > 0
+        ? booking.bookingDates.slice(0, 60).map((d) => d.slice(0, 10))
+        : undefined;
 
     if (!existing.exists()) {
       await setDoc(docRef, {
         id: cleanId,
         roomId: booking.roomId.slice(0, 64),
         dateIso: booking.dateIso.slice(0, 10),
-        timeSlot: booking.timeSlot.slice(0, 40),
+        ...(booking.endDateIso ? { endDateIso: booking.endDateIso.slice(0, 10) } : {}),
+        timeSlot: booking.timeSlot.slice(0, 80),
+        ...(booking.durationMode ? { durationMode: booking.durationMode } : {}),
+        ...(coveredSlots ? { coveredTimeSlots: coveredSlots } : {}),
+        ...(bookingDates ? { bookingDates } : {}),
+        ...(booking.recurrenceLabel ? { recurrenceLabel: booking.recurrenceLabel.slice(0, 140) } : {}),
         title: booking.title.slice(0, 180),
+        ...(booking.bookingReason ? { bookingReason: booking.bookingReason.slice(0, 600) } : {}),
         bookedBy: safeBooker,
         bookedByRole: booking.bookedByRole,
         attendeesCount: Math.max(1, Math.round(booking.attendeesCount)),
@@ -193,6 +207,7 @@ export async function upsertRoomBookingFirestore(booking: RoomBooking): Promise<
         status: booking.status,
         ...(booking.approvedBy ? { approvedBy: booking.approvedBy.slice(0, 120) } : {}),
         ...(booking.rejectionNote ? { rejectionNote: booking.rejectionNote.slice(0, 300) } : {}),
+        ...(booking.notificationLog ? { notificationLog: booking.notificationLog.slice(0, 240) } : {}),
         authorUid: user.uid,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -202,6 +217,7 @@ export async function upsertRoomBookingFirestore(booking: RoomBooking): Promise<
         status: booking.status,
         ...(booking.approvedBy ? { approvedBy: booking.approvedBy.slice(0, 120) } : {}),
         ...(booking.rejectionNote ? { rejectionNote: booking.rejectionNote.slice(0, 300) } : {}),
+        ...(booking.notificationLog ? { notificationLog: booking.notificationLog.slice(0, 240) } : {}),
         updatedAt: serverTimestamp(),
       });
     }
@@ -223,8 +239,23 @@ export async function fetchRoomBookingsFromFirestore(): Promise<RoomBooking[]> {
           id: data.id,
           roomId: data.roomId,
           dateIso: typeof data.dateIso === 'string' ? data.dateIso : '',
+          endDateIso: typeof data.endDateIso === 'string' ? data.endDateIso : undefined,
           timeSlot: typeof data.timeSlot === 'string' ? data.timeSlot : '',
+          durationMode:
+            typeof data.durationMode === 'string'
+              ? (data.durationMode as RoomBooking['durationMode'])
+              : undefined,
+          coveredTimeSlots: Array.isArray(data.coveredTimeSlots)
+            ? (data.coveredTimeSlots as string[])
+            : undefined,
+          bookingDates: Array.isArray(data.bookingDates)
+            ? (data.bookingDates as string[])
+            : undefined,
+          recurrenceLabel:
+            typeof data.recurrenceLabel === 'string' ? data.recurrenceLabel : undefined,
           title: typeof data.title === 'string' ? data.title : '',
+          bookingReason:
+            typeof data.bookingReason === 'string' ? data.bookingReason : undefined,
           bookedBy: typeof data.bookedBy === 'string' ? data.bookedBy : '',
           bookedByRole: (data.bookedByRole as RoomBooking['bookedByRole']) ?? 'student',
           attendeesCount: Number(data.attendeesCount) || 1,
@@ -232,6 +263,8 @@ export async function fetchRoomBookingsFromFirestore(): Promise<RoomBooking[]> {
           status: (data.status as RoomBooking['status']) ?? 'รออนุมัติ',
           approvedBy: typeof data.approvedBy === 'string' ? data.approvedBy : undefined,
           rejectionNote: typeof data.rejectionNote === 'string' ? data.rejectionNote : undefined,
+          notificationLog:
+            typeof data.notificationLog === 'string' ? data.notificationLog : undefined,
         });
       }
     });

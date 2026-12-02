@@ -2175,8 +2175,26 @@ async function startServer(): Promise<void> {
                 : typeof booking.date === 'string'
                   ? booking.date
                   : '',
+            endDateIso:
+              typeof booking.endDateIso === 'string' ? booking.endDateIso : undefined,
             timeSlot: typeof booking.timeSlot === 'string' ? booking.timeSlot : '',
+            durationMode:
+              typeof booking.durationMode === 'string' ? booking.durationMode : undefined,
+            coveredTimeSlots: Array.isArray(booking.coveredTimeSlots)
+              ? booking.coveredTimeSlots
+              : undefined,
+            bookingDates: Array.isArray(booking.bookingDates)
+              ? booking.bookingDates
+              : undefined,
+            recurrenceLabel:
+              typeof booking.recurrenceLabel === 'string'
+                ? booking.recurrenceLabel
+                : undefined,
             title: typeof booking.title === 'string' ? booking.title : '',
+            bookingReason:
+              typeof booking.bookingReason === 'string'
+                ? booking.bookingReason
+                : undefined,
             bookedBy: isStudentBooker ? 'นักศึกษาแพทย์ (สงวนนาม PDPA)' : bookedBy,
             bookedByRole,
             attendeesCount: typeof booking.attendeesCount === 'number' ? booking.attendeesCount : 1,
@@ -2185,6 +2203,10 @@ async function startServer(): Promise<void> {
             approvedBy: typeof booking.approvedBy === 'string' ? booking.approvedBy : undefined,
             rejectionNote:
               typeof booking.rejectionNote === 'string' ? booking.rejectionNote : undefined,
+            notificationLog:
+              typeof booking.notificationLog === 'string'
+                ? booking.notificationLog
+                : undefined,
           };
         }
       );
@@ -2492,6 +2514,269 @@ async function startServer(): Promise<void> {
     } catch {
       res.status(502).json({ error: 'ไม่สามารถเชื่อมต่อปลายทาง Webhook ได้' });
     }
+  });
+
+  app.post('/api/notifications/room-booking-dispatch', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor) {
+      res.status(401).json({ error: 'กรุณาเข้าสู่ระบบก่อนส่งการแจ้งเตือน' });
+      return;
+    }
+
+    const body = req.body as {
+      bookingId?: unknown;
+      roomName?: unknown;
+      title?: unknown;
+      dateSpan?: unknown;
+      timeSlot?: unknown;
+      durationLabel?: unknown;
+      purpose?: unknown;
+      bookingReason?: unknown;
+      bookedBy?: unknown;
+      attendeesCount?: unknown;
+      decision?: unknown;
+      actorName?: unknown;
+      note?: unknown;
+      requesterEmail?: unknown;
+      requesterLineId?: unknown;
+      approverEmails?: unknown;
+      webhookUrl?: unknown;
+      lineWebhookUrl?: unknown;
+      sendEmail?: unknown;
+      sendLine?: unknown;
+    };
+
+    const sanitizeText = (v: unknown, maxLen = 200): string =>
+      typeof v === 'string' ? v.replace(/[\r\n\0]+/g, ' ').trim().slice(0, maxLen) : '';
+    const isValidEmail = (em: string): boolean =>
+      /^[^\s@<>()[\]\\,;:\s@"]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(em);
+
+    const bookingId = sanitizeText(body.bookingId, 64) || `book-${Date.now()}`;
+    const roomName = sanitizeText(body.roomName, 140) || 'ห้องประชุม ศพค.';
+    const title = sanitizeText(body.title, 180) || 'รายการจองห้อง';
+    const dateSpan = sanitizeText(body.dateSpan, 140);
+    const timeSlot = sanitizeText(body.timeSlot, 80);
+    const durationLabel = sanitizeText(body.durationLabel, 80) || 'รายช่วงเวลา';
+    const bookingReason = sanitizeText(body.bookingReason, 500) || sanitizeText(body.purpose, 120);
+    const bookedBy = sanitizeText(body.bookedBy, 120) || actor.displayName;
+    const attendeesCount = Math.max(1, Math.min(500, Number(body.attendeesCount) || 1));
+    const allowedDecisions = new Set(['รออนุมัติ', 'ยืนยันการจอง', 'ไม่อนุมัติ', 'ยกเลิกแล้ว']);
+    const decision =
+      typeof body.decision === 'string' && allowedDecisions.has(body.decision)
+        ? body.decision
+        : 'ยืนยันการจอง';
+    const note = sanitizeText(body.note, 300);
+    const requesterLineId = sanitizeText(body.requesterLineId, 80);
+
+    const rawRequesterEmail = sanitizeText(body.requesterEmail, 120);
+    const rawApproverEmails = sanitizeText(body.approverEmails, 400)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const recipientEmailSet = new Set<string>();
+    if (isValidEmail(rawRequesterEmail)) recipientEmailSet.add(rawRequesterEmail);
+    for (const em of rawApproverEmails) {
+      if (isValidEmail(em)) recipientEmailSet.add(em);
+    }
+    const recipientEmails = Array.from(recipientEmailSet).slice(0, 10);
+
+    const sendEmail = body.sendEmail !== false;
+    const sendLine = body.sendLine !== false;
+
+    const mailtoSubject = `[ศพค. รพ.สุรินทร์] ${decision}: ${title}`;
+    const formattedLines = [
+      `แจ้งเตือนระบบจองห้องเรียน/ห้องประชุม ศูนย์แพทยฯ รพ.สุรินทร์`,
+      `สถานะ: ${decision}`,
+      `หัวข้อ: ${title}`,
+      `ห้อง: ${roomName}`,
+      `วันที่ใช้งาน: ${dateSpan}`,
+      `ช่วงเวลา: ${timeSlot} [${durationLabel}]`,
+      `เหตุผลในการจอง: ${bookingReason}`,
+      `ผู้ขอจอง: ${bookedBy} (${attendeesCount} คน)`,
+      ...(requesterLineId ? [`LINE ผู้ขอจอง: ${requesterLineId}`] : []),
+      `ผู้ดำเนินการ: ${actor.displayName}`,
+      ...(note ? [`หมายเหตุ: ${note}`] : []),
+      `รหัสอ้างอิง: ${bookingId}`,
+    ];
+    const formattedLineText = formattedLines.join('\n');
+
+    let emailStatus: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped' = sendEmail
+      ? 'unconfigured'
+      : 'skipped';
+    let lineStatus: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped' = sendLine
+      ? 'unconfigured'
+      : 'skipped';
+
+    const safeGeneralWebhook = isSafeExternalWebhookUrl(
+      body.webhookUrl || process.env.GOOGLE_APPS_SCRIPT_URL
+    );
+    const safeLineWebhook = isSafeExternalWebhookUrl(body.lineWebhookUrl);
+
+    // 1. Direct Resend Email API if configured in server environment
+    const resendKey = process.env.RESEND_API_KEY?.trim();
+    const fromEmail = process.env.NOTIFICATION_FROM_EMAIL?.trim() || 'onboarding@resend.dev';
+    if (sendEmail && resendKey && recipientEmails.length > 0) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        const resendRes = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${resendKey}`,
+          },
+          body: JSON.stringify({
+            from: fromEmail,
+            to: recipientEmails,
+            subject: mailtoSubject,
+            text: formattedLineText,
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (resendRes.ok) {
+          emailStatus = 'sent';
+        }
+      } catch {
+        // Keep fallback relay path below
+      }
+    }
+
+    // 2. Direct LINE Messaging API push if server token & target ID configured
+    const lineToken = process.env.LINE_CHANNEL_ACCESS_TOKEN?.trim();
+    const lineTargetId = process.env.LINE_DEFAULT_TARGET_ID?.trim();
+    if (sendLine && lineToken && lineTargetId) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        const lineRes = await fetch('https://api.line.me/v2/bot/message/push', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${lineToken}`,
+          },
+          body: JSON.stringify({
+            to: lineTargetId,
+            messages: [{ type: 'text', text: formattedLineText.slice(0, 1900) }],
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (lineRes.ok) {
+          lineStatus = 'sent';
+        }
+      } catch {
+        // Keep webhook relay path below
+      }
+    }
+
+    // 3. SSRF-checked LINE dedicated webhook relay
+    if (sendLine && lineStatus !== 'sent' && safeLineWebhook) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        const hookRes = await fetch(safeLineWebhook, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            source: 'surin-mec-portal',
+            channel: 'line',
+            eventType: 'room_booking',
+            decision,
+            title: mailtoSubject,
+            message: formattedLineText,
+            requesterLineId: requesterLineId || undefined,
+            sentAt: new Date().toISOString(),
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (hookRes.ok) {
+          lineStatus = 'queued_relay';
+        }
+      } catch {
+        // Ignore transient webhook failure
+      }
+    }
+
+    // 4. SSRF-checked Google Apps Script / Unified Relay (supports both MailApp + LINE)
+    if (safeGeneralWebhook && ((sendEmail && emailStatus !== 'sent') || (sendLine && lineStatus === 'unconfigured'))) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        const relayRes = await fetch(safeGeneralWebhook, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'send_room_booking_notification',
+            source: 'surin-mec-portal',
+            eventType: 'room_booking',
+            bookingId,
+            decision,
+            title: mailtoSubject,
+            message: formattedLineText,
+            recipientEmails,
+            requesterLineId: requesterLineId || undefined,
+            sendEmail: sendEmail && emailStatus !== 'sent',
+            sendLine: sendLine && lineStatus === 'unconfigured',
+            actor: actor.displayName,
+            sentAt: new Date().toISOString(),
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (relayRes.ok) {
+          if (sendEmail && emailStatus !== 'sent' && recipientEmails.length > 0) {
+            emailStatus = 'queued_relay';
+          }
+          if (sendLine && lineStatus === 'unconfigured') {
+            lineStatus = 'queued_relay';
+          }
+        }
+      } catch {
+        // Ignore transient relay error
+      }
+    }
+
+    appendServerAuditLog({
+      actorName: actor.displayName,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+      category: 'admin_crud',
+      action: `แจ้งเตือนการจองห้อง (${decision})`,
+      targetLabel: bookingId,
+      detail: `Email: ${emailStatus}${recipientEmails.length > 0 ? ` (${recipientEmails.length} ผู้รับ)` : ''} · LINE: ${lineStatus}`,
+    });
+    savePersistedDb();
+
+    const emailDesc =
+      emailStatus === 'sent'
+        ? 'ส่ง Email แล้ว'
+        : emailStatus === 'queued_relay'
+          ? 'ส่งต่อ Email Relay แล้ว'
+          : emailStatus === 'skipped'
+            ? 'งดส่ง Email'
+            : 'เตรียมข้อความ Email สำรอง';
+    const lineDesc =
+      lineStatus === 'sent'
+        ? 'ส่ง LINE แล้ว'
+        : lineStatus === 'queued_relay'
+          ? 'ส่งต่อ LINE Relay แล้ว'
+          : lineStatus === 'skipped'
+            ? 'งดส่ง LINE'
+            : 'เตรียมข้อความ LINE สำรอง';
+
+    res.json({
+      ok: true,
+      emailStatus,
+      lineStatus,
+      summaryLabel: `${emailDesc} · ${lineDesc}`,
+      formattedLineText,
+      mailtoSubject,
+      mailtoBody: formattedLineText,
+      recipientEmails,
+    });
   });
 
   const httpServer = http.createServer(app);
