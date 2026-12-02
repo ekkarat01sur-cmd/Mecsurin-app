@@ -25,6 +25,7 @@ import {
   ResearchProject,
   RolePermissionProfile,
   RoomBooking,
+  RoomEquipmentItem,
   RoomResource,
   StudentCourseScore,
   StudentPhotoMap,
@@ -1690,6 +1691,51 @@ export const CLINICAL_ROOMS: RoomResource[] = [
   },
 ];
 
+export const INITIAL_ROOM_EQUIPMENT: RoomEquipmentItem[] = [
+  {
+    id: 'eq-proj-1',
+    name: 'โปรเจกเตอร์พกพา & Wireless Presenter',
+    category: 'โสตทัศนูปกรณ์',
+    totalUnits: 3,
+    note: 'รับพร้อมสาย HDMI และ Type-C ที่เคาน์เตอร์ ศพค.',
+  },
+  {
+    id: 'eq-mic-1',
+    name: 'ชุดไมโครโฟนไร้สาย (คู่) & ลำโพงเคลื่อนที่',
+    category: 'โสตทัศนูปกรณ์',
+    totalUnits: 2,
+    note: 'เหมาะสำหรับการประชุมวิชาการ/Morning Report',
+  },
+  {
+    id: 'eq-zoom-1',
+    name: 'กล้องประชุมทางไกล & ไมโครโฟน 360° (Zoom Relay)',
+    category: 'การประชุมทางไกล',
+    totalUnits: 2,
+    note: 'เชื่อมต่อระบบ Tele-conference ระหว่าง รพ.ชุมชน',
+  },
+  {
+    id: 'eq-sim-acls',
+    name: 'หุ่นฝึกช่วยชีวิต ACLS & Intubation Trainer',
+    category: 'อุปกรณ์ฝึกทักษะคลินิก',
+    totalUnits: 2,
+    note: 'ใช้งานร่วมกับอาจารย์ผู้ควบคุมที่ศูนย์ทักษะชั้น 3',
+  },
+  {
+    id: 'eq-sim-oto',
+    name: 'ชุดตรวจ Diagnostic Otoscope / Ophthalmoscope เคลื่อนที่',
+    category: 'อุปกรณ์ฝึกทักษะคลินิก',
+    totalUnits: 4,
+    note: 'ใช้สำหรับเตรียมสอบ OSCE และ Case Discussion',
+  },
+  {
+    id: 'eq-cam-osce',
+    name: 'ชุดบันทึกวิดีโอ Debriefing & Tablet Timer',
+    category: 'โสตทัศนูปกรณ์',
+    totalUnits: 2,
+    note: 'สำหรับถอดบทเรียนหลังซ้อม OSCE',
+  },
+];
+
 export const INITIAL_ROOM_BOOKINGS: RoomBooking[] = [
   {
     id: 'book-01',
@@ -1702,6 +1748,12 @@ export const INITIAL_ROOM_BOOKINGS: RoomBooking[] = [
     attendeesCount: 32,
     purpose: 'ประชุมวิชาการ / Journal Club',
     status: 'ยืนยันการจอง',
+    checkedInAt: '09:54 น.',
+    checkInMethod: 'qr_scan',
+    requestedEquipment: [
+      { equipmentId: 'eq-mic-1', equipmentName: 'ชุดไมโครโฟนไร้สาย (คู่) & ลำโพงเคลื่อนที่', quantity: 1 },
+      { equipmentId: 'eq-zoom-1', equipmentName: 'กล้องประชุมทางไกล & ไมโครโฟน 360° (Zoom Relay)', quantity: 1 },
+    ],
   },
   {
     id: 'book-02',
@@ -1714,6 +1766,11 @@ export const INITIAL_ROOM_BOOKINGS: RoomBooking[] = [
     attendeesCount: 6,
     purpose: 'เตรียมสอบ OSCE / Case Review',
     status: 'ยืนยันการจอง',
+    checkedInAt: '12:56 น.',
+    checkInMethod: 'manual',
+    requestedEquipment: [
+      { equipmentId: 'eq-sim-oto', equipmentName: 'ชุดตรวจ Diagnostic Otoscope / Ophthalmoscope เคลื่อนที่', quantity: 1 },
+    ],
   },
   {
     id: 'book-03',
@@ -1726,6 +1783,9 @@ export const INITIAL_ROOM_BOOKINGS: RoomBooking[] = [
     attendeesCount: 10,
     purpose: 'เตรียมสอบ OSCE / Case Review',
     status: 'ยืนยันการจอง',
+    requestedEquipment: [
+      { equipmentId: 'eq-sim-acls', equipmentName: 'หุ่นฝึกช่วยชีวิต ACLS & Intubation Trainer', quantity: 1 },
+    ],
   },
   {
     id: 'book-04',
@@ -1738,6 +1798,8 @@ export const INITIAL_ROOM_BOOKINGS: RoomBooking[] = [
     attendeesCount: 16,
     purpose: 'ประชุมวิชาการ / Journal Club',
     status: 'ยืนยันการจอง',
+    checkedInAt: '07:55 น.',
+    checkInMethod: 'qr_scan',
   },
   {
     id: 'book-05',
@@ -1750,6 +1812,8 @@ export const INITIAL_ROOM_BOOKINGS: RoomBooking[] = [
     attendeesCount: 5,
     purpose: 'กลุ่มติว / Study Group',
     status: 'ยืนยันการจอง',
+    checkedInAt: '17:02 น.',
+    checkInMethod: 'manual',
   },
 ];
 

@@ -551,10 +551,32 @@ let passwordResetRequestStore: PasswordResetRequestRecord[] = Array.isArray(
       .__passwordResetRequests as PasswordResetRequestRecord[])
   : [];
 
+interface ServerPdpaDataRequest {
+  id: string;
+  requesterUsername: string;
+  requesterName: string;
+  requesterRole: UserRole | 'visitor';
+  requestType: 'access_copy' | 'rectification' | 'erasure_restrict';
+  detail: string;
+  status: 'รอดำเนินการ' | 'กำลังตรวจสอบ' | 'ดำเนินการแล้ว' | 'ปฏิเสธคำร้อง';
+  resolutionNote?: string;
+  resolvedBy?: string;
+  submittedAtLabel: string;
+  resolvedAtLabel?: string;
+}
+
+let pdpaRequestStore: ServerPdpaDataRequest[] = Array.isArray(
+  (portalStateStore as Record<string, unknown>).__pdpaRequests
+)
+  ? ((portalStateStore as Record<string, unknown>)
+      .__pdpaRequests as ServerPdpaDataRequest[])
+  : [];
+
 function savePersistedDb(): void {
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     portalStateStore.__passwordResetRequests = passwordResetRequestStore.slice(0, 100);
+    portalStateStore.__pdpaRequests = pdpaRequestStore.slice(0, 300);
     const payload: PersistedDbPayload = {
       version: 1,
       updatedAt: portalUpdatedAt,
@@ -1039,6 +1061,151 @@ async function startServer(): Promise<void> {
         affiliation: created.affiliation,
         temporaryPassword: issuedPassword,
       },
+    });
+  });
+
+  app.post('/api/auth/users/import-csv', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor || (actor.role !== 'admin' && actor.role !== 'course_officer')) {
+      res.status(403).json({ error: 'สงวนสิทธิ์เฉพาะผู้ดูแลระบบหรือนักวิชาการประจำรายวิชา' });
+      return;
+    }
+
+    const body = req.body as { rows?: unknown };
+    const rows = Array.isArray(body.rows) ? body.rows.slice(0, 300) : [];
+    if (rows.length === 0) {
+      res.status(400).json({ error: 'ไม่พบข้อมูลรายการบัญชีสำหรับนำเข้า' });
+      return;
+    }
+
+    const credentials: Array<{
+      username: string;
+      displayName: string;
+      role: UserRole;
+      affiliation: string;
+      temporaryPassword: string;
+    }> = [];
+    const skippedErrors: string[] = [];
+
+    rows.forEach((rawRow, index) => {
+      if (!rawRow || typeof rawRow !== 'object') {
+        skippedErrors.push(`แถวที่ ${index + 1}: รูปแบบข้อมูลไม่ถูกต้อง`);
+        return;
+      }
+      const r = rawRow as Record<string, unknown>;
+      const rawUsername = typeof r.username === 'string' ? r.username : '';
+      const username = rawUsername.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      if (username.length < 3 || username.length > 40) {
+        skippedErrors.push(`แถวที่ ${index + 1}: username "${rawUsername}" ต้องเป็น a-z/0-9/._- ยาว 3–40 ตัวอักษร`);
+        return;
+      }
+      if (accountStore.has(username)) {
+        skippedErrors.push(`แถวที่ ${index + 1}: username "${username}" มีอยู่ในระบบแล้ว`);
+        return;
+      }
+
+      const requestedRole: UserRole =
+        r.role === 'student' ||
+        r.role === 'faculty' ||
+        r.role === 'course_officer' ||
+        r.role === 'admin'
+          ? r.role
+          : 'student';
+
+      if (
+        actor.role === 'course_officer' &&
+        (requestedRole === 'admin' || requestedRole === 'course_officer')
+      ) {
+        skippedErrors.push(`แถวที่ ${index + 1}: "${username}" สิทธิ์นักวิชาการไม่สามารถสร้างบัญชีระดับ ${requestedRole}`);
+        return;
+      }
+
+      const customPassword =
+        typeof r.customPassword === 'string' ? r.customPassword.trim() : '';
+      if (customPassword && (customPassword.length < 8 || customPassword.length > 72)) {
+        skippedErrors.push(`แถวที่ ${index + 1}: รหัสผ่านของ "${username}" ต้องยาว 8–72 ตัวอักษร`);
+        return;
+      }
+
+      const displayName =
+        typeof r.displayName === 'string' && r.displayName.trim()
+          ? r.displayName.trim().slice(0, 120)
+          : username;
+      const affiliation =
+        typeof r.affiliation === 'string' && r.affiliation.trim()
+          ? r.affiliation.trim().slice(0, 160)
+          : 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์';
+      const department =
+        typeof r.department === 'string' && r.department.trim()
+          ? r.department.trim().slice(0, 120)
+          : undefined;
+      const positionTitle =
+        typeof r.positionTitle === 'string' && r.positionTitle.trim()
+          ? r.positionTitle.trim().slice(0, 120)
+          : undefined;
+      const email =
+        typeof r.email === 'string' && r.email.trim()
+          ? r.email.trim().slice(0, 120)
+          : undefined;
+      const phone =
+        typeof r.phone === 'string' && r.phone.trim()
+          ? r.phone.trim().slice(0, 60)
+          : undefined;
+      const studentId =
+        typeof r.studentId === 'string' && r.studentId.trim() && requestedRole === 'student'
+          ? r.studentId.trim().slice(0, 20)
+          : undefined;
+
+      const issuedPassword = customPassword || generateReadableTemporaryPassword();
+      const { salt, passwordHash } = hashPassword(issuedPassword);
+
+      const created: AccountRecord = {
+        username,
+        role: requestedRole,
+        level: requestedRole === 'student' ? 1 : requestedRole === 'faculty' ? 2 : 3,
+        displayName,
+        affiliation,
+        department,
+        positionTitle,
+        email,
+        phone,
+        studentId,
+        status: 'ใช้งานปกติ',
+        assignedCourseCodes:
+          actor.role === 'course_officer' && requestedRole === 'faculty'
+            ? actor.assignedCourseCodes
+            : undefined,
+        salt,
+        passwordHash,
+        mustChangePassword: true,
+      };
+      accountStore.set(username, created);
+      credentials.push({
+        username: created.username,
+        displayName: created.displayName,
+        role: created.role,
+        affiliation: created.affiliation,
+        temporaryPassword: issuedPassword,
+      });
+    });
+
+    if (credentials.length > 0) {
+      appendServerAuditLog({
+        actorName: actor.displayName,
+        actorUsername: actor.username,
+        actorRole: actor.role,
+        category: 'auth',
+        action: 'นำเข้าบัญชีสมาชิกแบบกลุ่ม (CSV)',
+        targetLabel: `สร้างใหม่ ${credentials.length} บัญชี`,
+        detail: `ข้าม ${skippedErrors.length} รายการ`,
+      });
+      savePersistedDb();
+    }
+
+    res.status(201).json({
+      createdCount: credentials.length,
+      skippedErrors,
+      credentials,
     });
   });
 
@@ -2097,6 +2264,7 @@ async function startServer(): Promise<void> {
   const ADMIN_ONLY_STATE_KEYS = new Set([
     'departments',
     'rooms',
+    'roomEquipment',
     'cpgProtocols',
     'referenceMaterials',
     'clinicalPersonnel',
@@ -2126,6 +2294,7 @@ async function startServer(): Promise<void> {
     'conferences',
     'departments',
     'rooms',
+    'roomEquipment',
     'cpgProtocols',
     'researchProjects',
     'referenceMaterials',
@@ -2207,6 +2376,21 @@ async function startServer(): Promise<void> {
               typeof booking.notificationLog === 'string'
                 ? booking.notificationLog
                 : undefined,
+            requestedEquipment: Array.isArray(booking.requestedEquipment)
+              ? booking.requestedEquipment
+              : undefined,
+            checkedInAt:
+              typeof booking.checkedInAt === 'string' ? booking.checkedInAt : undefined,
+            checkInMethod:
+              booking.checkInMethod === 'qr_scan' || booking.checkInMethod === 'manual'
+                ? booking.checkInMethod
+                : undefined,
+            autoReleasedAt:
+              typeof booking.autoReleasedAt === 'string' ? booking.autoReleasedAt : undefined,
+            attachmentUrl:
+              typeof booking.attachmentUrl === 'string' ? booking.attachmentUrl : undefined,
+            attachmentName:
+              typeof booking.attachmentName === 'string' ? booking.attachmentName : undefined,
           };
         }
       );
@@ -2369,6 +2553,125 @@ async function startServer(): Promise<void> {
     });
     savePersistedDb();
     res.status(201).json({ entry: created });
+  });
+
+  function formatBangkokNowLabel(): string {
+    return new Intl.DateTimeFormat('th-TH', {
+      timeZone: 'Asia/Bangkok',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date());
+  }
+
+  app.get('/api/portal/pdpa-requests', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor) {
+      res.status(401).json({ error: 'ไม่ได้เข้าสู่ระบบ' });
+      return;
+    }
+    const scoped =
+      actor.role === 'admin' || actor.role === 'course_officer'
+        ? pdpaRequestStore
+        : pdpaRequestStore.filter((item) => item.requesterUsername === actor.username);
+    res.json({ requests: scoped });
+  });
+
+  app.post('/api/portal/pdpa-requests', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor) {
+      res.status(401).json({ error: 'ไม่ได้เข้าสู่ระบบ' });
+      return;
+    }
+    const body = req.body as { requestType?: unknown; detail?: unknown };
+    const requestType =
+      body.requestType === 'access_copy' ||
+      body.requestType === 'rectification' ||
+      body.requestType === 'erasure_restrict'
+        ? body.requestType
+        : null;
+    const detail = typeof body.detail === 'string' ? body.detail.trim().slice(0, 1000) : '';
+
+    if (!requestType || detail.length < 5) {
+      res.status(400).json({ error: 'กรุณาเลือกประเภทคำร้อง PDPA และระบุรายละเอียดอย่างน้อย 5 ตัวอักษร' });
+      return;
+    }
+
+    const created: ServerPdpaDataRequest = {
+      id: `pdpa_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      requesterUsername: actor.username,
+      requesterName: actor.displayName,
+      requesterRole: actor.role,
+      requestType,
+      detail,
+      status: 'รอดำเนินการ',
+      submittedAtLabel: formatBangkokNowLabel(),
+    };
+    pdpaRequestStore = [created, ...pdpaRequestStore].slice(0, 300);
+    appendServerAuditLog({
+      actorName: actor.displayName,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+      category: 'auth',
+      action: 'ยื่นคำร้องสิทธิ PDPA',
+      targetLabel: created.id,
+      detail: `${requestType}: ${detail.slice(0, 120)}`,
+    });
+    savePersistedDb();
+    res.status(201).json({ request: created });
+  });
+
+  app.patch('/api/portal/pdpa-requests/:id', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor || (actor.role !== 'admin' && actor.role !== 'course_officer')) {
+      res.status(403).json({ error: 'เฉพาะผู้ดูแลระบบหรือเจ้าหน้าที่ที่ได้รับมอบหมายเท่านั้น' });
+      return;
+    }
+    const targetId = String(req.params.id || '');
+    const existing = pdpaRequestStore.find((item) => item.id === targetId);
+    if (!existing) {
+      res.status(404).json({ error: 'ไม่พบคำร้อง PDPA ที่ระบุ' });
+      return;
+    }
+    const body = req.body as { status?: unknown; resolutionNote?: unknown };
+    const nextStatus =
+      body.status === 'รอดำเนินการ' ||
+      body.status === 'กำลังตรวจสอบ' ||
+      body.status === 'ดำเนินการแล้ว' ||
+      body.status === 'ปฏิเสธคำร้อง'
+        ? body.status
+        : null;
+    if (!nextStatus) {
+      res.status(400).json({ error: 'สถานะคำร้องไม่ถูกต้อง' });
+      return;
+    }
+
+    const resolutionNote =
+      typeof body.resolutionNote === 'string' && body.resolutionNote.trim()
+        ? body.resolutionNote.trim().slice(0, 500)
+        : undefined;
+
+    const updated: ServerPdpaDataRequest = {
+      ...existing,
+      status: nextStatus,
+      resolutionNote: resolutionNote ?? existing.resolutionNote,
+      resolvedBy: actor.displayName,
+      resolvedAtLabel: formatBangkokNowLabel(),
+    };
+    pdpaRequestStore = pdpaRequestStore.map((item) => (item.id === targetId ? updated : item));
+    appendServerAuditLog({
+      actorName: actor.displayName,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+      category: 'admin_crud',
+      action: 'อัปเดตสถานะคำร้องสิทธิ PDPA',
+      targetLabel: updated.id,
+      detail: `${updated.requesterName} -> ${updated.status}`,
+    });
+    savePersistedDb();
+    res.json({ request: updated });
   });
 
   function isSafeExternalWebhookUrl(rawUrl: unknown): string | null {

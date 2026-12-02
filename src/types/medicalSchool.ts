@@ -72,6 +72,8 @@ export interface Announcement {
   summary: string;
   urgent?: boolean;
   imageUrl?: string;
+  attachmentUrl?: string;
+  attachmentName?: string;
 }
 
 export interface ClinicalDepartment {
@@ -397,6 +399,20 @@ export type RoomBookingDurationMode =
   | 'full_day'
   | 'multi_day';
 
+export interface RoomEquipmentItem {
+  id: string;
+  name: string;
+  category: 'โสตทัศนูปกรณ์' | 'อุปกรณ์ฝึกทักษะคลินิก' | 'การประชุมทางไกล';
+  totalUnits: number;
+  note?: string;
+}
+
+export interface RoomEquipmentRequestItem {
+  equipmentId: string;
+  equipmentName: string;
+  quantity: number;
+}
+
 export interface RoomBooking {
   id: string;
   roomId: string;
@@ -419,6 +435,12 @@ export interface RoomBooking {
   approvedBy?: string;
   rejectionNote?: string;
   notificationLog?: string;
+  requestedEquipment?: RoomEquipmentRequestItem[];
+  checkedInAt?: string;
+  checkInMethod?: 'qr_scan' | 'manual';
+  autoReleasedAt?: string;
+  attachmentUrl?: string;
+  attachmentName?: string;
 }
 
 export interface ClinicalReferenceMaterial {
@@ -889,3 +911,31 @@ export interface PdpaConsentRecord {
   displayName: string;
   role: UserRole | 'visitor';
 }
+
+export type PdpaRightRequestType =
+  | 'access_copy'
+  | 'rectification'
+  | 'erasure_restrict';
+
+export type PdpaRightRequestStatus =
+  | 'รอดำเนินการ'
+  | 'กำลังตรวจสอบ'
+  | 'ดำเนินการแล้ว'
+  | 'ปฏิเสธคำร้อง';
+
+export interface PdpaDataRequest {
+  id: string;
+  requesterUsername: string;
+  requesterName: string;
+  requesterRole: UserRole | 'visitor';
+  requestType: PdpaRightRequestType;
+  targetSection?: string;
+  detail: string;
+  submittedAtIso?: string;
+  submittedAtLabel: string;
+  status: PdpaRightRequestStatus;
+  resolutionNote?: string;
+  resolvedBy?: string;
+  resolvedAtLabel?: string;
+}
+

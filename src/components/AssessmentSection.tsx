@@ -1,19 +1,25 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, ClipboardCheck, GraduationCap, XCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ClipboardCheck, Download, GraduationCap, XCircle } from 'lucide-react';
 import {
   AuditLogEntry,
+  BedsideCheckInRecord,
+  ConferenceEvent,
   CourseGrade,
   CourseGradeSignOff,
   CourseGradingConfig,
+  DutyShift,
   EpaMilestone,
   FacultyFormSubmission,
+  LogbookEntry,
   OsceEvaluationRecord,
   OsceExam,
   PreceptorFeedback,
+  ProcedureQuota,
   StudentCourseScore,
   StudentPhotoMap,
   UserRole,
 } from '../types/medicalSchool';
+import { exportStudentPortfolioPdf } from '../utils/officialReportExports';
 import { COHORT_STUDENTS } from '../data/initialMedicalData';
 import { AuditAndSignOffPanel } from './AuditAndSignOffPanel';
 import { CourseEvaluationConfigPanel } from './CourseEvaluationConfigPanel';
@@ -50,6 +56,11 @@ interface AssessmentSectionProps {
   onChairSignCourseGrades?: (courseCode: string) => void;
   onReopenCourseGrades?: (courseCode: string) => void;
   auditLogs?: AuditLogEntry[];
+  quotas?: ProcedureQuota[];
+  logbookEntries?: LogbookEntry[];
+  shifts?: DutyShift[];
+  conferences?: ConferenceEvent[];
+  bedsideCheckIns?: BedsideCheckInRecord[];
   onNotify?: (msg: string) => void;
 }
 
@@ -104,6 +115,11 @@ export function AssessmentSection({
   onChairSignCourseGrades,
   onReopenCourseGrades,
   auditLogs = [],
+  quotas = [],
+  logbookEntries = [],
+  shifts = [],
+  conferences = [],
+  bedsideCheckIns = [],
   onNotify,
 }: AssessmentSectionProps) {
   const activeStudent =
@@ -251,9 +267,37 @@ export function AssessmentSection({
                 </div>
               </div>
             </div>
-            <div className="text-left sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
-              <div className="text-xs text-slate-500">เกรดเฉลี่ยสะสม (GPAX)</div>
-              <div className="text-2xl font-bold text-[#0F2A4A] tabular-nums">{gpax}</div>
+            <div className="flex flex-col sm:items-end gap-2.5 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
+              <div className="text-left sm:text-right">
+                <div className="text-xs text-slate-500">เกรดเฉลี่ยสะสม (GPAX)</div>
+                <div className="text-2xl font-bold text-[#0F2A4A] tabular-nums">{gpax}</div>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  await exportStudentPortfolioPdf({
+                    studentId: currentStudentId,
+                    studentName: resolvedStudentName,
+                    yearLevel: Number(activeStudent.yearLevel),
+                    groupLabel: activeStudent.group,
+                    courseGrades: grades,
+                    studentScores,
+                    gradingConfigs,
+                    evaluations,
+                    quotas,
+                    logbookEntries,
+                    shifts,
+                    conferences,
+                    bedsideCheckIns,
+                    generatedBy: authenticatedDisplayName || resolvedStudentName,
+                  });
+                  onNotify?.(`ส่งออกแฟ้มสะสมผลงานและ Transcript PDF (${currentStudentId}) แล้ว`);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>ส่งออก Portfolio / Transcript (.pdf)</span>
+              </button>
             </div>
           </section>
 

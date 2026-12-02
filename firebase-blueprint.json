@@ -133,6 +133,30 @@
           "type": "string",
           "maxLength": 240
         },
+        "requestedEquipment": {
+          "type": "array",
+          "description": "List of requested audio-visual or medical simulation equipment items with quantity."
+        },
+        "checkedInAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "checkInMethod": {
+          "type": "string",
+          "enum": ["qr_scan", "manual"]
+        },
+        "autoReleasedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "attachmentUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "attachmentName": {
+          "type": "string",
+          "maxLength": 140
+        },
         "authorUid": {
           "type": "string",
           "maxLength": 128
@@ -309,6 +333,83 @@
         "updatedAt"
       ]
     },
+    "PdpaDataRequestDoc": {
+      "title": "PDPA Data Subject Request",
+      "description": "Individual request under Thai PDPA (right of access copy, rectification, or erasure/restriction).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "maxLength": 64
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "requesterUsername": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "requesterName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "requesterRole": {
+          "type": "string",
+          "enum": ["student", "faculty", "course_officer", "admin", "visitor"]
+        },
+        "requestType": {
+          "type": "string",
+          "enum": ["access_copy", "rectification", "erasure_restrict"]
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["รอดำเนินการ", "กำลังตรวจสอบ", "ดำเนินการแล้ว", "ปฏิเสธคำร้อง"]
+        },
+        "resolutionNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "resolvedBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "submittedAtLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "resolvedAtLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "requesterUsername",
+        "requesterName",
+        "requesterRole",
+        "requestType",
+        "detail",
+        "status",
+        "submittedAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "UserPublicProfile": {
       "title": "User Profile",
       "description": "Minimal non-PII user role and department mapping in Firestore.",
@@ -430,6 +531,12 @@
         "$ref": "#/entities/PdpaConsentDoc"
       },
       "description": "PDPA privacy notice consent audit records."
+    },
+    "/pdpaRequests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/PdpaDataRequestDoc"
+      },
+      "description": "PDPA data subject rights requests submitted by portal users and reviewed by DPO/Admin."
     },
     "/users/{userId}": {
       "schema": {

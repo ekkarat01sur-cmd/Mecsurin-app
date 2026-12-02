@@ -1,22 +1,30 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import QRCode from 'qrcode';
 import {
   AlertTriangle,
   BookMarked,
   Calendar,
+  CalendarPlus,
   CalendarRange,
   Check,
   CheckCircle2,
   Clock,
   Copy,
   DoorOpen,
+  ExternalLink,
+  FileText,
   Lock,
   Mail,
   MapPin,
   MessageSquare,
+  Minus,
+  Paperclip,
   Plus,
+  QrCode,
   RotateCcw,
   Search,
   Send,
+  Upload,
   Users,
   X,
 } from 'lucide-react';
@@ -26,13 +34,18 @@ import {
   ReferenceCheckoutRecord,
   RoomBooking,
   RoomBookingDurationMode,
+  RoomEquipmentItem,
+  RoomEquipmentRequestItem,
   RoomResource,
   UserRole,
 } from '../types/medicalSchool';
+import { sanitizeAttachmentUrl, validatePdfFileAndReadDataUrl } from '../utils/attachmentUtils';
 import { RoomBookingDispatchResult } from '../utils/portalSyncClient';
 import {
   addDaysIso,
+  buildGoogleCalendarUrl,
   buildTimeSlotDisplayLabel,
+  downloadBookingIcs,
   DURATION_MODE_LABELS,
   expandConsecutiveDates,
   expandWeeklyDates,
@@ -41,6 +54,8 @@ import {
   formatThaiDateShort,
   getBookingCoveredDates,
   getBookingCoveredSlots,
+  getEquipmentAvailability,
+  isBookingNoShowOverdue,
   resolveCoveredTimeSlots,
 } from '../utils/roomBookingUtils';
 
@@ -63,8 +78,11 @@ interface ResourceBookingPanelProps {
   rooms: RoomResource[];
   timeSlots: string[];
   bookings: RoomBooking[];
+  equipmentCatalog?: RoomEquipmentItem[];
   onBookRoom: (booking: NewRoomBookingInput) => boolean;
   onCancelBooking: (bookingId: string) => void;
+  onCheckInBooking?: (bookingId: string, method: 'qr_scan' | 'manual') => void;
+  onAutoReleaseNoShows?: () => number;
   onReviewBooking?: (
     bookingId: string,
     decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
@@ -100,8 +118,11 @@ export function ResourceBookingPanel({
   rooms,
   timeSlots,
   bookings,
+  equipmentCatalog = [],
   onBookRoom,
   onCancelBooking,
+  onCheckInBooking,
+  onAutoReleaseNoShows,
   onReviewBooking,
   materials,
   checkouts,
@@ -140,7 +161,17 @@ export function ResourceBookingPanel({
   const [draftAttendees, setDraftAttendees] = useState<number>(6);
   const [draftRequesterEmail, setDraftRequesterEmail] = useState<string>(defaultUserEmail);
   const [draftRequesterLineId, setDraftRequesterLineId] = useState<string>('');
+  const [draftEquipmentQty, setDraftEquipmentQty] = useState<Record<string, number>>({});
+  const [draftAttachmentUrl, setDraftAttachmentUrl] = useState<string>('');
+  const [draftAttachmentName, setDraftAttachmentName] = useState<string>('');
+  const [draftAttachmentError, setDraftAttachmentError] = useState<string>('');
+  const bookingPdfRef = useRef<HTMLInputElement | null>(null);
   const [bookingError, setBookingError] = useState<string>('');
+
+  // Room QR & Check-in modal + No-Show status message
+  const [qrModalRoom, setQrModalRoom] = useState<RoomResource | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [noShowBanner, setNoShowBanner] = useState<string | null>(null);
 
   // Approval / Notification Review Modal
   const [reviewTarget, setReviewTarget] = useState<{
@@ -298,6 +329,28 @@ export function ResourceBookingPanel({
     });
   }, [bookingModalOpen, draftRoomId, computedDraftDates, computedDraftSlots, bookings, timeSlots]);
 
+  useEffect(() => {
+    if (!qrModalRoom) {
+      setQrDataUrl('');
+      return;
+    }
+    const payload = `SURINMEC-ROOM-CHECKIN:${qrModalRoom.id}`;
+    void QRCode.toDataURL(payload, { width: 220, margin: 1 })
+      .then((url) => setQrDataUrl(url))
+      .catch(() => setQrDataUrl(''));
+  }, [qrModalRoom]);
+
+  const draftEquipmentAvailability = useMemo(() => {
+    if (!bookingModalOpen || equipmentCatalog.length === 0) return [];
+    return getEquipmentAvailability({
+      equipmentCatalog,
+      existingBookings: bookings,
+      dates: computedDraftDates,
+      slots: computedDraftSlots,
+      allSlots: timeSlots,
+    });
+  }, [bookingModalOpen, equipmentCatalog, bookings, computedDraftDates, computedDraftSlots, timeSlots]);
+
   const openBookingModal = (
     roomId: string,
     dateIso: string,
@@ -324,6 +377,10 @@ export function ResourceBookingPanel({
     );
     setDraftAttendees(room ? Math.min(6, room.capacity) : 6);
     setDraftRequesterEmail((prev) => prev || defaultUserEmail);
+    setDraftEquipmentQty({});
+    setDraftAttachmentUrl('');
+    setDraftAttachmentName('');
+    setDraftAttachmentError('');
     setBookingError('');
     setBookingModalOpen(true);
   };
@@ -381,6 +438,31 @@ export function ResourceBookingPanel({
       return;
     }
 
+    const requestedEquipment: RoomEquipmentRequestItem[] = [];
+    for (const info of draftEquipmentAvailability) {
+      const qty = draftEquipmentQty[info.item.id] ?? 0;
+      if (qty > 0) {
+        if (qty > info.remainingCount) {
+          setBookingError(
+            `อุปกรณ์ "${info.item.name}" คงเหลือไม่เพียงพอในช่วงเวลาที่เลือก (เหลือ ${info.remainingCount} ชุด)`
+          );
+          return;
+        }
+        requestedEquipment.push({
+          equipmentId: info.item.id,
+          equipmentName: info.item.name,
+          quantity: qty,
+        });
+      }
+    }
+
+    const trimmedAttach = draftAttachmentUrl.trim();
+    const safeAttachUrl = trimmedAttach ? sanitizeAttachmentUrl(trimmedAttach) : '';
+    if (trimmedAttach && !safeAttachUrl) {
+      setBookingError('ลิงก์เอกสารแนบไม่ถูกต้อง (รองรับเฉพาะ https://, http:// หรือไฟล์ .pdf)');
+      return;
+    }
+
     const effectiveDailyMode =
       draftDurationMode === 'multi_day' ? draftMultiDailyScope : draftDurationMode;
     const displayTimeLabel = buildTimeSlotDisplayLabel(effectiveDailyMode, computedDraftSlots);
@@ -407,6 +489,14 @@ export function ResourceBookingPanel({
       purpose: draftPurpose,
       requesterEmail: cleanEmail || undefined,
       requesterLineId: draftRequesterLineId.trim() || undefined,
+      requestedEquipment: requestedEquipment.length > 0 ? requestedEquipment : undefined,
+      attachmentUrl: safeAttachUrl || undefined,
+      attachmentName:
+        safeAttachUrl && draftAttachmentName.trim()
+          ? draftAttachmentName.trim().slice(0, 140)
+          : safeAttachUrl
+            ? 'เอกสารประกอบการจอง.pdf'
+            : undefined,
     });
 
     if (success) {
@@ -663,8 +753,39 @@ export function ResourceBookingPanel({
                   <span>จองหลายวัน/ระยะยาว</span>
                 </button>
               )}
+
+              {canManageAllBookings && onAutoReleaseNoShows && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const released = onAutoReleaseNoShows();
+                    setNoShowBanner(
+                      released > 0
+                        ? `คืนสิทธิ์ห้องว่างอัตโนมัติแล้ว ${released} รายการ (กรณีไม่เช็กอินภายใน 20 นาที)`
+                        : 'ไม่พบรายการที่เลยกำหนดเช็กอิน (>20 นาที) ในขณะนี้'
+                    );
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>ตรวจคืนห้อง No-Show (&gt;20 นาที)</span>
+                </button>
+              )}
             </div>
           </div>
+
+          {noShowBanner && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 flex items-center justify-between gap-2">
+              <span>{noShowBanner}</span>
+              <button
+                type="button"
+                onClick={() => setNoShowBanner(null)}
+                className="text-amber-700 hover:underline cursor-pointer shrink-0"
+              >
+                ปิด
+              </button>
+            </div>
+          )}
 
           {/* Room View Switcher */}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -743,8 +864,19 @@ export function ResourceBookingPanel({
                   {filteredRooms.map((room) => (
                     <tr key={room.id} className="align-top">
                       <td className="py-3.5 px-4 bg-white">
-                        <div className="font-semibold text-slate-900 leading-snug">
-                          {room.name}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="font-semibold text-slate-900 leading-snug">
+                            {room.name}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setQrModalRoom(room)}
+                            title="ดู QR Check-in หน้าห้อง"
+                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded cursor-pointer shrink-0 whitespace-nowrap"
+                          >
+                            <QrCode className="w-3 h-3" aria-hidden="true" />
+                            <span>QR ห้อง</span>
+                          </button>
                         </div>
                         <div className="text-[11px] text-slate-500 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                           <span className="inline-flex items-center gap-1">
@@ -1090,7 +1222,55 @@ export function ResourceBookingPanel({
                               · {booking.notificationLog}
                             </span>
                           )}
+                          {booking.checkedInAt && (
+                            <span className="inline-flex items-center gap-1 text-emerald-700 font-medium tabular-nums">
+                              <QrCode className="w-3 h-3" aria-hidden="true" />
+                              เช็กอินเข้าห้องแล้ว ({booking.checkedInAt} น.)
+                            </span>
+                          )}
+                          {booking.autoReleasedAt && (
+                            <span className="text-amber-800 font-medium tabular-nums">
+                              · คืนห้องอัตโนมัติ (No-Show {booking.autoReleasedAt})
+                            </span>
+                          )}
+                          {!booking.checkedInAt &&
+                            booking.status === 'ยืนยันการจอง' &&
+                            isBookingNoShowOverdue(booking) && (
+                              <span className="text-amber-800 font-semibold">
+                                · เกินเวลาเช็กอิน 20 นาทีแล้ว (No-Show Alert)
+                              </span>
+                            )}
                         </div>
+
+                        {(booking.requestedEquipment && booking.requestedEquipment.length > 0 ||
+                          booking.attachmentUrl) && (
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px]">
+                            {booking.requestedEquipment && booking.requestedEquipment.length > 0 && (
+                              <span className="text-slate-600">
+                                <strong className="text-slate-800">อุปกรณ์เสริม:</strong>{' '}
+                                {booking.requestedEquipment
+                                  .map((eq) => `${eq.equipmentName} x${eq.quantity}`)
+                                  .join(', ')}
+                              </span>
+                            )}
+                            {booking.attachmentUrl && sanitizeAttachmentUrl(booking.attachmentUrl) && (
+                              <a
+                                href={sanitizeAttachmentUrl(booking.attachmentUrl)}
+                                download={
+                                  booking.attachmentUrl.startsWith('data:')
+                                    ? booking.attachmentName || 'booking-attachment.pdf'
+                                    : undefined
+                                }
+                                target={booking.attachmentUrl.startsWith('data:') ? undefined : '_blank'}
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-semibold text-[#08347A] hover:underline"
+                              >
+                                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>{booking.attachmentName || 'เอกสารแนบ (.pdf)'}</span>
+                              </a>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1110,6 +1290,49 @@ export function ResourceBookingPanel({
                           )}
                           {booking.status}
                         </span>
+
+                        {booking.status === 'ยืนยันการจอง' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                downloadBookingIcs(booking, room?.name ?? booking.roomId, room?.location)
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#0F2A4A] bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>.ics</span>
+                            </button>
+                            <a
+                              href={buildGoogleCalendarUrl(
+                                booking,
+                                room?.name ?? booking.roomId,
+                                room?.location
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#0F766E] bg-teal-50 border border-teal-200 hover:bg-teal-100 rounded-md whitespace-nowrap shrink-0"
+                            >
+                              <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                              <span>Google Cal</span>
+                            </a>
+                          </>
+                        )}
+
+                        {isAuthenticated &&
+                          booking.status === 'ยืนยันการจอง' &&
+                          !booking.checkedInAt &&
+                          onCheckInBooking &&
+                          (canManageAllBookings || booking.bookedBy === currentUserName) && (
+                            <button
+                              type="button"
+                              onClick={() => onCheckInBooking(booking.id, 'manual')}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              <QrCode className="w-3 h-3" aria-hidden="true" />
+                              <span>เช็กอินห้อง</span>
+                            </button>
+                          )}
 
                         {canReview && onReviewBooking && (
                           <>
@@ -1710,7 +1933,157 @@ export function ResourceBookingPanel({
                 </div>
               </div>
 
-              {/* 4. Notification Preferences (Email + LINE) */}
+              {/* 4. Optional Equipment Reservation */}
+              {draftEquipmentAvailability.length > 0 && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/75 p-4 space-y-2.5">
+                  <div className="text-xs font-semibold text-[#04183B]">
+                    จองอุปกรณ์โสตทัศนูปกรณ์ / หุ่นจำลองเพิ่มเติม (ตรวจสอบสต็อกคงเหลือตามวัน-เวลา)
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {draftEquipmentAvailability.map((info) => {
+                      const currentQty = draftEquipmentQty[info.item.id] ?? 0;
+                      const outOfStock = info.remainingCount <= 0;
+                      return (
+                        <div
+                          key={info.item.id}
+                          className="bg-white border border-slate-200 rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-medium text-slate-900 truncate">
+                              {info.item.name}
+                            </div>
+                            <div className="text-[11px] text-slate-500 tabular-nums">
+                              {info.item.category} · ว่าง{' '}
+                              <span className={outOfStock ? 'text-rose-700 font-semibold' : 'text-emerald-700 font-semibold'}>
+                                {info.remainingCount}
+                              </span>
+                              /{info.item.totalUnits} ชุด
+                            </div>
+                          </div>
+                          <div className="inline-flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              disabled={currentQty <= 0}
+                              onClick={() =>
+                                setDraftEquipmentQty((prev) => ({
+                                  ...prev,
+                                  [info.item.id]: Math.max(0, (prev[info.item.id] ?? 0) - 1),
+                                }))
+                              }
+                              aria-label={`ลด ${info.item.name}`}
+                              className="w-7 h-7 inline-flex items-center justify-center rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+                            >
+                              <Minus className="w-3 h-3" />
+                            </button>
+                            <span className="w-5 text-center font-mono font-semibold tabular-nums text-slate-900">
+                              {currentQty}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={currentQty >= info.remainingCount}
+                              onClick={() =>
+                                setDraftEquipmentQty((prev) => ({
+                                  ...prev,
+                                  [info.item.id]: Math.min(
+                                    info.remainingCount,
+                                    (prev[info.item.id] ?? 0) + 1
+                                  ),
+                                }))
+                              }
+                              aria-label={`เพิ่ม ${info.item.name}`}
+                              className="w-7 h-7 inline-flex items-center justify-center rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+                            >
+                              <Plus className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* 5. Optional PDF / Document Attachment */}
+              <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-semibold text-[#04183B] flex items-center gap-1.5">
+                    <Paperclip className="w-3.5 h-3.5 text-[#08347A]" aria-hidden="true" />
+                    แนบกำหนดการ / เอกสารขออนุญาต (.pdf หรือ ลิงก์ HTTPS)
+                  </div>
+                  <input
+                    ref={bookingPdfRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      setDraftAttachmentError('');
+                      try {
+                        const res = await validatePdfFileAndReadDataUrl(file);
+                        if (!res.ok) {
+                          setDraftAttachmentError(res.error);
+                          return;
+                        }
+                        setDraftAttachmentUrl(res.dataUrl);
+                        setDraftAttachmentName(res.fileName);
+                      } catch (err) {
+                        setDraftAttachmentError(
+                          err instanceof Error ? err.message : 'ไม่สามารถอ่านไฟล์ PDF ได้'
+                        );
+                      }
+                    }}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => bookingPdfRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-[#08347A] bg-sky-50 border border-sky-200 rounded-md hover:bg-sky-100 cursor-pointer"
+                  >
+                    <Upload className="w-3 h-3" aria-hidden="true" />
+                    <span>อัปโหลด PDF (ไม่เกิน 1.2 MB)</span>
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={draftAttachmentUrl.startsWith('data:') ? '(อัปโหลดไฟล์ PDF แนบแล้ว)' : draftAttachmentUrl}
+                    onChange={(e) => {
+                      setDraftAttachmentUrl(e.target.value);
+                      setDraftAttachmentError('');
+                    }}
+                    placeholder="หรือวางลิงก์ https://... เอกสารกำหนดการ"
+                    className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                  />
+                  <input
+                    type="text"
+                    value={draftAttachmentName}
+                    onChange={(e) => setDraftAttachmentName(e.target.value)}
+                    placeholder="ชื่อเอกสารที่แสดง (เช่น กำหนดการสอบ OSCE.pdf)"
+                    className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                  />
+                </div>
+                {draftAttachmentUrl && (
+                  <div className="flex items-center justify-between text-[11px] text-emerald-700">
+                    <span>พร้อมแนบเอกสาร: {draftAttachmentName || 'document.pdf'}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftAttachmentUrl('');
+                        setDraftAttachmentName('');
+                      }}
+                      className="text-rose-700 hover:underline cursor-pointer"
+                    >
+                      ลบไฟล์แนบ
+                    </button>
+                  </div>
+                )}
+                {draftAttachmentError && (
+                  <div className="text-[11px] text-rose-700 font-medium">{draftAttachmentError}</div>
+                )}
+              </div>
+
+              {/* 6. Notification Preferences (Email + LINE) */}
               <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-3">
                 <div className="text-xs font-semibold text-[#04183B]">
                   ช่องทางรับการแจ้งเตือนผลการอนุมัติ (Email และ LINE)
@@ -1974,6 +2347,117 @@ export function ResourceBookingPanel({
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Room QR Poster & Instant Check-In Modal */}
+      {qrModalRoom && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="room-qr-modal-title"
+        >
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 bg-[#04183B] text-white flex items-center justify-between gap-3">
+              <div>
+                <h3 id="room-qr-modal-title" className="font-serif text-base font-bold">
+                  QR Check-in ประจำห้อง
+                </h3>
+                <p className="text-[11px] text-sky-200 mt-0.5">{qrModalRoom.name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQrModalRoom(null)}
+                className="p-1 text-sky-200 hover:text-white cursor-pointer"
+                aria-label="ปิดหน้าต่าง"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              <div className="flex flex-col items-center justify-center p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-center">
+                {qrDataUrl ? (
+                  <img
+                    src={qrDataUrl}
+                    alt={`QR Check-in ${qrModalRoom.name}`}
+                    className="w-44 h-44 bg-white p-2 rounded-lg border border-slate-200"
+                  />
+                ) : (
+                  <div className="w-44 h-44 flex items-center justify-center text-slate-400">
+                    กำลังสร้าง QR...
+                  </div>
+                )}
+                <div className="font-mono text-[11px] text-slate-500">
+                  SURINMEC-ROOM-CHECKIN:{qrModalRoom.id}
+                </div>
+                <p className="text-[11px] text-slate-600">
+                  สแกนหรือกดยืนยันเข้าใช้ห้องภายใน 20 นาทีหลังเริ่มรอบ เพื่อป้องกันระบบคืนห้องว่างอัตโนมัติ (No-Show Auto-Release)
+                </p>
+              </div>
+
+              {isAuthenticated && onCheckInBooking && (
+                <div className="space-y-2">
+                  <div className="font-semibold text-slate-800">
+                    รายการจองที่ยืนยันแล้วในวันที่เลือก ({formatThaiDateShort(selectedDate)})
+                  </div>
+                  {bookings
+                    .filter(
+                      (b) =>
+                        b.roomId === qrModalRoom.id &&
+                        b.status === 'ยืนยันการจอง' &&
+                        getBookingCoveredDates(b).includes(selectedDate)
+                    )
+                    .map((b) => (
+                      <div
+                        key={b.id}
+                        className="p-2.5 border border-slate-200 rounded-lg flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 truncate">{b.title}</div>
+                          <div className="text-[11px] text-slate-500 tabular-nums">
+                            {b.timeSlot} · {b.bookedBy}
+                          </div>
+                        </div>
+                        {b.checkedInAt ? (
+                          <span className="text-emerald-700 font-semibold shrink-0 tabular-nums">
+                            เช็กอิน {b.checkedInAt} น.
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onCheckInBooking(b.id, 'qr_scan')}
+                            className="px-3 py-1.5 text-[11px] font-semibold text-white bg-[#0F766E] hover:bg-[#0D625B] rounded-md cursor-pointer shrink-0"
+                          >
+                            สแกนเช็กอิน
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                {qrDataUrl && (
+                  <a
+                    href={qrDataUrl}
+                    download={`SurinMEC_RoomQR_${qrModalRoom.id}.png`}
+                    className="px-3.5 py-2 text-xs font-medium text-[#08347A] bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-lg"
+                  >
+                    ดาวน์โหลดโปสเตอร์ QR
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setQrModalRoom(null)}
+                  className="px-4 py-2 text-xs font-semibold text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+                >
+                  ปิดหน้าต่าง
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

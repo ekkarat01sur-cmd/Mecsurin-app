@@ -1,4 +1,10 @@
-import { AuditLogCategory, AuditLogEntry } from '../types/medicalSchool';
+import {
+  AuditLogCategory,
+  AuditLogEntry,
+  PdpaDataRequest,
+  PdpaRightRequestStatus,
+  PdpaRightRequestType,
+} from '../types/medicalSchool';
 
 export interface PortalStateSyncResult {
   supported: boolean;
@@ -321,5 +327,90 @@ export async function dispatchRoomBookingNotification(
     };
   }
 }
+
+export async function fetchServerPdpaRequests(
+  token: string | null
+): Promise<PdpaDataRequest[] | null> {
+  if (!token || token.startsWith('local.') || token.startsWith('static.')) {
+    return null;
+  }
+  try {
+    const res = await fetch(`${getApiBase()}/api/portal/pdpa-requests`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data || !Array.isArray(data.requests)) return null;
+    return data.requests as PdpaDataRequest[];
+  } catch {
+    return null;
+  }
+}
+
+export async function submitServerPdpaRequest(
+  token: string | null,
+  payload: { requestType: PdpaRightRequestType; detail: string }
+): Promise<{ ok: boolean; request?: PdpaDataRequest; error?: string }> {
+  if (!token || token.startsWith('local.') || token.startsWith('static.')) {
+    return { ok: false };
+  }
+  try {
+    const res = await fetch(`${getApiBase()}/api/portal/pdpa-requests`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data || !data.request) {
+      return {
+        ok: false,
+        error:
+          (data && typeof data.error === 'string' && data.error) ||
+          'ไม่สามารถยื่นคำร้อง PDPA ได้',
+      };
+    }
+    return { ok: true, request: data.request as PdpaDataRequest };
+  } catch {
+    return { ok: false, error: 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้' };
+  }
+}
+
+export async function resolveServerPdpaRequest(
+  token: string | null,
+  requestId: string,
+  payload: { status: PdpaRightRequestStatus; resolutionNote?: string }
+): Promise<{ ok: boolean; request?: PdpaDataRequest; error?: string }> {
+  if (!token || token.startsWith('local.') || token.startsWith('static.')) {
+    return { ok: false };
+  }
+  try {
+    const res = await fetch(
+      `${getApiBase()}/api/portal/pdpa-requests/${encodeURIComponent(requestId)}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      }
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data || !data.request) {
+      return {
+        ok: false,
+        error:
+          (data && typeof data.error === 'string' && data.error) ||
+          'ไม่สามารถอัปเดตสถานะคำร้อง PDPA ได้',
+      };
+    }
+    return { ok: true, request: data.request as PdpaDataRequest };
+  } catch {
+    return { ok: false, error: 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้' };
+  }
+}
+
 
 

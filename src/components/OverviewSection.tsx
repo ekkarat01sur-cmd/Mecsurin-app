@@ -9,12 +9,15 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  Download,
   LayoutGrid,
   Lock,
   Megaphone,
+  Paperclip,
   Plus,
   Search,
   Settings2,
+  Upload,
   Users,
   X,
 } from 'lucide-react';
@@ -43,15 +46,18 @@ import {
   OsceEvaluationRecord,
   OsceExam,
   PortalUsageEvent,
+  ProcedureQuota,
   QuizCompletionRecord,
   ReferenceCheckoutRecord,
   RoomBooking,
+  RoomEquipmentItem,
   RoomResource,
   StudentCourseScore,
   StudentPhotoMap,
   SupportStaffRecord,
   UserRole,
 } from '../types/medicalSchool';
+import { sanitizeAttachmentUrl, validatePdfFileAndReadDataUrl } from '../utils/attachmentUtils';
 import { IMAGE_ASSETS } from '../data/initialMedicalData';
 import { AcademicPortfolioSnapshot } from './AcademicPortfolioSnapshot';
 import { ActivityCalendarPanel } from './ActivityCalendarPanel';
@@ -102,10 +108,13 @@ interface OverviewSectionProps {
   rooms: RoomResource[];
   roomTimeSlots: string[];
   roomBookings: RoomBooking[];
+  roomEquipment?: RoomEquipmentItem[];
   defaultUserEmail?: string;
   notificationSettings?: NotificationChannelSettings;
   onBookRoom: (booking: NewRoomBookingInput) => boolean;
   onCancelRoomBooking: (bookingId: string) => void;
+  onCheckInRoomBooking?: (bookingId: string, method: 'qr_scan' | 'manual') => void;
+  onAutoReleaseRoomNoShows?: () => number;
   onReviewRoomBooking?: (
     bookingId: string,
     decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
@@ -131,6 +140,7 @@ interface OverviewSectionProps {
   gradingConfigs: CourseGradingConfig[];
   bedsideCheckIns: BedsideCheckInRecord[];
   logbookEntries: LogbookEntry[];
+  quotas?: ProcedureQuota[];
   shifts: DutyShift[];
   badges: ClinicalMilestoneBadge[];
   learningStreak: LearningStreakState;
@@ -184,10 +194,13 @@ export function OverviewSection({
   rooms,
   roomTimeSlots,
   roomBookings,
+  roomEquipment = [],
   defaultUserEmail,
   notificationSettings,
   onBookRoom,
   onCancelRoomBooking,
+  onCheckInRoomBooking,
+  onAutoReleaseRoomNoShows,
   onReviewRoomBooking,
   referenceMaterials,
   referenceCheckouts,
@@ -209,6 +222,7 @@ export function OverviewSection({
   gradingConfigs,
   bedsideCheckIns,
   logbookEntries,
+  quotas = [],
   shifts,
   badges,
   learningStreak,
@@ -226,6 +240,9 @@ export function OverviewSection({
   const [newTitle, setNewTitle] = useState('');
   const [newCat, setNewCat] = useState<Announcement['category']>('วิชาการ');
   const [newSummary, setNewSummary] = useState('');
+  const [newAnnAttachmentUrl, setNewAnnAttachmentUrl] = useState('');
+  const [newAnnAttachmentName, setNewAnnAttachmentName] = useState('');
+  const [newAnnPdfError, setNewAnnPdfError] = useState<string | null>(null);
 
   const filteredAnnouncements = useMemo(() => {
     const q = annSearch.trim().toLowerCase();
@@ -243,6 +260,11 @@ export function OverviewSection({
   const handleCreateAnnouncement = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newSummary.trim()) return;
+    const safePdfUrl = sanitizeAttachmentUrl(newAnnAttachmentUrl);
+    if (newAnnAttachmentUrl.trim() && !safePdfUrl) {
+      setNewAnnPdfError('ลิงก์เอกสาร PDF ไม่ถูกต้อง (รองรับเฉพาะ https://, http:// หรือไฟล์ PDF)');
+      return;
+    }
     onAddAnnouncement({
       title: newTitle.trim(),
       category: newCat,
@@ -254,9 +276,14 @@ export function OverviewSection({
             ? 'นักวิชาการประจำรายวิชา ศพค. รพ.สุรินทร์'
             : 'สำนักงานศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์'),
       summary: newSummary.trim(),
+      attachmentUrl: safePdfUrl,
+      attachmentName: safePdfUrl ? (newAnnAttachmentName.trim() || 'เอกสารแนบประกาศ.pdf') : undefined,
     });
     setNewTitle('');
     setNewSummary('');
+    setNewAnnAttachmentUrl('');
+    setNewAnnAttachmentName('');
+    setNewAnnPdfError(null);
     setShowNewAnnForm(false);
   };
 
@@ -903,10 +930,84 @@ export function OverviewSection({
                   placeholder="เนื้อหาข่าวประชาสัมพันธ์..."
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
                 />
+                <div className="rounded-lg border border-sky-200 bg-white p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#08347A]">
+                      <Paperclip className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>แนบเอกสาร PDF ประกาศ / คำสั่ง (ไม่บังคับ · สูงสุด 1.2 MB)</span>
+                    </span>
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-md cursor-pointer">
+                      <Upload className="w-3 h-3" aria-hidden="true" />
+                      <span>อัปโหลด PDF</span>
+                      <input
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          setNewAnnPdfError(null);
+                          const res = await validatePdfFileAndReadDataUrl(file);
+                          if (!res.ok) {
+                            setNewAnnPdfError(res.error);
+                            return;
+                          }
+                          setNewAnnAttachmentUrl(res.dataUrl);
+                          setNewAnnAttachmentName(res.fileName);
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={newAnnAttachmentName}
+                      onChange={(e) => setNewAnnAttachmentName(e.target.value)}
+                      placeholder="ชื่อไฟล์ / ชื่อเอกสารแนบ (เช่น กำหนดการสอบ.pdf)"
+                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={newAnnAttachmentUrl.startsWith('data:') ? '' : newAnnAttachmentUrl}
+                        onChange={(e) => {
+                          setNewAnnPdfError(null);
+                          setNewAnnAttachmentUrl(e.target.value);
+                        }}
+                        placeholder={
+                          newAnnAttachmentUrl.startsWith('data:')
+                            ? 'แนบไฟล์ PDF แบบฝังแล้ว'
+                            : 'หรือวางลิงก์เอกสาร https://...'
+                        }
+                        className="flex-1 px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-md"
+                      />
+                      {newAnnAttachmentUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewAnnAttachmentUrl('');
+                            setNewAnnAttachmentName('');
+                            setNewAnnPdfError(null);
+                          }}
+                          className="px-2 py-1.5 text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-md cursor-pointer"
+                        >
+                          ล้าง
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {newAnnPdfError && (
+                    <div className="text-[11px] font-medium text-rose-700">{newAnnPdfError}</div>
+                  )}
+                </div>
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setShowNewAnnForm(false)}
+                    onClick={() => {
+                      setShowNewAnnForm(false);
+                      setNewAnnPdfError(null);
+                    }}
                     className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
                   >
                     ยกเลิก
@@ -995,8 +1096,24 @@ export function OverviewSection({
                       <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-2">
                         {ann.summary}
                       </p>
-                      <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
-                        <span className="text-slate-400">โดย {ann.author}</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
+                        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                          <span className="text-slate-400">โดย {ann.author}</span>
+                          {ann.attachmentUrl && sanitizeAttachmentUrl(ann.attachmentUrl) && (
+                            <a
+                              href={sanitizeAttachmentUrl(ann.attachmentUrl)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              download={ann.attachmentName || 'announcement.pdf'}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-[#08347A] bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-md"
+                            >
+                              <Paperclip className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span className="truncate max-w-[160px]">
+                                {ann.attachmentName || 'เอกสารแนบ PDF'}
+                              </span>
+                            </a>
+                          )}
+                        </div>
                         <button
                           type="button"
                           onClick={() => setSelectedNews(ann)}
@@ -1149,8 +1266,11 @@ export function OverviewSection({
             rooms={rooms}
             timeSlots={roomTimeSlots}
             bookings={roomBookings}
+            equipmentCatalog={roomEquipment}
             onBookRoom={onBookRoom}
             onCancelBooking={onCancelRoomBooking}
+            onCheckInBooking={onCheckInRoomBooking}
+            onAutoReleaseNoShows={onAutoReleaseRoomNoShows}
             onReviewBooking={onReviewRoomBooking}
             materials={referenceMaterials}
             checkouts={referenceCheckouts}
@@ -1260,6 +1380,8 @@ export function OverviewSection({
                 shifts={shifts}
                 conferences={conferences}
                 bedsideCheckIns={bedsideCheckIns}
+                quotas={quotas}
+                logbookEntries={logbookEntries}
                 onNavigateTab={onNavigateTab}
               />
             </>
@@ -1412,6 +1534,20 @@ export function OverviewSection({
               <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
                 {selectedNews.summary}
               </p>
+              {selectedNews.attachmentUrl && sanitizeAttachmentUrl(selectedNews.attachmentUrl) && (
+                <div className="pt-2">
+                  <a
+                    href={sanitizeAttachmentUrl(selectedNews.attachmentUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    download={selectedNews.attachmentName || 'announcement.pdf'}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg"
+                  >
+                    <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>ดาวน์โหลดเอกสารแนบ: {selectedNews.attachmentName || 'ประกาศ.pdf'}</span>
+                  </a>
+                </div>
+              )}
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                 <span>หน่วยงานผู้ประกาศ: {selectedNews.author}</span>
                 <button

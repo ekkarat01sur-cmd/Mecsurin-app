@@ -3,6 +3,7 @@ import {
   Camera,
   Check,
   Download,
+  Paperclip,
   Pencil,
   Plus,
   Search,
@@ -17,6 +18,10 @@ import {
   CsvImportPresetKey,
   downloadSampleCsv,
 } from '../../utils/csvImportUtils';
+import {
+  sanitizeAttachmentUrl,
+  validatePdfFileAndReadDataUrl,
+} from '../../utils/attachmentUtils';
 import {
   compressAvatarFileToDataUrl,
   sanitizeAvatarUrlInput,
@@ -33,7 +38,8 @@ export type CrudFieldType =
   | 'checkbox'
   | 'date'
   | 'lines'
-  | 'image';
+  | 'image'
+  | 'pdf';
 
 export interface CrudFieldOption {
   value: string;
@@ -53,6 +59,7 @@ export interface CrudFieldDef {
   colSpan?: 1 | 2;
   readOnlyOnEdit?: boolean;
   imageVariant?: 'portrait' | 'cover';
+  attachmentNameKey?: string;
 }
 
 export interface AdminEntityCrudListProps<T> {
@@ -153,6 +160,13 @@ export function AdminEntityCrudList<T>({
         const raw = String(draft[field.key] ?? '').trim();
         if (raw && !sanitizeAvatarUrlInput(raw)) {
           setFormError(`ลิงก์ "${field.label}" ไม่ถูกต้อง (รองรับ https://, http://, ./, / หรือไฟล์อัปโหลด)`);
+          return;
+        }
+      }
+      if (field.type === 'pdf') {
+        const raw = String(draft[field.key] ?? '').trim();
+        if (raw && !sanitizeAttachmentUrl(raw)) {
+          setFormError(`ลิงก์ "${field.label}" ไม่ถูกต้อง (รองรับ https://, http://, ./, / หรือไฟล์ PDF ที่อัปโหลด)`);
           return;
         }
       }
@@ -262,7 +276,8 @@ export function AdminEntityCrudList<T>({
                 field.colSpan === 2 ||
                 field.type === 'textarea' ||
                 field.type === 'lines' ||
-                field.type === 'image'
+                field.type === 'image' ||
+                field.type === 'pdf'
                   ? 'sm:col-span-2'
                   : '';
 
@@ -396,6 +411,101 @@ export function AdminEntityCrudList<T>({
                           ))}
                         </div>
                       </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              if (field.type === 'pdf') {
+                const currentUrl = String(value ?? '');
+                const nameKey = field.attachmentNameKey;
+                const currentFileName = nameKey ? String(draft[nameKey] ?? '') : '';
+
+                return (
+                  <div key={field.key} className={spanClass}>
+                    <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                      {field.label}
+                    </label>
+                    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-xs text-slate-700 min-w-0">
+                          <Paperclip className="w-3.5 h-3.5 text-[#08347A] shrink-0" aria-hidden="true" />
+                          <span className="truncate font-medium">
+                            {currentUrl.trim()
+                              ? currentFileName || 'แนบไฟล์ PDF แล้ว'
+                              : 'ยังไม่มีเอกสาร PDF แนบ (สูงสุด 1.2 MB)'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <label className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-md cursor-pointer">
+                            <Upload className="w-3 h-3" aria-hidden="true" />
+                            <span>อัปโหลด PDF</span>
+                            <input
+                              type="file"
+                              accept="application/pdf,.pdf"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = '';
+                                if (!file) return;
+                                setFormError(null);
+                                const res = await validatePdfFileAndReadDataUrl(file);
+                                if (!res.ok) {
+                                  setFormError(res.error);
+                                  return;
+                                }
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  [field.key]: res.dataUrl,
+                                  ...(nameKey ? { [nameKey]: res.fileName } : {}),
+                                }));
+                              }}
+                            />
+                          </label>
+                          {currentUrl.trim() && sanitizeAttachmentUrl(currentUrl) && (
+                            <a
+                              href={sanitizeAttachmentUrl(currentUrl)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              download={currentFileName || 'document.pdf'}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] font-medium text-[#08347A] bg-white border border-sky-200 hover:bg-sky-50 rounded-md"
+                            >
+                              <Download className="w-3 h-3" aria-hidden="true" />
+                              <span>เปิด PDF</span>
+                            </a>
+                          )}
+                          {currentUrl.trim() && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  [field.key]: '',
+                                  ...(nameKey ? { [nameKey]: '' } : {}),
+                                }))
+                              }
+                              className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] font-medium text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 rounded-md cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" aria-hidden="true" />
+                              <span>ลบไฟล์</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <input
+                        type="text"
+                        value={currentUrl.startsWith('data:') ? '' : currentUrl}
+                        onChange={(e) =>
+                          setDraft((prev) => ({ ...prev, [field.key]: e.target.value }))
+                        }
+                        placeholder={
+                          currentUrl.startsWith('data:')
+                            ? 'อัปโหลดไฟล์ PDF แบบฝังแล้ว (หรือวางลิงก์ https://... เพื่อแทนที่)'
+                            : 'หรือวางลิงก์เอกสาร PDF (https://...)'
+                        }
+                        className="w-full px-2.5 py-1.5 text-[11px] font-mono bg-white border border-slate-300 rounded-md"
+                      />
                     </div>
                   </div>
                 );

@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock,
+  Download,
   GraduationCap,
   Target,
 } from 'lucide-react';
@@ -17,12 +18,15 @@ import {
   CourseGrade,
   CourseGradingConfig,
   DutyShift,
+  LogbookEntry,
   OsceEvaluationRecord,
   OsceExam,
+  ProcedureQuota,
   StudentCourseScore,
   UserRole,
 } from '../types/medicalSchool';
 import { evaluateStudentGrade } from '../utils/gradeEvaluation';
+import { exportStudentPortfolioPdf } from '../utils/officialReportExports';
 
 interface AcademicPortfolioSnapshotProps {
   role: UserRole;
@@ -36,6 +40,8 @@ interface AcademicPortfolioSnapshotProps {
   shifts: DutyShift[];
   conferences: ConferenceEvent[];
   bedsideCheckIns: BedsideCheckInRecord[];
+  quotas?: ProcedureQuota[];
+  logbookEntries?: LogbookEntry[];
   onNavigateTab: (tab: ActiveTab) => void;
 }
 
@@ -96,6 +102,8 @@ export function AcademicPortfolioSnapshot({
   shifts,
   conferences,
   bedsideCheckIns,
+  quotas = [],
+  logbookEntries = [],
   onNavigateTab,
 }: AcademicPortfolioSnapshotProps) {
   const [chartMode, setChartMode] = useState<SnapshotChartMode>('hours');
@@ -789,6 +797,29 @@ export function AcademicPortfolioSnapshot({
           </div>
 
           <div className="pt-2 flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() =>
+                void exportStudentPortfolioPdf({
+                  studentId: currentStudentId,
+                  studentName: currentStudentName,
+                  courseGrades,
+                  studentScores,
+                  gradingConfigs,
+                  evaluations,
+                  quotas,
+                  logbookEntries,
+                  shifts,
+                  conferences,
+                  bedsideCheckIns,
+                  generatedBy: currentStudentName,
+                })
+              }
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>ส่งออก Portfolio / Transcript (.pdf)</span>
+            </button>
             <button
               type="button"
               onClick={() => onNavigateTab('assessment')}

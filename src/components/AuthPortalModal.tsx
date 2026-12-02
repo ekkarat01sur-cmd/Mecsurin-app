@@ -4,6 +4,7 @@ import {
   Check,
   Copy,
   Download,
+  FileSpreadsheet,
   HelpCircle,
   KeyRound,
   Lock,
@@ -30,6 +31,7 @@ import {
 } from '../data/initialMedicalData';
 import {
   BootstrapDirectoryEntry,
+  CsvAccountImportRow,
   IssuedCredentialSlip,
   PasswordResetRequestItem,
   changeAccountPassword,
@@ -38,6 +40,7 @@ import {
   getBootstrapStatus,
   getManagedUsers,
   getPasswordResetRequests,
+  importMemberAccountsCsv,
   issueBatchUserCredentials,
   issueUserCredential,
   loginAccount,
@@ -46,6 +49,7 @@ import {
   setupAdminAccount,
   updateMemberAccount,
 } from '../utils/authClient';
+import { downloadSampleCsv, parseCsvContent } from '../utils/csvImportUtils';
 import {
   compressAvatarFileToDataUrl,
   sanitizeAvatarUrlInput,
@@ -275,6 +279,14 @@ export function AuthPortalModal({
   const [manageMessage, setManageMessage] = useState<string | null>(null);
   const [manageError, setManageError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // Bulk CSV member import state
+  const [showCsvPanel, setShowCsvPanel] = useState(false);
+  const [csvImportRows, setCsvImportRows] = useState<CsvAccountImportRow[]>([]);
+  const [csvParseWarnings, setCsvParseWarnings] = useState<string[]>([]);
+  const [csvFilename, setCsvFilename] = useState<string | null>(null);
+  const [csvImporting, setCsvImporting] = useState(false);
+  const csvAccountFileRef = useRef<HTMLInputElement | null>(null);
 
   // Edit / Delete Member (CRUD)
   const [editingUsername, setEditingUsername] = useState<string | null>(null);
@@ -744,6 +756,133 @@ export function AuthPortalModal({
     link.download = 'surin_mec_credentials.csv';
     link.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadSampleAccountCsv = () => {
+    downloadSampleCsv(
+      'surin_mec_accounts_sample.csv',
+      [
+        'username',
+        'displayName',
+        'role',
+        'studentId',
+        'department',
+        'positionTitle',
+        'email',
+        'phone',
+        'customPassword',
+      ],
+      [
+        [
+          'std_69104901',
+          'นศพ. ธีรภัทร สุรินทร์',
+          'student',
+          '69104901',
+          'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
+          'นักศึกษาแพทย์ชั้นปีที่ 4',
+          '69104901@student.surinmec.ac.th',
+          '081-234-5601',
+          '',
+        ],
+        [
+          'dr_somchai_p',
+          'นพ. สมชาย พิทักษ์ชน',
+          'faculty',
+          '',
+          'กลุ่มงานศัลยศาสตร์',
+          'อาจารย์แพทย์ศัลยศาสตร์',
+          'somchai.p@surinhospital.go.th',
+          'ภายใน 1420',
+          'Surin#2026Med',
+        ],
+      ]
+    );
+  };
+
+  const handleUploadAccountCsv = (file: File) => {
+    setManageError(null);
+    setManageMessage(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = typeof reader.result === 'string' ? reader.result : '';
+      const sheet = parseCsvContent(text);
+      const parsed: CsvAccountImportRow[] = [];
+      const warnings: string[] = [];
+
+      sheet.rows.forEach(({ rowNumber, data }) => {
+        const rawUsername = (data.username || data['ชื่อผู้ใช้'] || '').trim();
+        const displayName = (data.displayName || data['ชื่อ-สกุล'] || rawUsername).trim();
+        const roleRaw = (data.role || data['บทบาท'] || 'student').trim().toLowerCase();
+        const role: UserRole =
+          roleRaw === 'faculty' || roleRaw === 'อาจารย์แพทย์'
+            ? 'faculty'
+            : roleRaw === 'course_officer' || roleRaw === 'นักวิชาการ'
+              ? 'course_officer'
+              : roleRaw === 'admin' || roleRaw === 'แอดมิน'
+                ? 'admin'
+                : 'student';
+
+        if (!rawUsername) {
+          warnings.push(`แถวที่ ${rowNumber}: ไม่มี username จึงข้ามรายการนี้`);
+          return;
+        }
+        parsed.push({
+          username: rawUsername,
+          displayName,
+          role,
+          studentId: (data.studentId || data['รหัสนักศึกษา'] || '').trim() || undefined,
+          department: (data.department || data['กลุ่มงาน'] || '').trim() || undefined,
+          positionTitle: (data.positionTitle || data['ตำแหน่ง'] || '').trim() || undefined,
+          email: (data.email || data['อีเมล'] || '').trim() || undefined,
+          phone: (data.phone || data['เบอร์โทร'] || '').trim() || undefined,
+          customPassword: (data.customPassword || data['รหัสผ่าน'] || '').trim() || undefined,
+        });
+      });
+
+      setCsvFilename(file.name);
+      setCsvImportRows(parsed);
+      setCsvParseWarnings(warnings);
+    };
+    reader.readAsText(file, 'utf-8');
+  };
+
+  const handleExecuteCsvAccountImport = async () => {
+    if (!authToken || csvImportRows.length === 0) return;
+    setCsvImporting(true);
+    setManageError(null);
+    setManageMessage(null);
+    try {
+      const result = await importMemberAccountsCsv(authToken, csvImportRows);
+      if (!result.ok) {
+        setManageError(result.error ?? 'นำเข้าบัญชีจาก CSV ไม่สำเร็จ');
+        return;
+      }
+      if (result.credentials.length > 0) {
+        setIssuedSlips((prev) => {
+          const map = new Map(prev.map((s) => [s.username, s]));
+          result.credentials.forEach((c) => map.set(c.username, c));
+          return Array.from(map.values());
+        });
+      }
+      setManageMessage(
+        `นำเข้าบัญชีสำเร็จ ${result.createdCount} บัญชี` +
+          (result.skippedErrors.length > 0
+            ? ` (ข้าม/มีอยู่แล้ว ${result.skippedErrors.length} รายการ)`
+            : '')
+      );
+      if (result.skippedErrors.length > 0) {
+        setCsvParseWarnings(result.skippedErrors.slice(0, 8));
+      } else {
+        setCsvImportRows([]);
+        setCsvFilename(null);
+      }
+      await loadManagedUsers(authToken);
+      await loadBootstrapStatus();
+    } catch {
+      setManageError('เกิดข้อผิดพลาดในการสร้างบัญชีจาก CSV');
+    } finally {
+      setCsvImporting(false);
+    }
   };
 
   const filteredDirectory = useMemo(() => {
@@ -1286,6 +1425,140 @@ export function AuthPortalModal({
                   </div>
                 </div>
               )}
+
+              {/* Bulk CSV Account Import Card */}
+              <div className="border border-sky-200 bg-sky-50/40 rounded-xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                      <FileSpreadsheet className="w-4 h-4 text-[#08347A]" aria-hidden="true" />
+                      นำเข้าบัญชีผู้ใช้และออกรหัสผ่านจาก CSV (Bulk Member Import)
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      อัปโหลดรายชื่อนักศึกษาแพทย์หรืออาจารย์แพทย์จากไฟล์ .csv เพื่อสร้างบัญชีและรับใบแจ้งรหัสผ่านทีเดียวทั้งรุ่น
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDownloadSampleAccountCsv}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      ดาวน์โหลด CSV ตัวอย่าง
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowCsvPanel((v) => !v)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                      {showCsvPanel ? 'ซ่อนแผงนำเข้า CSV' : 'เลือกไฟล์ CSV นำเข้า'}
+                    </button>
+                  </div>
+                </div>
+
+                {showCsvPanel && (
+                  <div className="pt-2 border-t border-sky-200/80 space-y-3">
+                    <input
+                      ref={csvAccountFileRef}
+                      type="file"
+                      accept=".csv,text/csv"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleUploadAccountCsv(file);
+                        e.target.value = '';
+                      }}
+                      className="hidden"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg p-3">
+                      <div className="text-xs text-slate-600">
+                        {csvFilename ? (
+                          <span>
+                            ไฟล์ที่เลือก: <strong className="text-slate-900">{csvFilename}</strong>{' '}
+                            (<span className="tabular-nums">{csvImportRows.length}</span> แถวพร้อมนำเข้า)
+                          </span>
+                        ) : (
+                          'รองรับคอลัมน์ username, displayName, role (student/faculty/course_officer), studentId, department, positionTitle, email, phone, customPassword'
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => csvAccountFileRef.current?.click()}
+                        className="px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 border border-sky-200 rounded-md hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        อัปโหลดไฟล์ .csv
+                      </button>
+                    </div>
+
+                    {csvParseWarnings.length > 0 && (
+                      <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-[11px] text-amber-900 space-y-0.5">
+                        {csvParseWarnings.map((w, idx) => (
+                          <div key={idx}>{w}</div>
+                        ))}
+                      </div>
+                    )}
+
+                    {csvImportRows.length > 0 && (
+                      <div className="space-y-2.5">
+                        <div className="max-h-44 overflow-auto border border-slate-200 rounded-lg bg-white">
+                          <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                              <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                                <th className="py-2 px-3">Username</th>
+                                <th className="py-2 px-3">ชื่อ-สกุล</th>
+                                <th className="py-2 px-3">บทบาท</th>
+                                <th className="py-2 px-3">กลุ่มงาน / รหัส</th>
+                                <th className="py-2 px-3">รหัสผ่าน</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-200">
+                              {csvImportRows.slice(0, 20).map((row, idx) => (
+                                <tr key={`${row.username}-${idx}`}>
+                                  <td className="py-1.5 px-3 font-mono font-semibold text-[#0F2A4A]">
+                                    {row.username}
+                                  </td>
+                                  <td className="py-1.5 px-3 text-slate-900">{row.displayName}</td>
+                                  <td className="py-1.5 px-3 text-slate-600">{ROLE_LABELS[row.role]}</td>
+                                  <td className="py-1.5 px-3 text-slate-500">
+                                    {row.studentId || row.department || '-'}
+                                  </td>
+                                  <td className="py-1.5 px-3 font-mono text-[#0F766E]">
+                                    {row.customPassword ? 'กำหนดเอง' : 'สุ่มอัตโนมัติ'}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCsvImportRows([]);
+                              setCsvFilename(null);
+                              setCsvParseWarnings([]);
+                            }}
+                            className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+                          >
+                            ล้างรายการ
+                          </button>
+                          <button
+                            type="button"
+                            disabled={csvImporting}
+                            onClick={() => void handleExecuteCsvAccountImport()}
+                            className="px-4 py-1.5 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0D625B] rounded-lg cursor-pointer disabled:opacity-60"
+                          >
+                            {csvImporting
+                              ? 'กำลังสร้างบัญชี...'
+                              : `ยืนยันสร้างบัญชี ${csvImportRows.length} รายการ & ออกใบแจ้งรหัสผ่าน`}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
 
               {/* Create New Member Form (CRUD: Create) */}
               <form

@@ -1,4 +1,8 @@
-import { RoomBooking, RoomBookingDurationMode } from '../types/medicalSchool';
+import {
+  RoomBooking,
+  RoomBookingDurationMode,
+  RoomEquipmentItem,
+} from '../types/medicalSchool';
 
 export const THAI_MONTHS_SHORT = [
   'ม.ค.',
@@ -222,3 +226,238 @@ export function buildBookingNotificationContent(params: {
     lineMessage: textBody,
   };
 }
+
+export interface EquipmentAvailabilityInfo {
+  item: RoomEquipmentItem;
+  reservedCount: number;
+  remainingCount: number;
+}
+
+export function getEquipmentAvailability(params: {
+  equipmentCatalog: RoomEquipmentItem[];
+  existingBookings: RoomBooking[];
+  dates: string[];
+  slots: string[];
+  allSlots: string[];
+  excludeBookingId?: string;
+}): EquipmentAvailabilityInfo[] {
+  const {
+    equipmentCatalog,
+    existingBookings,
+    dates,
+    slots,
+    allSlots,
+    excludeBookingId,
+  } = params;
+  const targetDateSet = new Set(dates);
+  const targetSlotSet = new Set(slots);
+
+  const overlappingBookings = existingBookings.filter((b) => {
+    if (b.id === excludeBookingId) return false;
+    if (b.status !== 'ยืนยันการจอง' && b.status !== 'รออนุมัติ') return false;
+    if (!Array.isArray(b.requestedEquipment) || b.requestedEquipment.length === 0) return false;
+    const bDates = getBookingCoveredDates(b);
+    if (!bDates.some((d) => targetDateSet.has(d))) return false;
+    const bSlots = getBookingCoveredSlots(b, allSlots);
+    return bSlots.some((s) => targetSlotSet.has(s));
+  });
+
+  return equipmentCatalog.map((item) => {
+    // Sum max concurrent reserved units across overlapping date+slot pairs
+    let peakReserved = 0;
+    for (const d of dates) {
+      for (const s of slots) {
+        let countForSlot = 0;
+        for (const b of overlappingBookings) {
+          const bDates = getBookingCoveredDates(b);
+          const bSlots = getBookingCoveredSlots(b, allSlots);
+          if (bDates.includes(d) && bSlots.includes(s)) {
+            const req = b.requestedEquipment?.find((e) => e.equipmentId === item.id);
+            if (req) countForSlot += Math.max(0, req.quantity);
+          }
+        }
+        if (countForSlot > peakReserved) peakReserved = countForSlot;
+      }
+    }
+    if (dates.length === 0 || slots.length === 0) {
+      peakReserved = 0;
+    }
+    return {
+      item,
+      reservedCount: peakReserved,
+      remainingCount: Math.max(0, item.totalUnits - peakReserved),
+    };
+  });
+}
+
+function getBangkokDateTimeParts(now = new Date()): { dateIso: string; minutesOfDay: number } {
+  const bkkStr = now.toLocaleString('sv-SE', { timeZone: 'Asia/Bangkok' });
+  const [datePart, timePart] = bkkStr.split(' ');
+  const [hh, mm] = (timePart ?? '00:00:00').split(':').map(Number);
+  return {
+    dateIso: datePart ?? '',
+    minutesOfDay: (Number.isFinite(hh) ? hh : 0) * 60 + (Number.isFinite(mm) ? mm : 0),
+  };
+}
+
+export function parseSlotStartEndMinutes(
+  timeSlot: string,
+  coveredSlots?: string[]
+): { startMinutes: number; endMinutes: number } {
+  const source =
+    Array.isArray(coveredSlots) && coveredSlots.length > 0
+      ? `${coveredSlots[0]} | ${coveredSlots[coveredSlots.length - 1]}`
+      : timeSlot;
+  const matches = Array.from(source.matchAll(/(\d{1,2}):(\d{2})/g));
+  if (matches.length >= 2) {
+    const first = matches[0];
+    const last = matches[matches.length - 1];
+    const startMinutes = Number(first[1]) * 60 + Number(first[2]);
+    const endMinutes = Number(last[1]) * 60 + Number(last[2]);
+    return {
+      startMinutes: Number.isFinite(startMinutes) ? startMinutes : 8 * 60,
+      endMinutes: Number.isFinite(endMinutes) && endMinutes > startMinutes ? endMinutes : startMinutes + 120,
+    };
+  }
+  return { startMinutes: 8 * 60, endMinutes: 10 * 60 };
+}
+
+export function isBookingNoShowOverdue(
+  booking: RoomBooking,
+  now = new Date(),
+  graceMinutes = 20
+): boolean {
+  if (booking.status !== 'ยืนยันการจอง') return false;
+  if (booking.checkedInAt || booking.autoReleasedAt) return false;
+  const dates = getBookingCoveredDates(booking);
+  const firstDate = dates[0] ?? booking.dateIso;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(firstDate)) return false;
+
+  const { dateIso: todayBkk, minutesOfDay } = getBangkokDateTimeParts(now);
+  if (firstDate < todayBkk) return true;
+  if (firstDate > todayBkk) return false;
+  const { startMinutes } = parseSlotStartEndMinutes(booking.timeSlot, booking.coveredTimeSlots);
+  return minutesOfDay >= startMinutes + graceMinutes;
+}
+
+function escapeIcsText(raw: string): string {
+  return raw
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n');
+}
+
+function toUtcIcsTimestamp(dateIso: string, minutesOfDay: number): string {
+  const [y, m, d] = dateIso.split('-').map(Number);
+  // Asia/Bangkok is UTC+7
+  const utcMs = Date.UTC(y, m - 1, d, 0, minutesOfDay - 7 * 60, 0);
+  const dt = new Date(utcMs);
+  const yyyy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  const hh = String(dt.getUTCHours()).padStart(2, '0');
+  const min = String(dt.getUTCMinutes()).padStart(2, '0');
+  return `${yyyy}${mm}${dd}T${hh}${min}00Z`;
+}
+
+export function generateRoomBookingIcs(
+  booking: RoomBooking,
+  roomName: string,
+  location = 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์'
+): string {
+  const dates = getBookingCoveredDates(booking);
+  const targetDate = dates[0] ?? booking.dateIso;
+  const { startMinutes, endMinutes } = parseSlotStartEndMinutes(
+    booking.timeSlot,
+    booking.coveredTimeSlots
+  );
+  const dtStamp = toUtcIcsTimestamp(targetDate, startMinutes);
+  const dtStart = toUtcIcsTimestamp(targetDate, startMinutes);
+  const dtEnd = toUtcIcsTimestamp(targetDate, endMinutes);
+
+  const equipmentLine =
+    booking.requestedEquipment && booking.requestedEquipment.length > 0
+      ? `อุปกรณ์โสต/คลินิก: ${booking.requestedEquipment
+          .map((eq) => `${eq.equipmentName} (${eq.quantity})`)
+          .join(', ')}`
+      : '';
+  const descriptionParts = [
+    `วัตถุประสงค์: ${booking.purpose}`,
+    booking.bookingReason ? `เหตุผล: ${booking.bookingReason}` : '',
+    `ผู้ขอจอง: ${booking.bookedBy} (${booking.attendeesCount} คน)`,
+    equipmentLine,
+    dates.length > 1 ? `ครอบคลุมวันที่: ${dates.join(', ')}` : '',
+    `รหัสอ้างอิง: ${booking.id}`,
+  ].filter(Boolean);
+
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//SurinMEC//RoomBookingPortal//TH',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${booking.id}@surinmec.hospital`,
+    `DTSTAMP:${dtStamp}`,
+    `DTSTART:${dtStart}`,
+    `DTEND:${dtEnd}`,
+    `SUMMARY:${escapeIcsText(`[ศพค. รพ.สุรินทร์] ${booking.title}`)}`,
+    `LOCATION:${escapeIcsText(`${roomName} · ${location}`)}`,
+    `DESCRIPTION:${escapeIcsText(descriptionParts.join('\n'))}`,
+    'STATUS:CONFIRMED',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+}
+
+export function downloadBookingIcs(
+  booking: RoomBooking,
+  roomName: string,
+  location?: string
+): void {
+  const ics = generateRoomBookingIcs(booking, roomName, location);
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `SurinMEC_Room_${booking.dateIso}_${booking.id}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export function buildGoogleCalendarUrl(
+  booking: RoomBooking,
+  roomName: string,
+  location = 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์'
+): string {
+  const dates = getBookingCoveredDates(booking);
+  const targetDate = dates[0] ?? booking.dateIso;
+  const { startMinutes, endMinutes } = parseSlotStartEndMinutes(
+    booking.timeSlot,
+    booking.coveredTimeSlots
+  );
+  const dtStart = toUtcIcsTimestamp(targetDate, startMinutes);
+  const dtEnd = toUtcIcsTimestamp(targetDate, endMinutes);
+  const details = [
+    `ห้อง: ${roomName}`,
+    `วัตถุประสงค์: ${booking.purpose}`,
+    booking.bookingReason ? `เหตุผล: ${booking.bookingReason}` : '',
+    `ผู้ขอจอง: ${booking.bookedBy} (${booking.attendeesCount} คน)`,
+    `รหัสการจอง: ${booking.id}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `[ศพค. รพ.สุรินทร์] ${booking.title}`,
+    dates: `${dtStart}/${dtEnd}`,
+    details,
+    location: `${roomName} · ${location}`,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+

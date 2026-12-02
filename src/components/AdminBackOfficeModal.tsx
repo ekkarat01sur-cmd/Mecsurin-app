@@ -50,6 +50,8 @@ import {
   OrganizationProfileConfig,
   OsceEvaluationRecord,
   OsceExam,
+  PdpaDataRequest,
+  PdpaRightRequestStatus,
   PersonnelYearTag,
   PreceptorFeedback,
   ProcedureQuota,
@@ -57,6 +59,7 @@ import {
   ResearchProject,
   RoomBooking,
   RoomBookingDurationMode,
+  RoomEquipmentItem,
   RoomResource,
   StudentCourseScore,
   StudentPhotoMap,
@@ -68,6 +71,7 @@ import {
 import { PRESET_INSTITUTIONAL_IMAGES } from '../data/initialInstitutionalData';
 import { PRESET_MEMBER_PORTRAITS } from '../data/initialMedicalData';
 import { createDefaultEnabledItemsMap } from '../data/evaluationFormsSchema';
+import { sanitizeAttachmentUrl } from '../utils/attachmentUtils';
 import { sanitizeAvatarUrlInput, sanitizeExternalLinkUrl } from '../utils/imageUtils';
 import { CsvImportPresetKey } from '../utils/csvImportUtils';
 import { DURATION_MODE_LABELS, formatBookingDateSpan } from '../utils/roomBookingUtils';
@@ -129,6 +133,14 @@ interface AdminBackOfficeModalProps {
   onSaveRoomBookings: (next: RoomBooking[]) => void;
   rooms: RoomResource[];
   onSaveRooms: (next: RoomResource[]) => void;
+  roomEquipment?: RoomEquipmentItem[];
+  onSaveRoomEquipment?: (next: RoomEquipmentItem[]) => void;
+  pdpaRequests?: PdpaDataRequest[];
+  onResolvePdpaRequest?: (
+    id: string,
+    status: PdpaRightRequestStatus,
+    resolutionNote?: string
+  ) => Promise<{ ok: boolean; error?: string }> | void;
   quotas: ProcedureQuota[];
   onSaveQuotas: (next: ProcedureQuota[]) => void;
   clinicalSkills: ClinicalSkillMasteryItem[];
@@ -237,6 +249,10 @@ export function AdminBackOfficeModal({
   onSaveRoomBookings,
   rooms,
   onSaveRooms,
+  roomEquipment = [],
+  onSaveRoomEquipment,
+  pdpaRequests = [],
+  onResolvePdpaRequest,
   quotas,
   onSaveQuotas,
   clinicalSkills,
@@ -275,6 +291,7 @@ export function AdminBackOfficeModal({
   const [subEntity, setSubEntity] = useState<string>('orgProfile');
   const [confirmFactoryReset, setConfirmFactoryReset] = useState(false);
   const [csvWizardOpen, setCsvWizardOpen] = useState(false);
+  const [pdpaNotesDraft, setPdpaNotesDraft] = useState<Record<string, string>>({});
   const backupFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -497,6 +514,7 @@ export function AdminBackOfficeModal({
                   { id: 'leaveRequests', label: `ใบลาปฏิบัติงาน (${leaveRequests.length})` },
                   { id: 'roomBookings', label: `การจองห้องประชุม (${roomBookings.length})` },
                   { id: 'rooms', label: `ห้องประชุม/ห้องฝึกทักษะ (${rooms.length})` },
+                  { id: 'roomEquipment', label: `อุปกรณ์โสตฯ/Sim (${roomEquipment.length})` },
                 ].map((sub) => (
                   <button
                     key={sub.id}
@@ -1076,6 +1094,20 @@ export function AdminBackOfficeModal({
                 { key: 'author', label: 'หน่วยงาน / ผู้ประกาศ', type: 'text', required: true },
                 { key: 'urgent', label: 'ทำเครื่องหมายเป็นประกาศด่วน (Urgent)', type: 'checkbox' },
                 { key: 'summary', label: 'เนื้อหาข่าวประชาสัมพันธ์', type: 'textarea', required: true, colSpan: 2 },
+                {
+                  key: 'attachmentUrl',
+                  label: 'เอกสารแนบ PDF (ไม่บังคับ)',
+                  type: 'pdf',
+                  attachmentNameKey: 'attachmentName',
+                  colSpan: 2,
+                },
+                {
+                  key: 'attachmentName',
+                  label: 'ชื่อไฟล์เอกสารแนบ PDF',
+                  type: 'text',
+                  placeholder: 'เช่น กำหนดการสอบ_OSCE.pdf',
+                  colSpan: 2,
+                },
               ]}
               createDefaults={() => ({
                 imageUrl: '',
@@ -1085,22 +1117,33 @@ export function AdminBackOfficeModal({
                 author: 'ฝ่ายวิชาการ ศพค. รพ.สุรินทร์',
                 urgent: false,
                 summary: '',
+                attachmentUrl: '',
+                attachmentName: '',
               })}
               toFormValues={(a) => ({
                 ...a,
                 imageUrl: a.imageUrl ?? '',
                 urgent: Boolean(a.urgent),
+                attachmentUrl: a.attachmentUrl ?? '',
+                attachmentName: a.attachmentName ?? '',
               })}
-              fromFormValues={(v, existing) => ({
-                id: existing?.id ?? `ann-${Date.now()}`,
-                imageUrl: sanitizeAvatarUrlInput(String(v.imageUrl ?? '')) ?? undefined,
-                title: String(v.title).trim(),
-                category: v.category as Announcement['category'],
-                date: String(v.date).trim(),
-                author: String(v.author).trim(),
-                summary: String(v.summary).trim(),
-                urgent: Boolean(v.urgent),
-              })}
+              fromFormValues={(v, existing) => {
+                const safeAttachmentUrl = sanitizeAttachmentUrl(String(v.attachmentUrl ?? ''));
+                return {
+                  id: existing?.id ?? `ann-${Date.now()}`,
+                  imageUrl: sanitizeAvatarUrlInput(String(v.imageUrl ?? '')) ?? undefined,
+                  title: String(v.title).trim(),
+                  category: v.category as Announcement['category'],
+                  date: String(v.date).trim(),
+                  author: String(v.author).trim(),
+                  summary: String(v.summary).trim(),
+                  urgent: Boolean(v.urgent),
+                  attachmentUrl: safeAttachmentUrl,
+                  attachmentName: safeAttachmentUrl
+                    ? String(v.attachmentName ?? '').trim() || 'เอกสารแนบประกาศ.pdf'
+                    : undefined,
+                };
+              }}
               onCreate={(item) => {
                 onSaveAnnouncements([item, ...announcements]);
                 onNotify('เผยแพร่ข่าวประชาสัมพันธ์ใหม่เรียบร้อยแล้ว');
@@ -2019,6 +2062,20 @@ export function AdminBackOfficeModal({
                 },
                 { key: 'approvedBy', label: 'ผู้อนุมัติ', type: 'text' },
                 { key: 'rejectionNote', label: 'หมายเหตุ / เหตุผลไม่อนุมัติ', type: 'text' },
+                {
+                  key: 'attachmentUrl',
+                  label: 'กำหนดการ / เอกสารแนบ PDF (ไม่บังคับ)',
+                  type: 'pdf',
+                  attachmentNameKey: 'attachmentName',
+                  colSpan: 2,
+                },
+                {
+                  key: 'attachmentName',
+                  label: 'ชื่อไฟล์เอกสารแนบ PDF',
+                  type: 'text',
+                  placeholder: 'เช่น กำหนดการประชุมวิชาการ.pdf',
+                  colSpan: 2,
+                },
               ]}
               createDefaults={() => ({
                 roomId: rooms[0]?.id ?? 'room-1',
@@ -2034,6 +2091,8 @@ export function AdminBackOfficeModal({
                 status: 'ยืนยันการจอง',
                 approvedBy: currentUserName,
                 rejectionNote: '',
+                attachmentUrl: '',
+                attachmentName: '',
               })}
               toFormValues={(b) => ({
                 id: b.id,
@@ -2050,12 +2109,15 @@ export function AdminBackOfficeModal({
                 status: b.status,
                 approvedBy: b.approvedBy ?? '',
                 rejectionNote: b.rejectionNote ?? '',
+                attachmentUrl: b.attachmentUrl ?? '',
+                attachmentName: b.attachmentName ?? '',
               })}
               fromFormValues={(v, existing) => {
                 const start = String(v.dateIso).trim();
                 const endRaw = String(v.endDateIso ?? '').trim();
                 const mode = (String(v.durationMode ?? 'single_slot').trim() ||
                   'single_slot') as RoomBookingDurationMode;
+                const safeAttachmentUrl = sanitizeAttachmentUrl(String(v.attachmentUrl ?? ''));
                 return {
                   id: existing?.id ?? `book-${Date.now()}`,
                   roomId: String(v.roomId).trim(),
@@ -2078,6 +2140,14 @@ export function AdminBackOfficeModal({
                   approvedBy: String(v.approvedBy ?? '').trim() || undefined,
                   rejectionNote: String(v.rejectionNote ?? '').trim() || undefined,
                   notificationLog: existing?.notificationLog,
+                  requestedEquipment: existing?.requestedEquipment,
+                  checkedInAt: existing?.checkedInAt,
+                  checkInMethod: existing?.checkInMethod,
+                  autoReleasedAt: existing?.autoReleasedAt,
+                  attachmentUrl: safeAttachmentUrl,
+                  attachmentName: safeAttachmentUrl
+                    ? String(v.attachmentName ?? '').trim() || 'เอกสารแนบการจอง.pdf'
+                    : undefined,
                 };
               }}
               onCreate={(item) => {
@@ -2153,6 +2223,66 @@ export function AdminBackOfficeModal({
               }}
               csvImportPreset="rooms"
               onBatchReplaceItems={onSaveRooms}
+              onNotify={onNotify}
+            />
+          )}
+
+          {domain === 'shifts' && subEntity === 'roomEquipment' && onSaveRoomEquipment && (
+            <AdminEntityCrudList<RoomEquipmentItem>
+              title="รายการอุปกรณ์โสตทัศนูปกรณ์และชุดฝึกทักษะประจำห้อง"
+              subtitle="เพิ่ม แก้ไข จำนวนคงคลัง หรือลบรายการอุปกรณ์ที่เปิดให้จองร่วมกับห้องเรียน/ห้องประชุม"
+              items={roomEquipment}
+              getId={(eq) => eq.id}
+              getBadge={(eq) => `${eq.category} · ${eq.totalUnits} ชุด`}
+              getTitle={(eq) => eq.name}
+              getMeta={(eq) => eq.note || 'เบิก-คืนผ่านเคาน์เตอร์สำนักงาน ศพค.'}
+              fields={[
+                { key: 'name', label: 'ชื่ออุปกรณ์', type: 'text', required: true, colSpan: 2 },
+                {
+                  key: 'category',
+                  label: 'หมวดหมู่อุปกรณ์',
+                  type: 'select',
+                  options: [
+                    { value: 'โสตทัศนูปกรณ์', label: 'โสตทัศนูปกรณ์' },
+                    { value: 'อุปกรณ์ฝึกทักษะคลินิก', label: 'อุปกรณ์ฝึกทักษะคลินิก' },
+                    { value: 'การประชุมทางไกล', label: 'การประชุมทางไกล' },
+                  ],
+                },
+                { key: 'totalUnits', label: 'จำนวนคงคลัง (ชุด)', type: 'number', min: 1, max: 100, required: true },
+                { key: 'note', label: 'หมายเหตุการใช้งาน', type: 'text', colSpan: 2 },
+              ]}
+              createDefaults={() => ({
+                name: '',
+                category: 'โสตทัศนูปกรณ์',
+                totalUnits: 2,
+                note: '',
+              })}
+              toFormValues={(eq) => ({
+                id: eq.id,
+                name: eq.name,
+                category: eq.category,
+                totalUnits: eq.totalUnits,
+                note: eq.note ?? '',
+              })}
+              fromFormValues={(v, existing) => ({
+                id: existing?.id ?? `eq-${Date.now()}`,
+                name: String(v.name).trim(),
+                category: v.category as RoomEquipmentItem['category'],
+                totalUnits: Math.max(1, Number(v.totalUnits) || 1),
+                note: String(v.note ?? '').trim() || undefined,
+              })}
+              onCreate={(item) => {
+                onSaveRoomEquipment([...roomEquipment, item]);
+                onNotify('เพิ่มอุปกรณ์ประจำห้องเรียบร้อยแล้ว');
+              }}
+              onUpdate={(item) => {
+                onSaveRoomEquipment(roomEquipment.map((x) => (x.id === item.id ? item : x)));
+                onNotify('อัปเดตรายการอุปกรณ์เรียบร้อยแล้ว');
+              }}
+              onDelete={(id) => {
+                onSaveRoomEquipment(roomEquipment.filter((x) => x.id !== id));
+                onNotify('ลบรายการอุปกรณ์แล้ว');
+              }}
               onNotify={onNotify}
             />
           )}
@@ -3239,6 +3369,106 @@ export function AdminBackOfficeModal({
                   onNotify('ลบรายการ QR Code แล้ว');
                 }}
               />
+
+              {/* PDPA Data Subject Rights Requests Management */}
+              <div className="bg-white border border-sky-200 rounded-xl p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#04183B] flex items-center gap-2">
+                      <Shield className="w-4 h-4 text-[#0D9488]" aria-hidden="true" />
+                      <span>คำร้องขอใช้สิทธิเจ้าของข้อมูลส่วนบุคคล PDPA ({pdpaRequests.length})</span>
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      ตรวจสอบและบันทึกผลการดำเนินการคำร้องขอสำเนา แก้ไข หรือระงับใช้ข้อมูลของสมาชิก ศพค.
+                    </p>
+                  </div>
+                </div>
+
+                {pdpaRequests.length === 0 ? (
+                  <div className="text-xs text-slate-500 py-4 text-center bg-slate-50 rounded-lg border border-slate-200">
+                    ยังไม่มีคำร้องขอใช้สิทธิ PDPA ค้างพิจารณาในระบบ
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg overflow-hidden">
+                    {pdpaRequests.map((req) => {
+                      const noteDraft =
+                        pdpaNotesDraft[req.id] ?? req.resolutionNote ?? '';
+                      return (
+                        <div key={req.id} className="p-4 space-y-2.5 text-xs bg-white">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="font-semibold text-slate-900">
+                              {req.requesterName}{' '}
+                              <span className="font-mono text-slate-500">
+                                (@{req.requesterUsername} · {req.requesterRole})
+                              </span>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 text-[11px] font-semibold rounded-md border ${
+                                req.status === 'ดำเนินการแล้ว'
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : req.status === 'กำลังตรวจสอบ'
+                                    ? 'bg-sky-50 text-[#08347A] border-sky-200'
+                                    : req.status === 'ปฏิเสธคำร้อง'
+                                      ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                              }`}
+                            >
+                              {req.status}
+                            </span>
+                          </div>
+                          <div className="text-slate-700">{req.detail}</div>
+                          <div className="text-[11px] text-slate-500 tabular-nums">
+                            ประเภท: {req.requestType} · ยื่นเมื่อ {req.submittedAtLabel}
+                            {req.resolvedBy ? ` · ผู้ดำเนินการ: ${req.resolvedBy}` : ''}
+                          </div>
+                          {onResolvePdpaRequest && (
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                              <input
+                                type="text"
+                                value={noteDraft}
+                                onChange={(e) =>
+                                  setPdpaNotesDraft((prev) => ({
+                                    ...prev,
+                                    [req.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="หมายเหตุผลการตรวจสอบ / เลขที่เอกสารตอบกลับ..."
+                                className="flex-1 px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-md"
+                              />
+                              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                {(
+                                  [
+                                    'กำลังตรวจสอบ',
+                                    'ดำเนินการแล้ว',
+                                    'ปฏิเสธคำร้อง',
+                                  ] as PdpaRightRequestStatus[]
+                                ).map((nextStatus) => (
+                                  <button
+                                    key={nextStatus}
+                                    type="button"
+                                    onClick={() =>
+                                      void onResolvePdpaRequest(req.id, nextStatus, noteDraft)
+                                    }
+                                    className={`px-2.5 py-1.5 text-[11px] font-medium rounded-md border cursor-pointer ${
+                                      nextStatus === 'ดำเนินการแล้ว'
+                                        ? 'bg-emerald-700 text-white border-emerald-700 hover:bg-emerald-800'
+                                        : nextStatus === 'ปฏิเสธคำร้อง'
+                                          ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                                          : 'bg-sky-50 text-[#08347A] border-sky-200 hover:bg-sky-100'
+                                    }`}
+                                  >
+                                    {nextStatus}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
 
               {/* Backup / Restore / Factory Reset */}
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4">

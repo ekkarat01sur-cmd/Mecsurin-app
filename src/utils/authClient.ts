@@ -1345,3 +1345,144 @@ export async function resolvePasswordResetRequest(
   return { ok: true };
 }
 
+export interface CsvAccountImportRow {
+  username: string;
+  displayName: string;
+  role: UserRole;
+  studentId?: string;
+  department?: string;
+  positionTitle?: string;
+  email?: string;
+  phone?: string;
+  affiliation?: string;
+  customPassword?: string;
+}
+
+export interface CsvAccountImportResult {
+  ok: boolean;
+  createdCount: number;
+  skippedErrors: string[];
+  credentials: IssuedCredentialSlip[];
+  error?: string;
+}
+
+export async function importMemberAccountsCsv(
+  token: string,
+  rows: CsvAccountImportRow[]
+): Promise<CsvAccountImportResult> {
+  if (!token.startsWith('static.')) {
+    const serverRes = await tryServerFetch('/api/auth/users/import-csv', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ rows }),
+    });
+    if (serverRes.available && serverRes.data) {
+      const ok = serverRes.status >= 200 && serverRes.status < 300;
+      return {
+        ok,
+        createdCount: Number(serverRes.data.createdCount ?? 0),
+        skippedErrors: Array.isArray(serverRes.data.skippedErrors)
+          ? (serverRes.data.skippedErrors as string[])
+          : [],
+        credentials: Array.isArray(serverRes.data.credentials)
+          ? (serverRes.data.credentials as IssuedCredentialSlip[])
+          : [],
+        error: serverRes.data.error as string | undefined,
+      };
+    }
+  }
+
+  const accounts = loadStaticAccountsMap();
+  const actor = resolveStaticActor(token, accounts);
+  if (!actor || (actor.role !== 'admin' && actor.role !== 'course_officer')) {
+    return {
+      ok: false,
+      createdCount: 0,
+      skippedErrors: [],
+      credentials: [],
+      error: 'สงวนสิทธิ์เฉพาะผู้ดูแลระบบหรือนักวิชาการประจำรายวิชา',
+    };
+  }
+
+  const credentials: IssuedCredentialSlip[] = [];
+  const skippedErrors: string[] = [];
+
+  for (let i = 0; i < rows.length; i += 1) {
+    const r = rows[i];
+    const cleanUsername = (r.username || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]/g, '');
+    if (cleanUsername.length < 3 || cleanUsername.length > 40) {
+      skippedErrors.push(
+        `แถวที่ ${i + 1}: username "${r.username}" ต้องเป็น a-z/0-9/._- ยาว 3–40 ตัวอักษร`
+      );
+      continue;
+    }
+    if (accounts.has(cleanUsername)) {
+      skippedErrors.push(`แถวที่ ${i + 1}: username "${cleanUsername}" มีอยู่ในระบบแล้ว`);
+      continue;
+    }
+    if (
+      actor.role === 'course_officer' &&
+      (r.role === 'admin' || r.role === 'course_officer')
+    ) {
+      skippedErrors.push(
+        `แถวที่ ${i + 1}: "${cleanUsername}" สิทธิ์นักวิชาการไม่สามารถสร้างบัญชีระดับ ${r.role}`
+      );
+      continue;
+    }
+    const cleanCustomPw = r.customPassword?.trim() || '';
+    if (cleanCustomPw && (cleanCustomPw.length < 8 || cleanCustomPw.length > 72)) {
+      skippedErrors.push(
+        `แถวที่ ${i + 1}: รหัสผ่านของ "${cleanUsername}" ต้องยาว 8–72 ตัวอักษร`
+      );
+      continue;
+    }
+
+    const plainPassword = cleanCustomPw || generateReadableTemporaryPassword();
+    const { salt, passwordHash } = await hashPasswordWeb(plainPassword);
+    const created: StoredStaticAccount = {
+      username: cleanUsername,
+      role: r.role,
+      level: r.role === 'student' ? 1 : r.role === 'faculty' ? 2 : 3,
+      displayName: r.displayName?.trim() || cleanUsername,
+      affiliation:
+        r.affiliation?.trim() || 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
+      department: r.department?.trim() || undefined,
+      positionTitle: r.positionTitle?.trim() || undefined,
+      email: r.email?.trim() || undefined,
+      phone: r.phone?.trim() || undefined,
+      studentId: r.role === 'student' ? r.studentId?.trim() || undefined : undefined,
+      status: 'ใช้งานปกติ',
+      assignedCourseCodes:
+        actor.role === 'course_officer' && r.role === 'faculty'
+          ? actor.assignedCourseCodes
+          : undefined,
+      salt,
+      passwordHash,
+      mustChangePassword: true,
+    };
+    accounts.set(cleanUsername, created);
+    credentials.push({
+      username: created.username,
+      displayName: created.displayName,
+      role: created.role,
+      affiliation: created.affiliation,
+      temporaryPassword: plainPassword,
+    });
+  }
+
+  saveStaticAccounts(accounts.values());
+  return {
+    ok: true,
+    createdCount: credentials.length,
+    skippedErrors,
+    credentials,
+  };
+}
+
+

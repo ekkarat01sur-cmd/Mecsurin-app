@@ -7,6 +7,7 @@ import {
   ReferenceCheckoutRecord,
   ResearchProject,
   RoomBooking,
+  RoomEquipmentItem,
   RoomResource,
   UserRole,
   WelfareRequest,
@@ -35,8 +36,11 @@ interface LibraryResearchSectionProps {
   rooms: RoomResource[];
   timeSlots: string[];
   roomBookings: RoomBooking[];
+  equipmentCatalog?: RoomEquipmentItem[];
   onBookRoom: (booking: NewRoomBookingInput) => boolean;
   onCancelRoomBooking: (bookingId: string) => void;
+  onCheckInBooking?: (bookingId: string, method: 'qr_scan' | 'manual') => void;
+  onAutoReleaseNoShows?: () => number;
   onReviewRoomBooking?: (
     bookingId: string,
     decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
@@ -64,8 +68,11 @@ export function LibraryResearchSection({
   rooms,
   timeSlots,
   roomBookings,
+  equipmentCatalog = [],
   onBookRoom,
   onCancelRoomBooking,
+  onCheckInBooking,
+  onAutoReleaseNoShows,
   onReviewRoomBooking,
   referenceMaterials,
   referenceCheckouts,
@@ -214,8 +221,11 @@ export function LibraryResearchSection({
         rooms={rooms}
         timeSlots={timeSlots}
         bookings={roomBookings}
+        equipmentCatalog={equipmentCatalog}
         onBookRoom={onBookRoom}
         onCancelBooking={onCancelRoomBooking}
+        onCheckInBooking={onCheckInBooking}
+        onAutoReleaseNoShows={onAutoReleaseNoShows}
         onReviewBooking={onReviewRoomBooking}
         materials={referenceMaterials}
         checkouts={referenceCheckouts}

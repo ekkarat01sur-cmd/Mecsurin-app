@@ -19,9 +19,12 @@ import {
   ClinicalPersonnelRecord,
   LogbookEntry,
   PdpaConsentRecord,
+  PdpaDataRequest,
   RoomBooking,
+  RoomEquipmentItem,
   RotationScheduleBlock,
 } from '../types/medicalSchool';
+import { sanitizeCloudAttachmentUrl } from './attachmentUtils';
 import { compactLargeDataUrisForCloud } from './imageUtils';
 
 export const BOOTSTRAP_ADMIN_EMAIL = 'ekkarat01.sur@gmail.com';
@@ -48,23 +51,35 @@ export function sanitizePublicSlicesForFirestore(raw: {
   conferences?: unknown;
   departments?: unknown;
   rooms?: unknown;
+  roomEquipment?: RoomEquipmentItem[];
   cpgProtocols?: unknown;
   researchProjects?: unknown;
   referenceMaterials?: unknown;
   clinicalPersonnel?: ClinicalPersonnelRecord[];
   rotationBlocks?: RotationScheduleBlock[];
 }): Record<string, unknown> {
+  const safeAnnouncements = Array.isArray(raw.announcements)
+    ? (raw.announcements as Array<Record<string, unknown>>).map((item) => ({
+        ...item,
+        attachmentUrl:
+          typeof item.attachmentUrl === 'string'
+            ? sanitizeCloudAttachmentUrl(item.attachmentUrl)
+            : undefined,
+      }))
+    : raw.announcements;
+
   const out: Record<string, unknown> = {
     orgProfile: compactLargeDataUrisForCloud(raw.orgProfile),
     historyMilestones: compactLargeDataUrisForCloud(raw.historyMilestones),
     executives: compactLargeDataUrisForCloud(raw.executives),
     supportStaff: compactLargeDataUrisForCloud(raw.supportStaff),
-    announcements: compactLargeDataUrisForCloud(raw.announcements),
+    announcements: compactLargeDataUrisForCloud(safeAnnouncements),
     activityEvents: compactLargeDataUrisForCloud(raw.activityEvents),
     activityGallery: compactLargeDataUrisForCloud(raw.activityGallery),
     conferences: compactLargeDataUrisForCloud(raw.conferences),
     departments: compactLargeDataUrisForCloud(raw.departments),
     rooms: compactLargeDataUrisForCloud(raw.rooms),
+    roomEquipment: compactLargeDataUrisForCloud(raw.roomEquipment),
     cpgProtocols: compactLargeDataUrisForCloud(raw.cpgProtocols),
     researchProjects: compactLargeDataUrisForCloud(raw.researchProjects),
     referenceMaterials: compactLargeDataUrisForCloud(raw.referenceMaterials),
@@ -187,6 +202,16 @@ export async function upsertRoomBookingFirestore(booking: RoomBooking): Promise<
         ? booking.bookingDates.slice(0, 60).map((d) => d.slice(0, 10))
         : undefined;
 
+    const safeAttachmentUrl = sanitizeCloudAttachmentUrl(booking.attachmentUrl);
+    const safeEquipment =
+      Array.isArray(booking.requestedEquipment) && booking.requestedEquipment.length > 0
+        ? booking.requestedEquipment.slice(0, 10).map((eq) => ({
+            equipmentId: eq.equipmentId.slice(0, 64),
+            equipmentName: eq.equipmentName.slice(0, 140),
+            quantity: Math.max(1, Math.min(50, Math.round(eq.quantity))),
+          }))
+        : undefined;
+
     if (!existing.exists()) {
       await setDoc(docRef, {
         id: cleanId,
@@ -208,6 +233,12 @@ export async function upsertRoomBookingFirestore(booking: RoomBooking): Promise<
         ...(booking.approvedBy ? { approvedBy: booking.approvedBy.slice(0, 120) } : {}),
         ...(booking.rejectionNote ? { rejectionNote: booking.rejectionNote.slice(0, 300) } : {}),
         ...(booking.notificationLog ? { notificationLog: booking.notificationLog.slice(0, 240) } : {}),
+        ...(safeEquipment ? { requestedEquipment: safeEquipment } : {}),
+        ...(booking.checkedInAt ? { checkedInAt: booking.checkedInAt.slice(0, 40) } : {}),
+        ...(booking.checkInMethod ? { checkInMethod: booking.checkInMethod } : {}),
+        ...(booking.autoReleasedAt ? { autoReleasedAt: booking.autoReleasedAt.slice(0, 40) } : {}),
+        ...(safeAttachmentUrl ? { attachmentUrl: safeAttachmentUrl.slice(0, 500) } : {}),
+        ...(booking.attachmentName ? { attachmentName: booking.attachmentName.slice(0, 140) } : {}),
         authorUid: user.uid,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -218,6 +249,9 @@ export async function upsertRoomBookingFirestore(booking: RoomBooking): Promise<
         ...(booking.approvedBy ? { approvedBy: booking.approvedBy.slice(0, 120) } : {}),
         ...(booking.rejectionNote ? { rejectionNote: booking.rejectionNote.slice(0, 300) } : {}),
         ...(booking.notificationLog ? { notificationLog: booking.notificationLog.slice(0, 240) } : {}),
+        ...(booking.checkedInAt ? { checkedInAt: booking.checkedInAt.slice(0, 40) } : {}),
+        ...(booking.checkInMethod ? { checkInMethod: booking.checkInMethod } : {}),
+        ...(booking.autoReleasedAt ? { autoReleasedAt: booking.autoReleasedAt.slice(0, 40) } : {}),
         updatedAt: serverTimestamp(),
       });
     }
@@ -265,6 +299,20 @@ export async function fetchRoomBookingsFromFirestore(): Promise<RoomBooking[]> {
           rejectionNote: typeof data.rejectionNote === 'string' ? data.rejectionNote : undefined,
           notificationLog:
             typeof data.notificationLog === 'string' ? data.notificationLog : undefined,
+          requestedEquipment: Array.isArray(data.requestedEquipment)
+            ? (data.requestedEquipment as RoomBooking['requestedEquipment'])
+            : undefined,
+          checkedInAt: typeof data.checkedInAt === 'string' ? data.checkedInAt : undefined,
+          checkInMethod:
+            data.checkInMethod === 'qr_scan' || data.checkInMethod === 'manual'
+              ? data.checkInMethod
+              : undefined,
+          autoReleasedAt:
+            typeof data.autoReleasedAt === 'string' ? data.autoReleasedAt : undefined,
+          attachmentUrl:
+            typeof data.attachmentUrl === 'string' ? data.attachmentUrl : undefined,
+          attachmentName:
+            typeof data.attachmentName === 'string' ? data.attachmentName : undefined,
         });
       }
     });
@@ -392,3 +440,93 @@ export async function savePdpaConsentToFirestore(
     return false;
   }
 }
+
+export async function upsertPdpaRequestFirestore(
+  requestItem: PdpaDataRequest
+): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!user) return false;
+  const cleanId = requestItem.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  if (!cleanId) return false;
+  const docPath = `pdpaRequests/${cleanId}`;
+  const docRef = doc(db, 'pdpaRequests', cleanId);
+
+  try {
+    const existing = await getDoc(docRef);
+    if (!existing.exists()) {
+      await setDoc(docRef, {
+        id: cleanId,
+        authorUid: user.uid,
+        requesterUsername: requestItem.requesterUsername.slice(0, 64) || 'member',
+        requesterName: requestItem.requesterName.slice(0, 120) || 'Member',
+        requesterRole: requestItem.requesterRole,
+        requestType: requestItem.requestType,
+        detail: requestItem.detail.slice(0, 1000),
+        status: requestItem.status,
+        submittedAtLabel: requestItem.submittedAtLabel.slice(0, 60),
+        ...(requestItem.resolutionNote
+          ? { resolutionNote: requestItem.resolutionNote.slice(0, 500) }
+          : {}),
+        ...(requestItem.resolvedBy ? { resolvedBy: requestItem.resolvedBy.slice(0, 120) } : {}),
+        ...(requestItem.resolvedAtLabel
+          ? { resolvedAtLabel: requestItem.resolvedAtLabel.slice(0, 60) }
+          : {}),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(docRef, {
+        status: requestItem.status,
+        ...(requestItem.resolutionNote
+          ? { resolutionNote: requestItem.resolutionNote.slice(0, 500) }
+          : {}),
+        ...(requestItem.resolvedBy ? { resolvedBy: requestItem.resolvedBy.slice(0, 120) } : {}),
+        ...(requestItem.resolvedAtLabel
+          ? { resolvedAtLabel: requestItem.resolvedAtLabel.slice(0, 60) }
+          : {}),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, docPath);
+    return false;
+  }
+}
+
+export async function fetchPdpaRequestsFirestore(): Promise<PdpaDataRequest[]> {
+  const user = auth.currentUser;
+  if (!user) return [];
+  try {
+    const q = isFirebaseBootstrapAdminSignedIn()
+      ? collection(db, 'pdpaRequests')
+      : query(collection(db, 'pdpaRequests'), where('authorUid', '==', user.uid));
+    const snap = await getDocs(q);
+    const list: PdpaDataRequest[] = [];
+    snap.forEach((d) => {
+      const data = d.data();
+      if (typeof data.id === 'string' && typeof data.detail === 'string') {
+        list.push({
+          id: data.id,
+          requesterUsername: String(data.requesterUsername ?? ''),
+          requesterName: String(data.requesterName ?? ''),
+          requesterRole: data.requesterRole,
+          requestType: data.requestType,
+          detail: data.detail,
+          status: data.status,
+          resolutionNote:
+            typeof data.resolutionNote === 'string' ? data.resolutionNote : undefined,
+          resolvedBy: typeof data.resolvedBy === 'string' ? data.resolvedBy : undefined,
+          submittedAtLabel: String(data.submittedAtLabel ?? ''),
+          resolvedAtLabel:
+            typeof data.resolvedAtLabel === 'string' ? data.resolvedAtLabel : undefined,
+        });
+      }
+    });
+    return list;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'pdpaRequests');
+    return [];
+  }
+}
+

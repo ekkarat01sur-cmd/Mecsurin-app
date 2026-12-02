@@ -132,6 +132,12 @@ service cloud.firestore {
           'approvedBy',
           'rejectionNote',
           'notificationLog',
+          'requestedEquipment',
+          'checkedInAt',
+          'checkInMethod',
+          'autoReleasedAt',
+          'attachmentUrl',
+          'attachmentName',
           'authorUid',
           'createdAt',
           'updatedAt'
@@ -163,6 +169,28 @@ service cloud.firestore {
         && (!('approvedBy' in data) || isValidOptionalString(data.approvedBy, 120))
         && (!('rejectionNote' in data) || isValidOptionalString(data.rejectionNote, 300))
         && (!('notificationLog' in data) || isValidOptionalString(data.notificationLog, 240))
+        && (!('requestedEquipment' in data) || (
+          data.requestedEquipment is list
+          && data.requestedEquipment.size() <= 10
+          && (
+            data.requestedEquipment.size() == 0
+            || (
+              data.requestedEquipment[0] is map
+              && data.requestedEquipment[0].keys().hasAll(['equipmentId', 'equipmentName', 'quantity'])
+              && data.requestedEquipment[0].keys().hasOnly(['equipmentId', 'equipmentName', 'quantity'])
+              && isValidString(data.requestedEquipment[0].equipmentId, 1, 64)
+              && isValidString(data.requestedEquipment[0].equipmentName, 1, 140)
+              && data.requestedEquipment[0].quantity is int
+              && data.requestedEquipment[0].quantity >= 1
+              && data.requestedEquipment[0].quantity <= 50
+            )
+          )
+        ))
+        && (!('checkedInAt' in data) || isValidOptionalString(data.checkedInAt, 40))
+        && (!('checkInMethod' in data) || data.checkInMethod in ['qr_scan', 'manual'])
+        && (!('autoReleasedAt' in data) || isValidOptionalString(data.autoReleasedAt, 40))
+        && (!('attachmentUrl' in data) || isValidOptionalString(data.attachmentUrl, 500))
+        && (!('attachmentName' in data) || isValidOptionalString(data.attachmentName, 140))
         && isValidString(data.authorUid, 1, 128)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -257,6 +285,53 @@ service cloud.firestore {
         && isValidString(data.policyVersion, 1, 32)
         && data.analyticsAccepted is bool
         && data.clinicalDataAccepted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPdpaDataRequest(data, requestId) {
+      return data.keys().hasAll([
+          'id',
+          'authorUid',
+          'requesterUsername',
+          'requesterName',
+          'requesterRole',
+          'requestType',
+          'detail',
+          'status',
+          'submittedAtLabel',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'authorUid',
+          'requesterUsername',
+          'requesterName',
+          'requesterRole',
+          'requestType',
+          'detail',
+          'status',
+          'resolutionNote',
+          'resolvedBy',
+          'submittedAtLabel',
+          'resolvedAtLabel',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == requestId
+        && isValidString(data.id, 1, 64)
+        && isValidString(data.authorUid, 1, 128)
+        && isValidString(data.requesterUsername, 1, 64)
+        && isValidString(data.requesterName, 1, 120)
+        && data.requesterRole in ['student', 'faculty', 'course_officer', 'admin', 'visitor']
+        && data.requestType in ['access_copy', 'rectification', 'erasure_restrict']
+        && isValidString(data.detail, 5, 1000)
+        && data.status in ['รอดำเนินการ', 'กำลังตรวจสอบ', 'ดำเนินการแล้ว', 'ปฏิเสธคำร้อง']
+        && (!('resolutionNote' in data) || isValidOptionalString(data.resolutionNote, 500))
+        && (!('resolvedBy' in data) || isValidOptionalString(data.resolvedBy, 120))
+        && isValidString(data.submittedAtLabel, 2, 60)
+        && (!('resolvedAtLabel' in data) || isValidOptionalString(data.resolvedAtLabel, 60))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -368,8 +443,20 @@ service cloud.firestore {
               (isOwner(existing().authorUid)
                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
                 && incoming().status == 'ยกเลิกแล้ว')
+              || (isOwner(existing().authorUid)
+                && existing().status == 'ยืนยันการจอง'
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedInAt', 'checkInMethod', 'updatedAt']))
               || (isStaffReviewer()
-                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedBy', 'rejectionNote', 'notificationLog', 'updatedAt'])
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                  'status',
+                  'approvedBy',
+                  'rejectionNote',
+                  'notificationLog',
+                  'checkedInAt',
+                  'checkInMethod',
+                  'autoReleasedAt',
+                  'updatedAt'
+                ])
                 && incoming().status in ['ยืนยันการจอง', 'ไม่อนุมัติ', 'ยกเลิกแล้ว'])
             )
           )
@@ -456,6 +543,42 @@ service cloud.firestore {
           )
         );
       allow delete: if isValidId(consentId) && isAdmin();
+    }
+
+    // PDPA data subject rights requests
+    match /pdpaRequests/{requestId} {
+      allow list: if isSignedIn()
+        && (resource.data.authorUid == request.auth.uid || isBootstrapAdmin());
+      allow get: if isValidId(requestId)
+        && isSignedIn()
+        && (isOwner(existing().authorUid) || isAdmin());
+      allow create: if isValidId(requestId)
+        && isSignedIn()
+        && isValidPdpaDataRequest(incoming(), requestId)
+        && incoming().authorUid == request.auth.uid
+        && incoming().status == 'รอดำเนินการ'
+        && isRecentCreation(incoming());
+      allow update: if isValidId(requestId)
+        && isValidPdpaDataRequest(incoming(), requestId)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && isValidUpdateTimestamp(incoming())
+        && (
+          isAdmin()
+          || (
+            isStaffReviewer()
+            && !(existing().status in ['ดำเนินการแล้ว', 'ปฏิเสธคำร้อง'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status',
+              'resolutionNote',
+              'resolvedBy',
+              'resolvedAtLabel',
+              'updatedAt'
+            ])
+            && incoming().status in ['กำลังตรวจสอบ', 'ดำเนินการแล้ว', 'ปฏิเสธคำร้อง']
+          )
+        );
+      allow delete: if isValidId(requestId) && isAdmin();
     }
 
     // User profile directory (minimal non-PII, no self role escalation)

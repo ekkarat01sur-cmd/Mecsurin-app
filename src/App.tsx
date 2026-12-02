@@ -36,6 +36,9 @@ import {
   OsceEvaluationRecord,
   OsceExam,
   PdpaConsentRecord,
+  PdpaDataRequest,
+  PdpaRightRequestStatus,
+  PdpaRightRequestType,
   PeerReviewComment,
   PeerReviewEntry,
   PeerReviewFeedbackInput,
@@ -48,6 +51,7 @@ import {
   ReferenceCheckoutRecord,
   ResearchProject,
   RoomBooking,
+  RoomEquipmentItem,
   RoomResource,
   RotationScheduleBlock,
   SbarHandoffRecord,
@@ -83,6 +87,7 @@ import {
   INITIAL_REFERENCE_MATERIALS,
   INITIAL_RESEARCH_PROJECTS,
   INITIAL_ROOM_BOOKINGS,
+  INITIAL_ROOM_EQUIPMENT,
   INITIAL_STUDENT_PHOTOS,
   INITIAL_STUDENT_SCORES,
   INITIAL_WELFARE_REQUESTS,
@@ -144,10 +149,13 @@ import {
   dispatchEventNotificationWebhook,
   dispatchRoomBookingNotification,
   fetchPublicServerPortalState,
+  fetchServerPdpaRequests,
   fetchServerPortalState,
   pushServerPortalPatch,
   recordServerAuditLog,
+  resolveServerPdpaRequest,
   RoomBookingDispatchResult,
+  submitServerPdpaRequest,
 } from './utils/portalSyncClient';
 import {
   DURATION_MODE_LABELS,
@@ -155,6 +163,7 @@ import {
   formatBookingDateSpan,
   getBookingCoveredDates,
   getBookingCoveredSlots,
+  isBookingNoShowOverdue,
 } from './utils/roomBookingUtils';
 import {
   NewRoomBookingInput,
@@ -168,6 +177,7 @@ import {
 } from './lib/firebase';
 import {
   BOOTSTRAP_ADMIN_EMAIL,
+  fetchPdpaRequestsFirestore,
   fetchPublicPortalFromFirestore,
   fetchRoomBookingsFromFirestore,
   fetchScopedLogbookEntriesFirestore,
@@ -176,6 +186,7 @@ import {
   savePdpaConsentToFirestore,
   syncPublicSlicesToFirestore,
   upsertLogbookEntryFirestore,
+  upsertPdpaRequestFirestore,
   upsertRoomBookingFirestore,
 } from './utils/firestorePortalSync';
 import { PdpaConsentModal, PDPA_POLICY_VERSION } from './components/PdpaConsentModal';
@@ -650,6 +661,12 @@ export default function App() {
     const missingSeeds = INITIAL_ROOM_BOOKINGS.filter((b) => !savedIds.has(b.id));
     return [...saved, ...missingSeeds];
   });
+  const [roomEquipment, setRoomEquipment] = useState<RoomEquipmentItem[]>(() =>
+    loadSavedState<RoomEquipmentItem[]>('roomEquipment', INITIAL_ROOM_EQUIPMENT)
+  );
+  const [pdpaRequests, setPdpaRequests] = useState<PdpaDataRequest[]>(() =>
+    loadSavedState<PdpaDataRequest[]>('pdpaRequests', [])
+  );
   const [referenceMaterials, setReferenceMaterials] = useState<ClinicalReferenceMaterial[]>(
     () => {
       const saved = loadSavedState<ClinicalReferenceMaterial[]>(
@@ -749,6 +766,8 @@ export default function App() {
           preceptorFeedbacks,
           clinicalSkills,
           roomBookings,
+          roomEquipment,
+          pdpaRequests,
           referenceMaterials,
           referenceCheckouts,
           bedsideCheckIns,
@@ -798,6 +817,8 @@ export default function App() {
     preceptorFeedbacks,
     clinicalSkills,
     roomBookings,
+    roomEquipment,
+    pdpaRequests,
     referenceMaterials,
     referenceCheckouts,
     bedsideCheckIns,
@@ -846,6 +867,7 @@ export default function App() {
         preceptorFeedbacks,
         clinicalSkills,
         roomBookings,
+        roomEquipment,
         referenceMaterials,
         referenceCheckouts,
         bedsideCheckIns,
@@ -892,6 +914,7 @@ export default function App() {
     preceptorFeedbacks,
     clinicalSkills,
     roomBookings,
+    roomEquipment,
     referenceMaterials,
     referenceCheckouts,
     bedsideCheckIns,
@@ -976,6 +999,9 @@ export default function App() {
       if (Array.isArray(s.roomBookings) && s.roomBookings.length > 0) {
         setRoomBookings(s.roomBookings as RoomBooking[]);
       }
+      if (Array.isArray(s.roomEquipment) && s.roomEquipment.length > 0) {
+        setRoomEquipment(s.roomEquipment as RoomEquipmentItem[]);
+      }
       if (Array.isArray(s.shifts) && s.shifts.length > 0) {
         setShifts(s.shifts as DutyShift[]);
       }
@@ -1034,6 +1060,9 @@ export default function App() {
       }
       if (Array.isArray(publicSlices.rooms) && publicSlices.rooms.length > 0) {
         setRooms(publicSlices.rooms as RoomResource[]);
+      }
+      if (Array.isArray(publicSlices.roomEquipment) && publicSlices.roomEquipment.length > 0) {
+        setRoomEquipment(publicSlices.roomEquipment as RoomEquipmentItem[]);
       }
       if (Array.isArray(publicSlices.cpgProtocols) && publicSlices.cpgProtocols.length > 0) {
         setCpgProtocols(publicSlices.cpgProtocols as CpgProtocol[]);
@@ -1112,6 +1141,7 @@ export default function App() {
         conferences,
         departments,
         rooms,
+        roomEquipment,
         cpgProtocols,
         researchProjects,
         referenceMaterials,
@@ -1135,6 +1165,7 @@ export default function App() {
     conferences,
     departments,
     rooms,
+    roomEquipment,
     cpgProtocols,
     researchProjects,
     referenceMaterials,
@@ -1376,6 +1407,7 @@ export default function App() {
       if (Array.isArray(s.shifts) && s.shifts.length > 0) setShifts(s.shifts as DutyShift[]);
       if (Array.isArray(s.leaveRequests) && s.leaveRequests.length > 0) setLeaveRequests(s.leaveRequests as LeaveRequest[]);
       if (Array.isArray(s.roomBookings) && s.roomBookings.length > 0) setRoomBookings(s.roomBookings as RoomBooking[]);
+      if (Array.isArray(s.roomEquipment) && s.roomEquipment.length > 0) setRoomEquipment(s.roomEquipment as RoomEquipmentItem[]);
       if (Array.isArray(s.rooms) && s.rooms.length > 0) setRooms(s.rooms as RoomResource[]);
       if (Array.isArray(s.quotas) && s.quotas.length > 0) setQuotas(s.quotas as ProcedureQuota[]);
       if (Array.isArray(s.clinicalSkills) && s.clinicalSkills.length > 0) setClinicalSkills(s.clinicalSkills as ClinicalSkillMasteryItem[]);
@@ -1429,6 +1461,24 @@ export default function App() {
       }
       if (Array.isArray(s.activityGallery) && s.activityGallery.length > 0) {
         setActivityGallery(s.activityGallery as ActivityGalleryItem[]);
+      }
+      void fetchServerPdpaRequests(token).then((reqs) => {
+        if (Array.isArray(reqs) && reqs.length > 0) {
+          setPdpaRequests(reqs);
+        }
+      });
+      if (firebaseCloudEmail) {
+        void fetchPdpaRequestsFirestore().then((cloudReqs) => {
+          if (cloudReqs.length > 0) {
+            setPdpaRequests((prev) => {
+              const byId = new Map(cloudReqs.map((r) => [r.id, r]));
+              const merged = prev.map((r) => byId.get(r.id) ?? r);
+              const existingIds = new Set(prev.map((r) => r.id));
+              const additions = cloudReqs.filter((r) => !existingIds.has(r.id));
+              return [...additions, ...merged];
+            });
+          }
+        });
       }
       if (Array.isArray(s.usageEvents) && s.usageEvents.length > 0) {
         setUsageEvents(s.usageEvents as PortalUsageEvent[]);
@@ -2808,6 +2858,183 @@ export default function App() {
     showToast('ยกเลิกการจองห้องและคืนช่วงเวลาว่างเรียบร้อยแล้ว');
   };
 
+  const handleCheckInRoomBooking = (bookingId: string, method: 'qr_scan' | 'manual') => {
+    if (!requireAuthenticated('เช็กอินเข้าใช้งานห้องประชุม')) return;
+    const target = roomBookings.find((b) => b.id === bookingId);
+    if (!target) return;
+    const timeLabel = new Intl.DateTimeFormat('th-TH', {
+      timeZone: 'Asia/Bangkok',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date()) + ' น.';
+    const updated: RoomBooking = {
+      ...target,
+      checkedInAt: timeLabel,
+      checkInMethod: method,
+    };
+    setRoomBookings((prev) => prev.map((b) => (b.id === bookingId ? updated : b)));
+    void upsertRoomBookingFirestore(updated);
+    appendAuditEntry(
+      'roster',
+      method === 'qr_scan' ? 'สแกน QR เช็กอินห้องประชุม' : 'เช็กอินเข้าใช้งานห้องประชุม',
+      target.title,
+      `เวลา ${timeLabel}`
+    );
+    showToast(`เช็กอินห้อง "${target.title}" เรียบร้อยแล้ว (${timeLabel})`);
+  };
+
+  const handleAutoReleaseRoomNoShows = (): number => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) {
+      showToast('จำกัดสิทธิ์: เฉพาะอาจารย์แพทย์ นักวิชาการ หรือแอดมินจึงจะตรวจคืนห้อง No-Show ได้');
+      return 0;
+    }
+    const now = new Date();
+    const timeLabel = new Intl.DateTimeFormat('th-TH', {
+      timeZone: 'Asia/Bangkok',
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(now);
+    const overdueIds = new Set(
+      roomBookings.filter((b) => isBookingNoShowOverdue(b, now, 20)).map((b) => b.id)
+    );
+    if (overdueIds.size === 0) {
+      showToast('ไม่พบรายการจองที่เกินเวลาเช็กอิน 20 นาที (No-Show)');
+      return 0;
+    }
+    const updatedList: RoomBooking[] = [];
+    setRoomBookings((prev) =>
+      prev.map((b) => {
+        if (!overdueIds.has(b.id)) return b;
+        const next: RoomBooking = {
+          ...b,
+          status: 'ยกเลิกแล้ว',
+          autoReleasedAt: timeLabel,
+          rejectionNote: b.rejectionNote || 'คืนห้องอัตโนมัติ (ไม่เช็กอินเกิน 20 นาที)',
+        };
+        updatedList.push(next);
+        return next;
+      })
+    );
+    updatedList.forEach((b) => void upsertRoomBookingFirestore(b));
+    appendAuditEntry(
+      'admin_crud',
+      'คืนห้องอัตโนมัติ (No-Show >20 นาที)',
+      `${overdueIds.size} รายการ`,
+      `ดำเนินการโดย ${currentActorName}`
+    );
+    showToast(`คืนช่วงเวลาห้องว่างอัตโนมัติแล้ว ${overdueIds.size} รายการ (No-Show >20 นาที)`);
+    return overdueIds.size;
+  };
+
+  const handleSubmitPdpaRequest = async (
+    requestType: PdpaRightRequestType,
+    detail: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!authUser) {
+      return { ok: false, error: 'กรุณาเข้าสู่ระบบก่อนยื่นคำร้องสิทธิ PDPA' };
+    }
+    const cleanDetail = detail.trim();
+    if (cleanDetail.length < 5) {
+      return { ok: false, error: 'กรุณาระบุรายละเอียดคำร้องอย่างน้อย 5 ตัวอักษร' };
+    }
+    const submittedAtLabel = new Intl.DateTimeFormat('th-TH', {
+      timeZone: 'Asia/Bangkok',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date());
+
+    const serverRes = await submitServerPdpaRequest(authToken, {
+      requestType,
+      detail: cleanDetail,
+    });
+    if (serverRes.ok && serverRes.request) {
+      const normalized: PdpaDataRequest = {
+        ...serverRes.request,
+        submittedAtIso: serverRes.request.submittedAtIso ?? new Date().toISOString(),
+        targetSection: serverRes.request.targetSection ?? 'PDPA Rights',
+      };
+      setPdpaRequests((prev) => [normalized, ...prev]);
+      void upsertPdpaRequestFirestore(normalized);
+      appendAuditEntry('auth', 'ยื่นคำร้องสิทธิ PDPA', normalized.id, cleanDetail.slice(0, 120));
+      showToast('ส่งคำร้องสิทธิ PDPA เรียบร้อยแล้ว');
+      return { ok: true };
+    }
+    if (serverRes.error) {
+      return { ok: false, error: serverRes.error };
+    }
+
+    const fallbackReq: PdpaDataRequest = {
+      id: `pdpa_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      requesterUsername: authUser.username,
+      requesterName: authUser.displayName,
+      requesterRole: authUser.role,
+      requestType,
+      targetSection: 'PDPA Rights',
+      detail: cleanDetail,
+      submittedAtIso: new Date().toISOString(),
+      submittedAtLabel,
+      status: 'รอดำเนินการ',
+    };
+    setPdpaRequests((prev) => [fallbackReq, ...prev]);
+    void upsertPdpaRequestFirestore(fallbackReq);
+    appendAuditEntry('auth', 'ยื่นคำร้องสิทธิ PDPA', fallbackReq.id, cleanDetail.slice(0, 120));
+    showToast('ส่งคำร้องสิทธิ PDPA เรียบร้อยแล้ว');
+    return { ok: true };
+  };
+
+  const handleResolvePdpaRequest = async (
+    id: string,
+    status: PdpaRightRequestStatus,
+    resolutionNote?: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, ADMIN_OFFICER_ROLES)) {
+      showToast('จำกัดสิทธิ์: เฉพาะแอดมินหรือเจ้าหน้าที่ที่ได้รับมอบหมาย');
+      return { ok: false, error: 'จำกัดสิทธิ์' };
+    }
+    const existing = pdpaRequests.find((r) => r.id === id);
+    if (!existing) return { ok: false, error: 'ไม่พบคำร้องที่ระบุ' };
+
+    const resolvedAtLabel = new Intl.DateTimeFormat('th-TH', {
+      timeZone: 'Asia/Bangkok',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date());
+
+    const serverRes = await resolveServerPdpaRequest(authToken, id, {
+      status,
+      resolutionNote,
+    });
+    const updated: PdpaDataRequest =
+      serverRes.ok && serverRes.request
+        ? { ...existing, ...serverRes.request }
+        : {
+            ...existing,
+            status,
+            resolutionNote: resolutionNote?.trim() || undefined,
+            resolvedBy: currentActorName,
+            resolvedAtLabel,
+          };
+
+    setPdpaRequests((prev) => prev.map((r) => (r.id === id ? updated : r)));
+    void upsertPdpaRequestFirestore(updated);
+    appendAuditEntry(
+      'admin_crud',
+      'อัปเดตสถานะคำร้อง PDPA',
+      id,
+      `${status}${resolutionNote ? ` · ${resolutionNote}` : ''}`
+    );
+    showToast(`อัปเดตสถานะคำร้อง PDPA เป็น "${status}" แล้ว`);
+    return { ok: true };
+  };
+
   const handleSubmitLogbookToDoctor = (doctor: ClinicalPersonnelRecord) => {
     setLogbookPrefill({
       department: doctor.department,
@@ -2854,6 +3081,7 @@ export default function App() {
         conferences,
         departments,
         rooms,
+        roomEquipment,
         cpgProtocols,
         researchProjects,
         referenceMaterials,
@@ -2892,6 +3120,7 @@ export default function App() {
       conferences,
       departments,
       rooms,
+      roomEquipment,
       cpgProtocols,
       researchProjects,
       referenceMaterials,
@@ -3221,6 +3450,7 @@ export default function App() {
         leaveRequests,
         roomBookings,
         rooms,
+        roomEquipment,
         quotas,
         clinicalSkills,
         logbookEntries,
@@ -3296,6 +3526,7 @@ export default function App() {
       restoreArray('leaveRequests', setLeaveRequests);
       restoreArray('roomBookings', setRoomBookings);
       restoreArray('rooms', setRooms);
+      restoreArray('roomEquipment', setRoomEquipment);
       restoreArray('quotas', setQuotas);
       restoreArray('clinicalSkills', setClinicalSkills);
       restoreArray('logbookEntries', setLogbookEntries);
@@ -3628,10 +3859,13 @@ export default function App() {
                 rooms={rooms}
                 roomTimeSlots={ROOM_TIME_SLOTS}
                 roomBookings={roomBookings}
+                roomEquipment={roomEquipment}
                 defaultUserEmail={authUser?.email}
                 notificationSettings={notificationSettings}
                 onBookRoom={handleBookRoom}
                 onCancelRoomBooking={handleCancelRoomBooking}
+                onCheckInRoomBooking={handleCheckInRoomBooking}
+                onAutoReleaseRoomNoShows={handleAutoReleaseRoomNoShows}
                 onReviewRoomBooking={handleReviewRoomBooking}
                 referenceMaterials={referenceMaterials}
                 referenceCheckouts={referenceCheckouts}
@@ -3668,6 +3902,7 @@ export default function App() {
                 gradingConfigs={gradingConfigs}
                 bedsideCheckIns={scopedBedsideCheckIns}
                 logbookEntries={logbookEntries}
+                quotas={quotas}
                 shifts={shifts}
                 badges={activeStudentBadges}
                 learningStreak={learningStreak}
@@ -3827,6 +4062,11 @@ export default function App() {
                 onChairSignCourseGrades={handleChairSignCourseGrades}
                 onReopenCourseGrades={handleReopenCourseGrades}
                 auditLogs={auditLogs}
+                quotas={quotas}
+                logbookEntries={logbookEntries}
+                shifts={shifts}
+                conferences={conferences}
+                bedsideCheckIns={scopedBedsideCheckIns}
                 onNotify={showToast}
               />
             )}
@@ -3851,8 +4091,11 @@ export default function App() {
                 rooms={rooms}
                 timeSlots={ROOM_TIME_SLOTS}
                 roomBookings={roomBookings}
+                equipmentCatalog={roomEquipment}
                 onBookRoom={handleBookRoom}
                 onCancelRoomBooking={handleCancelRoomBooking}
+                onCheckInBooking={handleCheckInRoomBooking}
+                onAutoReleaseNoShows={handleAutoReleaseRoomNoShows}
                 onReviewRoomBooking={handleReviewRoomBooking}
                 referenceMaterials={referenceMaterials}
                 referenceCheckouts={referenceCheckouts}
@@ -4073,6 +4316,10 @@ export default function App() {
           onSaveRoomBookings={runAdminOnly('แก้ไขรายการจองห้องประชุม', setRoomBookings)}
           rooms={rooms}
           onSaveRooms={runAdminOnly('แก้ไขข้อมูลห้องเรียนและห้องประชุม', setRooms)}
+          roomEquipment={roomEquipment}
+          onSaveRoomEquipment={runAdminOnly('แก้ไขรายการอุปกรณ์โสตฯ ห้องประชุม', setRoomEquipment)}
+          pdpaRequests={pdpaRequests}
+          onResolvePdpaRequest={handleResolvePdpaRequest}
           quotas={quotas}
           onSaveQuotas={runAdminOnly('แก้ไขเกณฑ์หัตถการบังคับ', setQuotas)}
           clinicalSkills={clinicalSkills}
@@ -4213,7 +4460,12 @@ export default function App() {
         existingConsent={pdpaConsent}
         displayName={authenticatedDisplayName}
         role={authUser ? authUser.role : 'visitor'}
+        isAuthenticated={isAuthenticated}
+        currentUsername={authUser?.username}
+        auditLogs={auditLogs}
+        pdpaRequests={pdpaRequests}
         onSaveConsent={handleSavePdpaConsent}
+        onSubmitPdpaRequest={handleSubmitPdpaRequest}
       />
 
       {!pdpaConsent && !pdpaNoticeDismissed && (

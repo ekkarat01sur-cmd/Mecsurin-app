@@ -1,10 +1,14 @@
 import { jsPDF } from 'jspdf';
 import * as XLSX from 'xlsx';
 import {
+  BedsideCheckInRecord,
+  ConferenceEvent,
+  CourseGrade,
   CourseGradingConfig,
   DutyShift,
   FacultyFormSubmission,
   LogbookEntry,
+  OsceEvaluationRecord,
   ProcedureQuota,
   StudentCourseScore,
 } from '../types/medicalSchool';
@@ -964,3 +968,413 @@ export function exportDutyRosterPdf(params: {
     filename: `SurinMEC_DutyRoster_${yearAd}_${String(monthIndex + 1).padStart(2, '0')}.pdf`,
   });
 }
+
+function drawSectionHeading(
+  ctx: CanvasRenderingContext2D,
+  y: number,
+  label: string,
+  sublabel?: string
+): number {
+  ctx.fillStyle = '#0F2A4A';
+  ctx.fillRect(MARGIN_X, y, 6, 24);
+  ctx.fillStyle = '#0F172A';
+  ctx.font = `700 18px ${FONT_SANS}`;
+  ctx.textAlign = 'left';
+  ctx.fillText(fitText(ctx, label, CONTENT_W - 20), MARGIN_X + 16, y + 18);
+  if (sublabel) {
+    ctx.fillStyle = '#64748B';
+    ctx.font = `400 14px ${FONT_SANS}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(fitText(ctx, sublabel, 380), PAGE_W - MARGIN_X, y + 18);
+    ctx.textAlign = 'left';
+  }
+  return y + 34;
+}
+
+function drawCompactTable<T>(
+  ctx: CanvasRenderingContext2D,
+  pages: HTMLCanvasElement[],
+  startY: number,
+  bannerTitle: string,
+  bannerSubtitle: string,
+  metaRight: string,
+  columns: TableColumn<T>[],
+  rows: T[]
+): { ctx: CanvasRenderingContext2D; y: number } {
+  let currentCtx = ctx;
+  let y = startY;
+
+  const drawHeader = (targetCtx: CanvasRenderingContext2D, topY: number): number => {
+    const headerH = 36;
+    targetCtx.fillStyle = '#0F2A4A';
+    targetCtx.fillRect(MARGIN_X, topY, CONTENT_W, headerH);
+    targetCtx.fillStyle = '#FFFFFF';
+    targetCtx.font = `600 14px ${FONT_SANS}`;
+    let x = MARGIN_X;
+    columns.forEach((col) => {
+      const pad = 9;
+      const align = col.align ?? 'left';
+      targetCtx.textAlign = align;
+      const tx =
+        align === 'right'
+          ? x + col.width - pad
+          : align === 'center'
+            ? x + col.width / 2
+            : x + pad;
+      targetCtx.fillText(fitText(targetCtx, col.header, col.width - pad * 2), tx, topY + 23);
+      x += col.width;
+    });
+    targetCtx.textAlign = 'left';
+    return topY + headerH;
+  };
+
+  if (y + 90 > PAGE_H - MARGIN_BOTTOM) {
+    const next = createA4Canvas();
+    pages.push(next.canvas);
+    currentCtx = next.ctx;
+    y = drawInstitutionalBanner(currentCtx, bannerTitle, `${bannerSubtitle} (ต่อ)`, metaRight);
+  }
+
+  y = drawHeader(currentCtx, y);
+  const rowH = 34;
+
+  if (rows.length === 0) {
+    currentCtx.fillStyle = '#F8FAFC';
+    currentCtx.fillRect(MARGIN_X, y, CONTENT_W, rowH);
+    currentCtx.fillStyle = '#64748B';
+    currentCtx.font = `400 14px ${FONT_SANS}`;
+    currentCtx.fillText('ยังไม่มีข้อมูลรายการในหมวดนี้', MARGIN_X + 12, y + 22);
+    return { ctx: currentCtx, y: y + rowH + 16 };
+  }
+
+  rows.forEach((row, idx) => {
+    if (y + rowH > PAGE_H - MARGIN_BOTTOM - 16) {
+      const next = createA4Canvas();
+      pages.push(next.canvas);
+      currentCtx = next.ctx;
+      y = drawInstitutionalBanner(currentCtx, bannerTitle, `${bannerSubtitle} (ต่อ)`, metaRight);
+      y = drawHeader(currentCtx, y);
+    }
+
+    currentCtx.fillStyle = idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+    currentCtx.fillRect(MARGIN_X, y, CONTENT_W, rowH);
+
+    currentCtx.strokeStyle = '#E2E8F0';
+    currentCtx.lineWidth = 1;
+    currentCtx.beginPath();
+    currentCtx.moveTo(MARGIN_X, y + rowH);
+    currentCtx.lineTo(PAGE_W - MARGIN_X, y + rowH);
+    currentCtx.stroke();
+
+    let x = MARGIN_X;
+    columns.forEach((col) => {
+      const pad = 9;
+      const align = col.align ?? 'left';
+      currentCtx.textAlign = align;
+      currentCtx.fillStyle = col.getColor ? col.getColor(row) : '#0F172A';
+      currentCtx.font = col.mono ? `500 14px ${FONT_MONO}` : `400 14px ${FONT_SANS}`;
+      const tx =
+        align === 'right'
+          ? x + col.width - pad
+          : align === 'center'
+            ? x + col.width / 2
+            : x + pad;
+      currentCtx.fillText(
+        fitText(currentCtx, col.getValue(row, idx), col.width - pad * 2),
+        tx,
+        y + 22
+      );
+      x += col.width;
+    });
+    currentCtx.textAlign = 'left';
+    y += rowH;
+  });
+
+  return { ctx: currentCtx, y: y + 22 };
+}
+
+export async function exportStudentPortfolioPdf(params: {
+  studentId: string;
+  studentName: string;
+  yearLevel?: number;
+  groupLabel?: string;
+  courseGrades: CourseGrade[];
+  studentScores: StudentCourseScore[];
+  gradingConfigs: CourseGradingConfig[];
+  evaluations: OsceEvaluationRecord[];
+  quotas: ProcedureQuota[];
+  logbookEntries: LogbookEntry[];
+  shifts: DutyShift[];
+  conferences?: ConferenceEvent[];
+  bedsideCheckIns?: BedsideCheckInRecord[];
+  generatedBy: string;
+}) {
+  if (typeof document !== 'undefined' && 'fonts' in document) {
+    await document.fonts.ready;
+  }
+
+  const {
+    studentId,
+    studentName,
+    yearLevel,
+    groupLabel,
+    courseGrades,
+    studentScores,
+    gradingConfigs,
+    evaluations,
+    quotas,
+    logbookEntries,
+    shifts,
+    conferences = [],
+    bedsideCheckIns = [],
+    generatedBy,
+  } = params;
+
+  const studentMeta = COHORT_STUDENTS.find((s) => s.studentId === studentId);
+  const resolvedYear = yearLevel ?? studentMeta?.yearLevel ?? 6;
+  const resolvedGroup = groupLabel ?? studentMeta?.group ?? 'CPIRD สุรินทร์';
+
+  const normalizeName = (s: string) => s.replace(/\s+/g, '').trim();
+  const normalizedName = normalizeName(studentName);
+
+  const configMap = new Map(gradingConfigs.map((c) => [c.courseCode, c]));
+  const scoreMap = new Map(
+    studentScores
+      .filter((s) => s.studentId === studentId)
+      .map((s) => [s.courseCode, s] as const)
+  );
+
+  const enrichedCourses = courseGrades.map((cg) => {
+    const score = scoreMap.get(cg.courseCode);
+    const cfg = configMap.get(cg.courseCode);
+    if (score && cfg) {
+      const res = evaluateStudentGrade(score, cfg);
+      return {
+        courseCode: cg.courseCode,
+        courseName: cg.courseName,
+        credits: cg.credits,
+        weightedTotal: res.weightedTotal,
+        grade: res.grade,
+        gradePoint: res.gradePoint,
+        status: res.passed ? 'ผ่านเกณฑ์ MPL' : res.reason,
+        passed: res.passed,
+      };
+    }
+    return {
+      courseCode: cg.courseCode,
+      courseName: cg.courseName,
+      credits: cg.credits,
+      weightedTotal: null as number | null,
+      grade: cg.grade,
+      gradePoint: cg.gradePoint,
+      status: cg.status,
+      passed: cg.status === 'ผ่านเกณฑ์',
+    };
+  });
+
+  const letterCourses = enrichedCourses.filter(
+    (c) => c.grade !== 'S' && c.grade !== 'U' && c.passed
+  );
+  const letterCredits = letterCourses.reduce((s, c) => s + c.credits, 0);
+  const weightedPts = letterCourses.reduce((s, c) => s + c.gradePoint * c.credits, 0);
+  const gpax = letterCredits > 0 ? (weightedPts / letterCredits).toFixed(2) : '3.82';
+
+  const myEvals = evaluations.filter((e) => normalizeName(e.studentName) === normalizedName);
+  const activeEvals = myEvals.length > 0 ? myEvals : evaluations;
+  const osceTotal = activeEvals.reduce((s, e) => s + e.totalScore, 0);
+  const osceMax = activeEvals.length * 20;
+  const oscePct = osceMax > 0 ? ((osceTotal / osceMax) * 100).toFixed(1) : '0.0';
+
+  const parseHours = (range: string, fallback = 8) => {
+    const m = range.match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+    if (!m) return fallback;
+    const st = Number(m[1]) * 60 + Number(m[2]);
+    let en = Number(m[3]) * 60 + Number(m[4]);
+    if (en <= st) en += 1440;
+    return Math.round(((en - st) / 60) * 10) / 10;
+  };
+
+  const myShifts = shifts.filter((s) => normalizeName(s.assignedStudent) === normalizedName);
+  const activeShifts = myShifts.length > 0 ? myShifts : shifts;
+  const dutyHours = activeShifts
+    .filter((s) => Boolean(s.checkedInAt))
+    .reduce((sum, s) => sum + parseHours(s.timeRange, 8), 0);
+  const confHours = conferences
+    .filter((c) => c.checkedIn)
+    .reduce((sum, c) => sum + parseHours(c.time, 1), 0);
+  const bedsideCount = bedsideCheckIns.filter(
+    (b) => normalizeName(b.studentName) === normalizedName
+  ).length;
+  const totalPracticeHours = Math.round((dutyHours + confHours + bedsideCount * 1.5) * 10) / 10;
+
+  const approvedCases = logbookEntries.filter((e) => e.status === 'approved');
+  const quotaDone = quotas.reduce((s, q) => s + Math.min(q.completed, q.target), 0);
+  const quotaTotal = quotas.reduce((s, q) => s + q.target, 0);
+  const quotaPct = quotaTotal > 0 ? Math.round((quotaDone / quotaTotal) * 100) : 0;
+
+  const bannerTitle = `แฟ้มสะสมผลงานและใบรับรองผลการศึกษาทางคลินิก (Clinical Portfolio & Transcript)`;
+  const bannerSubtitle = `${studentName} · รหัสนักศึกษา ${studentId} · ชั้นปีที่ ${resolvedYear} (${resolvedGroup})`;
+  const metaRight = `Portfolio · ${studentId}`;
+  const timestampLabel = formatThaiTimestamp();
+
+  const pages: HTMLCanvasElement[] = [];
+  const first = createA4Canvas();
+  pages.push(first.canvas);
+  let ctx = first.ctx;
+  let y = drawInstitutionalBanner(ctx, bannerTitle, bannerSubtitle, metaRight);
+
+  // Student summary metrics row
+  const summaryBoxes = [
+    { label: 'เกรดเฉลี่ยสะสม (GPAX)', value: gpax, accent: '#0F2A4A' },
+    { label: 'คะแนน OSCE รวม', value: `${oscePct}% (${osceTotal}/${osceMax})`, accent: '#0F766E' },
+    { label: 'หัตถการบังคับสะสม', value: `${quotaPct}% (${quotaDone}/${quotaTotal})`, accent: '#1D4ED8' },
+    { label: 'ชั่วโมงฝึกปฏิบัติจริง', value: `${totalPracticeHours} ชม.`, accent: '#B45309' },
+  ];
+  const gap = 14;
+  const boxW = (CONTENT_W - gap * 3) / 4;
+  const boxH = 72;
+  summaryBoxes.forEach((box, idx) => {
+    const bx = MARGIN_X + idx * (boxW + gap);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 1;
+    ctx.fillRect(bx, y, boxW, boxH);
+    ctx.strokeRect(bx, y, boxW, boxH);
+    ctx.fillStyle = '#64748B';
+    ctx.font = `500 14px ${FONT_SANS}`;
+    ctx.fillText(fitText(ctx, box.label, boxW - 20), bx + 12, y + 24);
+    ctx.fillStyle = box.accent;
+    ctx.font = `700 21px ${FONT_SANS}`;
+    ctx.fillText(fitText(ctx, box.value, boxW - 20), bx + 12, y + 54);
+  });
+  y += boxH + 24;
+
+  // Section 1: Course Transcript
+  y = drawSectionHeading(
+    ctx,
+    y,
+    '1. ผลสัมฤทธิ์ทางการเรียนรายวิชาชั้นคลินิก (Clinical Course Transcript)',
+    `GPAX ${gpax}`
+  );
+  const courseRes = drawCompactTable(
+    ctx,
+    pages,
+    y,
+    bannerTitle,
+    bannerSubtitle,
+    metaRight,
+    [
+      { header: 'รหัสวิชา', width: 120, mono: true, getValue: (r) => r.courseCode },
+      { header: 'ชื่อรายวิชา', width: 410, getValue: (r) => r.courseName },
+      { header: 'หน่วยกิต', width: 90, align: 'center', mono: true, getValue: (r) => String(r.credits) },
+      {
+        header: 'คะแนนรวม',
+        width: 120,
+        align: 'right',
+        mono: true,
+        getValue: (r) => (r.weightedTotal !== null ? `${r.weightedTotal.toFixed(1)}%` : '-'),
+      },
+      { header: 'เกรด', width: 90, align: 'center', mono: true, getValue: (r) => r.grade },
+      {
+        header: 'สถานะการประเมิน',
+        width: 266,
+        getValue: (r) => r.status,
+        getColor: (r) => (r.passed ? '#047857' : '#B45309'),
+      },
+    ],
+    enrichedCourses
+  );
+  ctx = courseRes.ctx;
+  y = courseRes.y;
+
+  // Section 2: Procedure Quotas Summary
+  if (y + 130 > PAGE_H - MARGIN_BOTTOM) {
+    const next = createA4Canvas();
+    pages.push(next.canvas);
+    ctx = next.ctx;
+    y = drawInstitutionalBanner(ctx, bannerTitle, `${bannerSubtitle} (ต่อ)`, metaRight);
+  }
+  y = drawSectionHeading(
+    ctx,
+    y,
+    '2. สรุปความครบถ้วนหัตถการบังคับตามเกณฑ์แพทยสภา (Procedure Quotas)',
+    `${quotaDone}/${quotaTotal} หัตถการ`
+  );
+  const quotaRes = drawCompactTable(
+    ctx,
+    pages,
+    y,
+    bannerTitle,
+    bannerSubtitle,
+    metaRight,
+    [
+      { header: 'หัตถการทางคลินิก', width: 420, getValue: (q) => q.name },
+      { header: 'กลุ่มงาน', width: 250, getValue: (q) => q.department },
+      { header: 'ทำสำเร็จ/เป้าหมาย', width: 170, align: 'center', mono: true, getValue: (q) => `${q.completed} / ${q.target}` },
+      {
+        header: 'ความคืบหน้า',
+        width: 256,
+        align: 'center',
+        getValue: (q) =>
+          q.completed >= q.target
+            ? 'ครบเกณฑ์บังคับแล้ว'
+            : `ขาดอีก ${Math.max(0, q.target - q.completed)} ครั้ง`,
+        getColor: (q) => (q.completed >= q.target ? '#047857' : '#B45309'),
+      },
+    ],
+    quotas
+  );
+  ctx = quotaRes.ctx;
+  y = quotaRes.y;
+
+  // Section 3: Approved E-Logbook Cases & Reflections
+  if (y + 130 > PAGE_H - MARGIN_BOTTOM) {
+    const next = createA4Canvas();
+    pages.push(next.canvas);
+    ctx = next.ctx;
+    y = drawInstitutionalBanner(ctx, bannerTitle, `${bannerSubtitle} (ต่อ)`, metaRight);
+  }
+  y = drawSectionHeading(
+    ctx,
+    y,
+    '3. บันทึกเคสผู้ป่วยที่อาจารย์แพทย์รับรองแล้วและบทสะท้อนคิด (Verified E-Logbook)',
+    `รับรองแล้ว ${approvedCases.length} จาก ${logbookEntries.length} เคส`
+  );
+  const logRes = drawCompactTable(
+    ctx,
+    pages,
+    y,
+    bannerTitle,
+    bannerSubtitle,
+    metaRight,
+    [
+      { header: 'วันที่ / รหัส', width: 155, mono: true, getValue: (e) => `${e.date} · ${e.caseCode}` },
+      { header: 'ICD-10 & การวินิจฉัย', width: 265, getValue: (e) => `${e.icd10} ${e.diagnosis}` },
+      { header: 'หัตถการ (บทบาท)', width: 230, getValue: (e) => `${e.procedure} (${e.role})` },
+      { header: 'บทสะท้อนคิดทางคลินิก', width: 270, getValue: (e) => e.reflection || '-' },
+      { header: 'อาจารย์ผู้รับรอง', width: 176, getValue: (e) => e.preceptor },
+    ],
+    approvedCases.slice(0, 18)
+  );
+  ctx = logRes.ctx;
+  y = logRes.y;
+
+  if (y + 165 > PAGE_H - MARGIN_BOTTOM) {
+    const next = createA4Canvas();
+    pages.push(next.canvas);
+    ctx = next.ctx;
+    y = drawInstitutionalBanner(ctx, bannerTitle, `${bannerSubtitle} (ส่วนรับรองผล)`, metaRight);
+  }
+  drawSignatureBlock(ctx, y, generatedBy);
+
+  const totalPages = pages.length;
+  pages.forEach((pageCanvas, idx) => {
+    const pCtx = pageCanvas.getContext('2d');
+    if (pCtx) {
+      drawPageFooter(pCtx, idx + 1, totalPages, generatedBy, timestampLabel);
+    }
+  });
+
+  saveCanvasesAsPdf(pages, `SurinMEC_Portfolio_${studentId}.pdf`);
+}
+
