@@ -1987,10 +1987,14 @@ export function AdminBackOfficeModal({
                   label: 'สถานะการจอง',
                   type: 'select',
                   options: [
+                    { value: 'รออนุมัติ', label: 'รออนุมัติ' },
                     { value: 'ยืนยันการจอง', label: 'ยืนยันการจอง' },
+                    { value: 'ไม่อนุมัติ', label: 'ไม่อนุมัติ' },
                     { value: 'ยกเลิกแล้ว', label: 'ยกเลิกแล้ว' },
                   ],
                 },
+                { key: 'approvedBy', label: 'ผู้อนุมัติ', type: 'text' },
+                { key: 'rejectionNote', label: 'หมายเหตุ / เหตุผลไม่อนุมัติ', type: 'text' },
               ]}
               createDefaults={() => ({
                 roomId: rooms[0]?.id ?? 'room-1',
@@ -2001,8 +2005,14 @@ export function AdminBackOfficeModal({
                 attendeesCount: 8,
                 purpose: 'ประชุมวิชาการ / Journal Club',
                 status: 'ยืนยันการจอง',
+                approvedBy: currentUserName,
+                rejectionNote: '',
               })}
-              toFormValues={(b) => ({ ...b })}
+              toFormValues={(b) => ({
+                ...b,
+                approvedBy: b.approvedBy ?? '',
+                rejectionNote: b.rejectionNote ?? '',
+              })}
               fromFormValues={(v, existing) => ({
                 id: existing?.id ?? `book-${Date.now()}`,
                 roomId: String(v.roomId).trim(),
@@ -2014,6 +2024,8 @@ export function AdminBackOfficeModal({
                 attendeesCount: Number(v.attendeesCount) || 1,
                 purpose: v.purpose as RoomBooking['purpose'],
                 status: v.status as RoomBooking['status'],
+                approvedBy: String(v.approvedBy ?? '').trim() || undefined,
+                rejectionNote: String(v.rejectionNote ?? '').trim() || undefined,
               })}
               onCreate={(item) => {
                 onSaveRoomBookings([item, ...roomBookings]);

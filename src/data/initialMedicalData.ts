@@ -2239,6 +2239,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2101 · ห้องพักแพทย์อายุรศาสตร์',
     email: 'ekkarat.w@surinhospital.go.th',
     supervisingNote: 'หัวหน้ากลุ่มงานอายุรศาสตร์ · อาจารย์ที่ปรึกษา นศพ.ปี 4 และ Extern',
+    clinicSchedule: 'จันทร์–พุธ 09:00–12:00 น. (OPD โรคหัวใจ) · พฤหัสบดี 13:00–16:00 น. (Echo Lab)',
+    advisoryTopics: ['CPG ACS / Heart Failure รพ.สุรินทร์', 'R2R การคัดกรองภาวะหัวใจล้มเหลว'],
     status: 'ปฏิบัติงานปกติ',
   },
   {
@@ -2255,6 +2257,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2108 · หน่วยไตเทียม รพ.สุรินทร์',
     email: 'supisara.t@surinhospital.go.th',
     supervisingNote: 'อาจารย์แพทย์ผู้สอน Bedside Round โรคไต สมดุลเกลือแร่ และ ABG ปี 4',
+    clinicSchedule: 'อังคาร, ศุกร์ 08:30–12:00 น. (คลินิกโรคไตเรื้อรัง) · พุธ 13:30–16:00 น. (HD Unit)',
+    advisoryTopics: ['CPG Acute Kidney Injury & Electrolyte', 'R2R การชะลอไตเสื่อมในชุมชน'],
     status: 'ปฏิบัติงานปกติ',
   },
   {
@@ -2271,6 +2275,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2115 · อาคารผู้ป่วยนอกอายุรกรรม',
     email: 'pongsathorn.s@surinhospital.go.th',
     supervisingNote: 'อาจารย์ผู้กำกับ Antibiotic Stewardship และ Morning Report สำหรับ Extern',
+    clinicSchedule: 'จันทร์, พฤหัสบดี 09:00–12:00 น. (OPD โรคติดเชื้อ) · พุธ 08:00 น. (Morning Report)',
+    advisoryTopics: ['Sepsis Bundle 1-Hour Care', 'Antibiotic Stewardship (AMR Surin)'],
     status: 'ออกตรวจ OPD / OR',
   },
 
@@ -2289,6 +2295,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2301 · ห้องพักแพทย์ศัลยกรรม',
     email: 'kittipong.c@surinhospital.go.th',
     supervisingNote: 'หัวหน้ากลุ่มงานศัลยศาสตร์ · อาจารย์พี่เลี้ยง นศพ.ปี 4 กลุ่ม A–B',
+    clinicSchedule: 'อังคาร 09:00–12:00 น. (OPD ศัลยกรรม) · จันทร์, พฤหัสบดี 08:30–16:00 น. (OR Trauma)',
+    advisoryTopics: ['ATLS & Trauma FAST Care Map', 'R2R Fast-Track Acute Abdomen'],
     status: 'ออกตรวจ OPD / OR',
   },
   {
@@ -2305,6 +2313,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2308 · ศูนย์ส่องกล้องศัลยกรรม',
     email: 'teerapat.a@surinhospital.go.th',
     supervisingNote: 'อาจารย์แพทย์สอนหัตถการผ่าตัดพื้นฐาน การเย็บแผล และดูแลแผลหลังผ่าตัด',
+    clinicSchedule: 'พุธ 09:00–12:00 น. (OPD ศัลยกรรมส่องกล้อง) · ศุกร์ 08:30–15:30 น. (OR MIS)',
+    advisoryTopics: ['Laparoscopic Appendectomy Protocol', 'ERAS การฟื้นตัวหลังผ่าตัดช่องท้อง'],
     status: 'ออกตรวจ OPD / OR',
   },
   {
@@ -2321,6 +2331,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2312 · หอผู้ป่วยประสาทศัลยศาสตร์',
     email: 'wipada.p@surinhospital.go.th',
     supervisingNote: 'อาจารย์ผู้สอนการประเมินผู้ป่วยบาดเจ็บศีรษะ (TBI) และการแปลผล Brain CT',
+    clinicSchedule: 'พฤหัสบดี 09:00–12:00 น. (OPD ประสาทศัลยศาสตร์) · จันทร์ 13:00–15:00 น. (Neuro Round)',
+    advisoryTopics: ['CPG Traumatic Brain Injury', 'แนวทางส่งต่อ Hemorrhagic Stroke'],
     status: 'ปฏิบัติงานปกติ',
   },
 
@@ -2339,6 +2351,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2201 · ตึกกุมารเวชกรรม',
     email: 'napassorn.s@surinhospital.go.th',
     supervisingNote: 'หัวหน้ากลุ่มงานกุมารฯ · อาจารย์แพทย์ประจำชั้นปีที่ 5',
+    clinicSchedule: 'จันทร์, ศุกร์ 09:00–12:00 น. (NICU / High Risk Follow-up) · พุธ 13:30 น. (Case Conference)',
+    advisoryTopics: ['Neonatal Jaundice & NCPR Guideline', 'R2R การเลี้ยงลูกด้วยนมแม่ในทารกคลอดก่อนกำหนด'],
     status: 'ปฏิบัติงานปกติ',
   },
   {
@@ -2355,6 +2369,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2204 · คลินิกเด็กดี',
     email: 'pinyada.k@surinhospital.go.th',
     supervisingNote: 'อาจารย์พี่เลี้ยงและผู้ประสานงานประเมิน OSCE / Well Baby ปี 5',
+    clinicSchedule: 'อังคาร, พฤหัสบดี 09:00–12:00 น. (Well Baby Clinic) · ศุกร์ 13:30–16:00 น. (OSCE Lab)',
+    advisoryTopics: ['Dengue Hemorrhagic Fever ในเด็ก', 'Pediatric Vaccination & Developmental Screening'],
     status: 'ปฏิบัติงานปกติ',
   },
   {
@@ -2371,6 +2387,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2210 · ศูนย์กุมารเวชศาสตร์',
     email: 'tanawat.p@surinhospital.go.th',
     supervisingNote: 'อาจารย์สอนการคำนวณสารน้ำ การช่วยฟื้นคืนชีพทารกแรกเกิด (NCPR) และ PALS',
+    clinicSchedule: 'พุธ 09:00–12:00 น. (OPD หัวใจเด็ก) · จันทร์–ศุกร์ 07:30 น. (PICU Morning Round)',
+    advisoryTopics: ['PALS Resuscitation & Fluid Therapy', 'Congenital Heart Screening ในทารก'],
     status: 'ปฏิบัติงานปกติ',
   },
 
@@ -2389,6 +2407,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2401 · ห้องพักแพทย์สูติฯ',
     email: 'siriporn.w@surinhospital.go.th',
     supervisingNote: 'หัวหน้ากลุ่มงานสูติฯ · อาจารย์พี่เลี้ยง นศพ.ปี 5 และ Intern',
+    clinicSchedule: 'อังคาร 09:00–12:00 น. (High-Risk ANC) · พฤหัสบดี 08:30–16:00 น. (LR Supervision)',
+    advisoryTopics: ['CPG Postpartum Hemorrhage (PPH)', 'Eclampsia & Preeclampsia Management'],
     status: 'ปฏิบัติงานปกติ',
   },
   {
@@ -2405,6 +2425,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2406 · คลินิกนรีเวช',
     email: 'korakot.w@surinhospital.go.th',
     supervisingNote: 'อาจารย์แพทย์ดูแลทักษะการตรวจภายใน การคัดกรองมะเร็งปากมดลูก และหัตถการ LR',
+    clinicSchedule: 'จันทร์ 09:00–12:00 น. (OPD นรีเวช) · พุธ 08:30–15:30 น. (OR สูติ-นรีเวช)',
+    advisoryTopics: ['Cervical Cancer Screening & Colposcopy', 'Ectopic Pregnancy Early Detection'],
     status: 'ออกตรวจ OPD / OR',
   },
 
@@ -2423,6 +2445,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 1660 · ห้องแพทย์ ER',
     email: 'phuritat.s@surinhospital.go.th',
     supervisingNote: 'หัวหน้ากลุ่มงานเวชศาสตร์ฉุกเฉิน · อาจารย์พี่เลี้ยง Extern ปี 6',
+    clinicSchedule: 'จันทร์, พุธ, ศุกร์ 08:00–16:00 น. (ER Resuscitation Zone) · อังคาร 13:30 น. (EMS Review)',
+    advisoryTopics: ['ACLS & Rapid Sequence Intubation', 'R2R Pre-hospital Trauma Dispatch 1669'],
     status: 'ปฏิบัติงานปกติ',
   },
   {
@@ -2439,6 +2463,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 1662 · ศูนย์สั่งการ EMS 1669',
     email: 'panida.j@surinhospital.go.th',
     supervisingNote: 'อาจารย์ผู้สอน FAST Ultrasound, POCUS และภาวะฉุกเฉินทางพิษวิทยา',
+    clinicSchedule: 'อังคาร, พฤหัสบดี 08:00–16:00 น. (ER Acute Care) · พุธ 14:00–16:00 น. (POCUS Lab)',
+    advisoryTopics: ['POCUS / eFAST Protocol in ER', 'Toxicology & Snakebite CPG สุรินทร์'],
     status: 'ปฏิบัติงานปกติ',
   },
 
@@ -2457,6 +2483,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2501 · ศูนย์แพทย์ชุมชน',
     email: 'anchalee.p@surinhospital.go.th',
     supervisingNote: 'หัวหน้ากลุ่มงานเวชศาสตร์ครอบครัวฯ · อาจารย์พี่เลี้ยง Extern ออกฝึก รพ.ชุมชน',
+    clinicSchedule: 'จันทร์ 09:00–12:00 น. (คลินิกประคับประคอง) · พฤหัสบดี (เยี่ยมบ้านเครือข่าย อ.เมือง)',
+    advisoryTopics: ['Palliative Care Home Ward', 'R2R รูปแบบการดูแลผู้ป่วยติดเตียงอีสานใต้'],
     status: 'หมุนเวียน รพ.ชุมชน',
   },
   {
@@ -2473,6 +2501,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2506 · หน่วยบริการปฐมภูมิ',
     email: 'jetsada.r@surinhospital.go.th',
     supervisingNote: 'อาจารย์กำกับโครงการเยี่ยมบ้าน การดูแลผู้ป่วยโรคเรื้อรัง และสุขภาพชุมชนอีสานใต้',
+    clinicSchedule: 'อังคาร 08:30–12:00 น. (คลินิก NCD/ผู้สูงอายุ) · ศุกร์ (นิเทศ Extern รพ.ชุมชน)',
+    advisoryTopics: ['NCDs Care & Telemedicine ปฐมภูมิ', 'Comprehensive Geriatric Assessment'],
     status: 'หมุนเวียน รพ.ชุมชน',
   },
 
@@ -2491,6 +2521,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2340 · OPD Ortho',
     email: 'weerachai.b@surinhospital.go.th',
     supervisingNote: 'หัวหน้ากลุ่มงานออร์โธปิดิกส์ · ดูแล นศพ.ปี 5 และ Resident',
+    clinicSchedule: 'จันทร์ 09:00–12:00 น. (OPD Ortho) · พุธ 08:30–16:00 น. (OR Fracture)',
+    advisoryTopics: ['Open Fracture Antibiotic & Debridement', 'Compartment Syndrome Vigilance'],
     status: 'ออกตรวจ OPD / OR',
   },
   {
@@ -2507,6 +2539,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2344 · OPD กระดูกและข้อ',
     email: 'akkarawin.c@surinhospital.go.th',
     supervisingNote: 'อาจารย์ผู้สอนหัตถการเข้าเฝือก Slab/Cast และการอ่านฟิล์มเอกซเรย์กระดูกหัก',
+    clinicSchedule: 'อังคาร, ศุกร์ 09:00–12:00 น. (OPD กีฬา/ข้อ) · พฤหัสบดี 13:30 น. (Splinting Workshop)',
+    advisoryTopics: ['Hip Fracture Fast Track ผู้สูงอายุ', 'การเข้าเฝือกเบื้องต้นและการอ่าน X-ray'],
     status: 'ออกตรวจ OPD / OR',
   },
 
@@ -2525,6 +2559,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2601 · อาคารจิตเวช',
     email: 'kamonchanok.j@surinhospital.go.th',
     supervisingNote: 'หัวหน้ากลุ่มงานจิตเวชศาสตร์ · ผู้ประเมินทักษะการสื่อสารและ MSE',
+    clinicSchedule: 'จันทร์, พุธ 09:00–12:00 น. (OPD จิตเวชผู้ใหญ่) · พฤหัสบดี 13:30 น. (MSE Teaching)',
+    advisoryTopics: ['Mental Status Examination (MSE)', 'การดูแลผู้ป่วยสารเสพติดและจิตเวชฉุกเฉิน'],
     status: 'ปฏิบัติงานปกติ',
   },
   {
@@ -2541,6 +2577,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2605 · คลินิกพัฒนาการและจิตเวชเด็ก',
     email: 'parinya.w@surinhospital.go.th',
     supervisingNote: 'อาจารย์แพทย์สอนการสัมภาษณ์ทางจิตเวช การประเมินความเสี่ยงฆ่าตัวตาย และดูแลสุขภาวะ นศพ.',
+    clinicSchedule: 'อังคาร, ศุกร์ 09:00–12:00 น. (จิตเวชเด็กและวัยรุ่น) · พุธ 15:00–17:00 น. (Student Wellness)',
+    advisoryTopics: ['Suicide Risk & Crisis Counseling', 'Medical Student Burnout Prevention'],
     status: 'ปฏิบัติงานปกติ',
   },
 
@@ -2559,6 +2597,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2701 · ศูนย์จักษุ รพ.สุรินทร์',
     email: 'thanakorn.l@surinhospital.go.th',
     supervisingNote: 'หัวหน้ากลุ่มงานจักษุวิทยา · อาจารย์ผู้สอน Direct Ophthalmoscopy และภาวะฉุกเฉินทางตา',
+    clinicSchedule: 'จันทร์ 09:00–12:00 น. (OPD จักษุ) · อังคาร, พฤหัสบดี 08:30–15:30 น. (OR ต้อกระจก)',
+    advisoryTopics: ['Red Eye Differential & Eye Trauma', 'Cataract Surgery Community Outreach'],
     status: 'ออกตรวจ OPD / OR',
   },
   {
@@ -2575,6 +2615,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2705 · คลินิกจักษุเฉพาะทาง',
     email: 'nattakan.s@surinhospital.go.th',
     supervisingNote: 'อาจารย์พี่เลี้ยงสอนคัดกรองเบาหวานขึ้นจอประสาทตา และการตรวจ Visual Acuity',
+    clinicSchedule: 'พุธ, ศุกร์ 09:00–12:00 น. (คลินิกจอประสาทตา/ต้อหิน) · อังคาร 13:30 น. (Fundus Lab)',
+    advisoryTopics: ['Diabetic Retinopathy AI/Tele-screening', 'Acute Angle-Closure Glaucoma CPG'],
     status: 'ปฏิบัติงานปกติ',
   },
 
@@ -2593,6 +2635,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2751 · OPD หู คอ จมูก',
     email: 'paweena.m@surinhospital.go.th',
     supervisingNote: 'หัวหน้ากลุ่มงานโสต ศอ นาสิก · สอนการตรวจหู คอ จมูก และ Nasal Packing ฉุกเฉิน',
+    clinicSchedule: 'อังคาร 09:00–12:00 น. (OPD ENT) · พฤหัสบดี 08:30–15:30 น. (OR ศีรษะและคอ)',
+    advisoryTopics: ['Epistaxis & Anterior Nasal Packing', 'Deep Neck Infection Early Recognition'],
     status: 'ออกตรวจ OPD / OR',
   },
   {
@@ -2609,6 +2653,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2755 · หน่วยตรวจการได้ยิน',
     email: 'peerapat.c@surinhospital.go.th',
     supervisingNote: 'อาจารย์แพทย์สอนหัตถการ Otoscopy การนำสิ่งแปลกปลอมออก และประเมินทางเดินหายใจส่วนบน',
+    clinicSchedule: 'จันทร์, พุธ 09:00–12:00 น. (OPD โสตประสาท) · ศุกร์ 13:30 น. (ENT Skills Lab)',
+    advisoryTopics: ['Upper Airway Foreign Body Management', 'Otitis Media & Hearing Loss Screening'],
     status: 'ปฏิบัติงานปกติ',
   },
 
@@ -2627,6 +2673,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2801 · ศูนย์เอกซเรย์คอมพิวเตอร์',
     email: 'surasak.r@surinhospital.go.th',
     supervisingNote: 'หัวหน้ากลุ่มงานรังสีวิทยา · สอนการอ่าน CXR, Abdominal Film และ Brain CT อย่างเป็นระบบ',
+    clinicSchedule: 'จันทร์–ศุกร์ 09:00–12:00 น. (CT/MRI Reading Room) · พุธ 15:00 น. (Film Conference)',
+    advisoryTopics: ['Systematic CXR & Tube/Line Check', 'Brain CT Fast Track Stroke / Trauma'],
     status: 'ปฏิบัติงานปกติ',
   },
   {
@@ -2643,6 +2691,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2806 · ห้อง Ultrasound ชั้น 1',
     email: 'chanikan.w@surinhospital.go.th',
     supervisingNote: 'อาจารย์แพทย์ผู้สอนการทำ Ultrasound ช่องท้องเบื้องต้นและการส่งตรวจทางรังสีที่เหมาะสม',
+    clinicSchedule: 'อังคาร, พฤหัสบดี 09:00–12:00 น. (Ultrasound Clinic) · จันทร์ 13:30–16:00 น. (IR Suite)',
+    advisoryTopics: ['Appropriate Imaging Utilization (ACR)', 'Hepatobiliary Ultrasound Hands-on'],
     status: 'ปฏิบัติงานปกติ',
   },
 
@@ -2661,6 +2711,8 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2851 · ห้องผ่าตัดกลางชั้น 2',
     email: 'arunee.t@surinhospital.go.th',
     supervisingNote: 'หัวหน้ากลุ่มงานวิสัญญีวิทยา · สอนทักษะการใส่ท่อช่วยหายใจและการจัดการทางเดินหายใจ',
+    clinicSchedule: 'จันทร์, พุธ 08:30–15:30 น. (OR กลาง) · ศุกร์ 09:00–12:00 น. (Pre-Anesthetic Clinic)',
+    advisoryTopics: ['Difficult Airway Algorithm', 'Perioperative Patient Safety (WHO Checklist)'],
     status: 'ออกตรวจ OPD / OR',
   },
   {
@@ -2677,8 +2729,11 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     phoneOrPager: 'ภายใน 2855 · Acute Pain Service',
     email: 'komsan.p@surinhospital.go.th',
     supervisingNote: 'อาจารย์แพทย์สอน Pre-anesthetic Evaluation, Bag-Mask Ventilation และ Spinal Block',
+    clinicSchedule: 'อังคาร, พฤหัสบดี 08:30–15:30 น. (OR สูติ-นรีเวช) · พุธ 13:30–16:00 น. (Pain Clinic)',
+    advisoryTopics: ['Multimodal Acute Pain Management', 'Bag-Mask Ventilation & Airway Skills'],
     status: 'ออกตรวจ OPD / OR',
   },
+
 
   // ========================
   // แพทย์ประจำบ้าน (Residents: R1 / R2 / R3)

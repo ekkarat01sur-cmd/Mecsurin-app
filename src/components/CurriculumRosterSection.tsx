@@ -643,6 +643,7 @@ export function CurriculumRosterSection({
             shifts={filteredShifts}
             studentPhotos={studentPhotos}
             currentStudentName={currentStudentName}
+            departmentFilter={shiftDeptFilter}
             onCheckInShift={onCheckInShift}
             onOpenSwapModal={(shift) => setSwapModalShift(shift)}
             onApproveSwap={onApproveSwap}

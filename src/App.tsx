@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
 import {
   AcademicYearLevel,
   ActiveTab,
@@ -34,6 +35,7 @@ import {
   OrganizationProfileConfig,
   OsceEvaluationRecord,
   OsceExam,
+  PdpaConsentRecord,
   PeerReviewComment,
   PeerReviewEntry,
   PeerReviewFeedbackInput,
@@ -139,11 +141,31 @@ import { CsvImportPresetKey } from './utils/csvImportUtils';
 import { serializeFacultyStationQr } from './utils/qrPayloads';
 import { logoutAccount } from './utils/authClient';
 import {
+  dispatchEventNotificationWebhook,
   fetchPublicServerPortalState,
   fetchServerPortalState,
   pushServerPortalPatch,
   recordServerAuditLog,
 } from './utils/portalSyncClient';
+import {
+  auth,
+  signInWithGoogleFirebase,
+  signOutFirebase,
+  verifyFirestoreConnection,
+} from './lib/firebase';
+import {
+  BOOTSTRAP_ADMIN_EMAIL,
+  fetchPublicPortalFromFirestore,
+  fetchRoomBookingsFromFirestore,
+  fetchScopedLogbookEntriesFirestore,
+  isFirebaseBootstrapAdminSignedIn,
+  sanitizePublicSlicesForFirestore,
+  savePdpaConsentToFirestore,
+  syncPublicSlicesToFirestore,
+  upsertLogbookEntryFirestore,
+  upsertRoomBookingFirestore,
+} from './utils/firestorePortalSync';
+import { PdpaConsentModal, PDPA_POLICY_VERSION } from './components/PdpaConsentModal';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -191,6 +213,7 @@ const INITIAL_FACULTY_QR_STATIONS: FacultyGeneratedQrStation[] = [
 ];
 
 const STORAGE_KEY = 'surin_mec_portal_v1';
+const PDPA_STORAGE_KEY = 'surin_mec_pdpa_consent_v1';
 
 function hydrateClinicalPersonnel(
   rawList: ClinicalPersonnelRecord[],
@@ -312,9 +335,30 @@ export default function App() {
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<AuthUserProfile | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalTab, setAuthModalTab] = useState<'login' | 'manage' | 'password'>('login');
+  const [authModalTab, setAuthModalTab] = useState<'login' | 'manage' | 'password' | 'forgot'>('login');
+  const [firebaseCloudEmail, setFirebaseCloudEmail] = useState<string | null>(null);
+  const [firebaseHydrated, setFirebaseHydrated] = useState(false);
 
   const [logbookModalOpen, setLogbookModalOpen] = useState(false);
+  const [logbookPrefill, setLogbookPrefill] = useState<{
+    department?: string;
+    preceptor?: string;
+  } | null>(null);
+  const [pdpaModalOpen, setPdpaModalOpen] = useState(false);
+  const [pdpaNoticeDismissed, setPdpaNoticeDismissed] = useState(false);
+  const [pdpaConsent, setPdpaConsent] = useState<PdpaConsentRecord | null>(() => {
+    try {
+      const raw = localStorage.getItem(PDPA_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Partial<PdpaConsentRecord>;
+      if (parsed && typeof parsed.policyVersion === 'string' && typeof parsed.consentedAtIso === 'string') {
+        return parsed as PdpaConsentRecord;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  });
   const [directoryModalOpen, setDirectoryModalOpen] = useState(false);
   const [personnelModalOpen, setPersonnelModalOpen] = useState(false);
   const [personnelModalCategory, setPersonnelModalCategory] =
@@ -925,6 +969,163 @@ export default function App() {
     };
   }, [authToken, authUser]);
 
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (fbUser) => {
+      setFirebaseCloudEmail(fbUser?.email ?? null);
+    });
+    void verifyFirestoreConnection();
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const [publicSlices, cloudBookings] = await Promise.all([
+        fetchPublicPortalFromFirestore(),
+        fetchRoomBookingsFromFirestore(),
+      ]);
+      if (cancelled) return;
+
+      if (publicSlices.orgProfile && typeof publicSlices.orgProfile === 'object') {
+        setOrgProfile({
+          ...INITIAL_ORG_PROFILE,
+          ...(publicSlices.orgProfile as OrganizationProfileConfig),
+        });
+      }
+      if (Array.isArray(publicSlices.historyMilestones) && publicSlices.historyMilestones.length > 0) {
+        setHistoryMilestones(publicSlices.historyMilestones as HistoryMilestone[]);
+      }
+      if (Array.isArray(publicSlices.executives) && publicSlices.executives.length > 0) {
+        setExecutives(publicSlices.executives as ExecutiveLeaderRecord[]);
+      }
+      if (Array.isArray(publicSlices.supportStaff) && publicSlices.supportStaff.length > 0) {
+        setSupportStaff(publicSlices.supportStaff as SupportStaffRecord[]);
+      }
+      if (Array.isArray(publicSlices.announcements) && publicSlices.announcements.length > 0) {
+        setAnnouncements(publicSlices.announcements as Announcement[]);
+      }
+      if (Array.isArray(publicSlices.activityEvents) && publicSlices.activityEvents.length > 0) {
+        setActivityEvents(publicSlices.activityEvents as ActivityCalendarEvent[]);
+      }
+      if (Array.isArray(publicSlices.activityGallery) && publicSlices.activityGallery.length > 0) {
+        setActivityGallery(publicSlices.activityGallery as ActivityGalleryItem[]);
+      }
+      if (Array.isArray(publicSlices.conferences) && publicSlices.conferences.length > 0) {
+        setConferences(publicSlices.conferences as ConferenceEvent[]);
+      }
+      if (Array.isArray(publicSlices.departments) && publicSlices.departments.length > 0) {
+        setDepartments(publicSlices.departments as ClinicalDepartment[]);
+      }
+      if (Array.isArray(publicSlices.rooms) && publicSlices.rooms.length > 0) {
+        setRooms(publicSlices.rooms as RoomResource[]);
+      }
+      if (Array.isArray(publicSlices.cpgProtocols) && publicSlices.cpgProtocols.length > 0) {
+        setCpgProtocols(publicSlices.cpgProtocols as CpgProtocol[]);
+      }
+      if (Array.isArray(publicSlices.researchProjects) && publicSlices.researchProjects.length > 0) {
+        setResearchProjects(publicSlices.researchProjects as ResearchProject[]);
+      }
+      if (Array.isArray(publicSlices.referenceMaterials) && publicSlices.referenceMaterials.length > 0) {
+        setReferenceMaterials(publicSlices.referenceMaterials as ClinicalReferenceMaterial[]);
+      }
+      if (Array.isArray(publicSlices.clinicalPersonnel) && publicSlices.clinicalPersonnel.length > 0) {
+        setClinicalPersonnel((prev) => {
+          const cloudList = publicSlices.clinicalPersonnel as ClinicalPersonnelRecord[];
+          if (authUser) {
+            const localPhoneById = new Map(prev.map((p) => [p.id, p.phoneOrPager]));
+            const localEmailById = new Map(prev.map((p) => [p.id, p.email]));
+            return cloudList.map((p) => ({
+              ...p,
+              phoneOrPager:
+                p.phoneOrPager && p.phoneOrPager !== 'ติดต่อผ่านสำนักงาน ศพค.'
+                  ? p.phoneOrPager
+                  : (localPhoneById.get(p.id) ?? p.phoneOrPager),
+              email: p.email ?? localEmailById.get(p.id),
+            }));
+          }
+          return hydrateClinicalPersonnel(cloudList, true);
+        });
+      }
+      if (cloudBookings.length > 0) {
+        setRoomBookings((prev) => {
+          const cloudById = new Map(cloudBookings.map((b) => [b.id, b]));
+          const merged = prev.map((item) => cloudById.get(item.id) ?? item);
+          const existingIds = new Set(prev.map((item) => item.id));
+          const additions = cloudBookings.filter((b) => !existingIds.has(b.id));
+          return [...additions, ...merged];
+        });
+      }
+      setFirebaseHydrated(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser]);
+
+  useEffect(() => {
+    if (!firebaseCloudEmail) return;
+    let cancelled = false;
+    void fetchScopedLogbookEntriesFirestore().then((cloudEntries) => {
+      if (cancelled || cloudEntries.length === 0) return;
+      setLogbookEntries((prev) => {
+        const cloudById = new Map(cloudEntries.map((e) => [e.id, e]));
+        const updated = prev.map((e) => cloudById.get(e.id) ?? e);
+        const existingIds = new Set(prev.map((e) => e.id));
+        const additions = cloudEntries.filter((e) => !existingIds.has(e.id));
+        return [...additions, ...updated];
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [firebaseCloudEmail]);
+
+  useEffect(() => {
+    if (!firebaseHydrated || !firebaseCloudEmail || !isFirebaseBootstrapAdminSignedIn()) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const slices = sanitizePublicSlicesForFirestore({
+        orgProfile,
+        historyMilestones,
+        executives,
+        supportStaff,
+        announcements,
+        activityEvents,
+        activityGallery,
+        conferences,
+        departments,
+        rooms,
+        cpgProtocols,
+        researchProjects,
+        referenceMaterials,
+        clinicalPersonnel,
+        rotationBlocks,
+      });
+      void syncPublicSlicesToFirestore(slices, authUser?.displayName ?? 'Admin');
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [
+    firebaseHydrated,
+    firebaseCloudEmail,
+    authUser?.displayName,
+    orgProfile,
+    historyMilestones,
+    executives,
+    supportStaff,
+    announcements,
+    activityEvents,
+    activityGallery,
+    conferences,
+    departments,
+    rooms,
+    cpgProtocols,
+    researchProjects,
+    referenceMaterials,
+    clinicalPersonnel,
+    rotationBlocks,
+  ]);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     window.setTimeout(() => {
@@ -1112,9 +1313,9 @@ export default function App() {
     };
   };
 
-  const handleOpenAuthModal = (tab: 'login' | 'manage' | 'password') => {
+  const handleOpenAuthModal = (tab: 'login' | 'manage' | 'password' | 'forgot') => {
     if (!authUser) {
-      setAuthModalTab('login');
+      setAuthModalTab(tab === 'forgot' ? 'forgot' : 'login');
       setAuthModalOpen(true);
       return;
     }
@@ -1238,10 +1439,12 @@ export default function App() {
 
   const handleLogout = async () => {
     await logoutAccount(authToken);
+    await signOutFirebase();
     setAuthToken(null);
     setAuthUser(null);
     setServerSyncMode('local');
     setLogbookModalOpen(false);
+    setLogbookPrefill(null);
     setDirectoryModalOpen(false);
     setPersonnelModalOpen(false);
     setQuickSearchOpen(false);
@@ -1732,11 +1935,20 @@ export default function App() {
 
   const handleRequestSwap = (shiftId: string, note: string) => {
     if (!requireAuthenticated('ยื่นคำขอแลกเวร')) return;
+    const targetShift = shifts.find((s) => s.id === shiftId);
     setShifts((prev) =>
       prev.map((s) =>
         s.id === shiftId ? { ...s, swapStatus: 'requested', swapNote: note } : s
       )
     );
+    if (notificationSettings.webhookEnabled && notificationSettings.webhookUrl) {
+      void dispatchEventNotificationWebhook(authToken, {
+        webhookUrl: notificationSettings.webhookUrl,
+        eventType: 'shift_swap',
+        title: 'คำขอแลกเวรปฏิบัติงานใหม่',
+        message: `${currentActorName} ยื่นคำขอแลกเวร${targetShift ? ` (${targetShift.department} · ${targetShift.dayLabel})` : ''} เหตุผล: ${note}`,
+      });
+    }
     showToast('ส่งคำขอแลกเวรให้อาจารย์และฝ่ายวิชาการพิจารณาแล้ว');
   };
 
@@ -1745,10 +1957,19 @@ export default function App() {
       showToast('จำกัดสิทธิ์: เฉพาะอาจารย์แพทย์ นักวิชาการ หรือแอดมินจึงจะอนุมัติแลกเวรได้');
       return;
     }
+    const targetShift = shifts.find((s) => s.id === shiftId);
     setShifts((prev) =>
       prev.map((s) => (s.id === shiftId ? { ...s, swapStatus: 'approved' } : s))
     );
     appendAuditEntry('roster', 'อนุมัติคำขอแลกเวร', shiftId, 'อนุมัติคำขอแลกเวรปฏิบัติงานหอผู้ป่วย');
+    if (notificationSettings.webhookEnabled && notificationSettings.webhookUrl) {
+      void dispatchEventNotificationWebhook(authToken, {
+        webhookUrl: notificationSettings.webhookUrl,
+        eventType: 'shift_swap',
+        title: 'อนุมัติคำขอแลกเวรปฏิบัติงานแล้ว',
+        message: `${currentActorName} อนุมัติคำขอแลกเวร${targetShift ? ` (${targetShift.department} · ${targetShift.dayLabel})` : ''}`,
+      });
+    }
     showToast('อนุมัติคำขอแลกเวรเรียบร้อยแล้ว');
   };
 
@@ -1765,6 +1986,8 @@ export default function App() {
         q.name === entry.procedure ? { ...q, completed: q.completed + 1 } : q
       )
     );
+    void upsertLogbookEntryFirestore(newEntry);
+    setLogbookPrefill(null);
     setActiveTab('logbook');
     recordUsageEvent('logbook', 'logbook', `บันทึกเคส E-Logbook (${entry.procedure})`);
     showToast('บันทึกเคสเข้าสู่ E-Logbook และส่งให้อาจารย์รับรองแล้ว');
@@ -1775,15 +1998,27 @@ export default function App() {
     status: LogbookStatus,
     feedback?: string
   ) => {
+    const targetEntry = logbookEntries.find((item) => item.id === id);
     setLogbookEntries((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status, feedback } : item))
     );
+    if (targetEntry) {
+      void upsertLogbookEntryFirestore({ ...targetEntry, status, feedback });
+    }
     appendAuditEntry(
       'logbook',
       status === 'approved' ? 'รับรอง E-Logbook' : 'ส่งกลับแก้ไข E-Logbook',
       id,
       feedback || `ปรับสถานะเป็น ${status}`
     );
+    if (notificationSettings.webhookEnabled && notificationSettings.webhookUrl) {
+      void dispatchEventNotificationWebhook(authToken, {
+        webhookUrl: notificationSettings.webhookUrl,
+        eventType: 'logbook_review',
+        title: status === 'approved' ? 'รับรองรายการ E-Logbook แล้ว' : 'ส่งกลับแก้ไข E-Logbook',
+        message: `${currentActorName} ${status === 'approved' ? 'รับรอง' : 'ส่งกลับแก้ไข'}เคส ${targetEntry?.diagnosis ?? id}${feedback ? ` · ความเห็น: ${feedback}` : ''}`,
+      });
+    }
     showToast(
       status === 'approved'
         ? 'รับรองรายการ E-Logbook เรียบร้อยแล้ว'
@@ -2350,35 +2585,213 @@ export default function App() {
     }
     const conflict = roomBookings.some(
       (b) =>
-        b.status === 'ยืนยันการจอง' &&
+        (b.status === 'ยืนยันการจอง' || b.status === 'รออนุมัติ') &&
         b.roomId === booking.roomId &&
         b.dateIso === booking.dateIso &&
         b.timeSlot === booking.timeSlot
     );
     if (conflict) {
-      showToast('ช่วงเวลาดังกล่าวมีผู้จองแล้ว กรุณาเลือกช่วงเวลาอื่น');
+      showToast('ช่วงเวลาดังกล่าวมีผู้จองหรือรอการอนุมัติแล้ว กรุณาเลือกช่วงเวลาอื่น');
       return false;
     }
+    const initialStatus: RoomBooking['status'] =
+      activeRole === 'student' ? 'รออนุมัติ' : 'ยืนยันการจอง';
     const newBooking: RoomBooking = {
       id: `book-${Date.now()}`,
       ...booking,
       bookedBy: currentActorName,
       bookedByRole: activeRole,
-      status: 'ยืนยันการจอง',
+      status: initialStatus,
+      approvedBy: initialStatus === 'ยืนยันการจอง' ? currentActorName : undefined,
     };
     setRoomBookings((prev) => [newBooking, ...prev]);
+    void upsertRoomBookingFirestore(newBooking);
     const roomName =
       rooms.find((r) => r.id === booking.roomId)?.name ?? 'ห้องประชุม';
-    showToast(`จอง ${roomName} (${booking.timeSlot} น.) เรียบร้อยแล้ว`);
+    if (notificationSettings.webhookEnabled && notificationSettings.webhookUrl) {
+      void dispatchEventNotificationWebhook(authToken, {
+        webhookUrl: notificationSettings.webhookUrl,
+        eventType: 'room_booking',
+        title: initialStatus === 'รออนุมัติ' ? 'คำขอจองห้องประชุมใหม่' : 'ยืนยันการจองห้องประชุมใหม่',
+        message: `${currentActorName} จอง ${roomName} (${booking.dateIso} · ${booking.timeSlot} น.) เรื่อง: ${booking.title} [${initialStatus}]`,
+      });
+    }
+    showToast(
+      initialStatus === 'รออนุมัติ'
+        ? `ส่งคำขอจอง ${roomName} (${booking.timeSlot} น.) แล้ว รออาจารย์/เจ้าหน้าที่อนุมัติ`
+        : `จอง ${roomName} (${booking.timeSlot} น.) เรียบร้อยแล้ว`
+    );
     return true;
+  };
+
+  const handleReviewRoomBooking = (
+    bookingId: string,
+    decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
+    rejectionNote?: string
+  ) => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) {
+      showToast('จำกัดสิทธิ์: เฉพาะอาจารย์แพทย์ นักวิชาการ หรือแอดมินจึงจะอนุมัติการจองห้องได้');
+      return;
+    }
+    const targetBooking = roomBookings.find((b) => b.id === bookingId);
+    const cleanRejection =
+      decision === 'ไม่อนุมัติ'
+        ? rejectionNote?.trim() || 'ช่วงเวลาดังกล่าวติดภารกิจหลักสูตร'
+        : undefined;
+    setRoomBookings((prev) =>
+      prev.map((b) =>
+        b.id === bookingId
+          ? {
+              ...b,
+              status: decision,
+              approvedBy: currentActorName,
+              rejectionNote: cleanRejection,
+            }
+          : b
+      )
+    );
+    if (targetBooking) {
+      void upsertRoomBookingFirestore({
+        ...targetBooking,
+        status: decision,
+        approvedBy: currentActorName,
+        rejectionNote: cleanRejection,
+      });
+    }
+    appendAuditEntry(
+      'admin_crud',
+      decision === 'ยืนยันการจอง' ? 'อนุมัติการจองห้องประชุม' : 'ไม่อนุมัติการจองห้องประชุม',
+      targetBooking?.title ?? bookingId,
+      cleanRejection ?? `ดำเนินการโดย ${currentActorName}`
+    );
+    if (notificationSettings.webhookEnabled && notificationSettings.webhookUrl) {
+      const roomName =
+        rooms.find((r) => r.id === targetBooking?.roomId)?.name ?? 'ห้องประชุม';
+      void dispatchEventNotificationWebhook(authToken, {
+        webhookUrl: notificationSettings.webhookUrl,
+        eventType: 'room_booking',
+        title: decision === 'ยืนยันการจอง' ? 'อนุมัติคำขอจองห้องแล้ว' : 'ไม่อนุมัติคำขอจองห้อง',
+        message: `${currentActorName} ปรับสถานะการจอง ${roomName} (${targetBooking?.title ?? bookingId}) เป็น "${decision}"${cleanRejection ? ` เหตุผล: ${cleanRejection}` : ''}`,
+      });
+    }
+    showToast(
+      decision === 'ยืนยันการจอง'
+        ? 'อนุมัติคำขอจองห้องเรียน/ห้องประชุมเรียบร้อยแล้ว'
+        : 'บันทึกการไม่อนุมัติคำขอจองห้องเรียบร้อยแล้ว'
+    );
   };
 
   const handleCancelRoomBooking = (bookingId: string) => {
     if (!requireAuthenticated('ยกเลิกการจองห้อง')) return;
+    const targetBooking = roomBookings.find((b) => b.id === bookingId);
     setRoomBookings((prev) =>
       prev.map((b) => (b.id === bookingId ? { ...b, status: 'ยกเลิกแล้ว' } : b))
     );
+    if (targetBooking) {
+      void upsertRoomBookingFirestore({
+        ...targetBooking,
+        status: 'ยกเลิกแล้ว',
+      });
+    }
     showToast('ยกเลิกการจองห้องและคืนช่วงเวลาว่างเรียบร้อยแล้ว');
+  };
+
+  const handleSubmitLogbookToDoctor = (doctor: ClinicalPersonnelRecord) => {
+    setLogbookPrefill({
+      department: doctor.department,
+      preceptor: doctor.fullName,
+    });
+    if (!isAuthenticated) {
+      setActiveTab('logbook');
+      handleOpenAuthModal('login');
+      showToast(`กรุณาเข้าสู่ระบบเพื่อส่งเคส E-Logbook ให้ ${doctor.fullName}`);
+      return;
+    }
+    setLogbookModalOpen(true);
+  };
+
+  const handleSavePdpaConsent = (record: PdpaConsentRecord) => {
+    setPdpaConsent(record);
+    setPdpaNoticeDismissed(true);
+    try {
+      localStorage.setItem(PDPA_STORAGE_KEY, JSON.stringify(record));
+    } catch {
+      // Ignore storage quota errors
+    }
+    void savePdpaConsentToFirestore(record);
+    showToast('บันทึกการตั้งค่าความเป็นส่วนตัวและรับทราบ PDPA เรียบร้อยแล้ว');
+  };
+
+  const handleFirebaseGoogleConnect = async () => {
+    const fbUser = await signInWithGoogleFirebase();
+    if (!fbUser) {
+      showToast('ยกเลิกการเชื่อมต่อบัญชี Google Cloud หรือป๊อปอัปถูกปิดกั้น');
+      return;
+    }
+    const email = fbUser.email?.toLowerCase() ?? '';
+    setFirebaseCloudEmail(fbUser.email ?? null);
+    if (email === BOOTSTRAP_ADMIN_EMAIL && fbUser.emailVerified) {
+      const slices = sanitizePublicSlicesForFirestore({
+        orgProfile,
+        historyMilestones,
+        executives,
+        supportStaff,
+        announcements,
+        activityEvents,
+        activityGallery,
+        conferences,
+        departments,
+        rooms,
+        cpgProtocols,
+        researchProjects,
+        referenceMaterials,
+        clinicalPersonnel,
+        rotationBlocks,
+      });
+      const res = await syncPublicSlicesToFirestore(
+        slices,
+        authUser?.displayName ?? fbUser.displayName ?? 'Admin'
+      );
+      showToast(
+        res.ok
+          ? `เชื่อมต่อ Firebase Cloud (${fbUser.email}) และซิงค์ ${res.syncedCount} หมวดข้อมูลสำเร็จ`
+          : `เชื่อมต่อ Firebase Cloud (${fbUser.email}) สำเร็จ`
+      );
+      return;
+    }
+    showToast(
+      `เชื่อมต่อ Google (${fbUser.email ?? 'บัญชีผู้ใช้'}) สำเร็จ (สิทธิ์อัปเดตฐานข้อมูลสาธารณะหลักสงวนให้ ${BOOTSTRAP_ADMIN_EMAIL})`
+    );
+  };
+
+  const handleFirebaseSyncNow = async () => {
+    if (!isFirebaseBootstrapAdminSignedIn()) {
+      await handleFirebaseGoogleConnect();
+      return;
+    }
+    const slices = sanitizePublicSlicesForFirestore({
+      orgProfile,
+      historyMilestones,
+      executives,
+      supportStaff,
+      announcements,
+      activityEvents,
+      activityGallery,
+      conferences,
+      departments,
+      rooms,
+      cpgProtocols,
+      researchProjects,
+      referenceMaterials,
+      clinicalPersonnel,
+      rotationBlocks,
+    });
+    const res = await syncPublicSlicesToFirestore(slices, authUser?.displayName ?? 'Admin');
+    showToast(
+      res.ok
+        ? `ซิงค์ข้อมูลพอร์ทัลขึ้น Firebase Firestore สำเร็จ (${res.syncedCount} หมวด)`
+        : 'ไม่สามารถซิงค์ข้อมูลขึ้น Firebase Firestore ได้ในขณะนี้'
+    );
   };
 
   const handleCheckoutMaterial = (materialId: string) => {
@@ -3043,6 +3456,9 @@ export default function App() {
         notificationSettings={notificationSettings}
         onSaveNotificationSettings={setNotificationSettings}
         onNotify={showToast}
+        firebaseCloudEmail={firebaseCloudEmail}
+        onFirebaseGoogleConnect={() => void handleFirebaseGoogleConnect()}
+        onFirebaseSyncNow={() => void handleFirebaseSyncNow()}
       />
 
       {(isAuthenticated || (activeTab !== 'logbook' && activeTab !== 'assessment')) && (
@@ -3102,6 +3518,7 @@ export default function App() {
                 roomBookings={roomBookings}
                 onBookRoom={handleBookRoom}
                 onCancelRoomBooking={handleCancelRoomBooking}
+                onReviewRoomBooking={handleReviewRoomBooking}
                 referenceMaterials={referenceMaterials}
                 referenceCheckouts={referenceCheckouts}
                 onCheckoutMaterial={handleCheckoutMaterial}
@@ -3143,6 +3560,7 @@ export default function App() {
                 onCompleteClinicalQuiz={handleCompleteClinicalQuiz}
                 onNavigateTab={handleSelectTab}
                 onOpenNewLogbook={() => {
+                  setLogbookPrefill(null);
                   if (!isAuthenticated) {
                     setActiveTab('logbook');
                     handleOpenAuthModal('login');
@@ -3150,6 +3568,7 @@ export default function App() {
                   }
                   setLogbookModalOpen(true);
                 }}
+                onSubmitLogbookToDoctor={handleSubmitLogbookToDoctor}
                 onRequireLogin={() => handleOpenAuthModal('login')}
                 onNotify={showToast}
               />
@@ -3318,6 +3737,7 @@ export default function App() {
                 roomBookings={roomBookings}
                 onBookRoom={handleBookRoom}
                 onCancelRoomBooking={handleCancelRoomBooking}
+                onReviewRoomBooking={handleReviewRoomBooking}
                 referenceMaterials={referenceMaterials}
                 referenceCheckouts={referenceCheckouts}
                 onCheckoutMaterial={handleCheckoutMaterial}
@@ -3329,13 +3749,23 @@ export default function App() {
         )}
       </main>
 
-      <Footer isAuthenticated={isAuthenticated} onSelectTab={handleSelectTab} />
+      <Footer
+        isAuthenticated={isAuthenticated}
+        onSelectTab={handleSelectTab}
+        onOpenPdpaCenter={() => setPdpaModalOpen(true)}
+      />
 
       {isAuthenticated && (
         <LogbookModal
           isOpen={logbookModalOpen}
-          onClose={() => setLogbookModalOpen(false)}
+          onClose={() => {
+            setLogbookModalOpen(false);
+            setLogbookPrefill(null);
+          }}
           onAddEntry={handleAddLogbookEntry}
+          initialDepartment={logbookPrefill?.department}
+          initialPreceptor={logbookPrefill?.preceptor}
+          preceptorSuggestions={clinicalPersonnel}
         />
       )}
 
@@ -3660,6 +4090,60 @@ export default function App() {
         isAuthenticated={isAuthenticated}
         onSelectTab={handleSelectTab}
       />
+
+      <PdpaConsentModal
+        isOpen={pdpaModalOpen}
+        onClose={() => setPdpaModalOpen(false)}
+        existingConsent={pdpaConsent}
+        displayName={authenticatedDisplayName}
+        role={authUser ? authUser.role : 'visitor'}
+        onSaveConsent={handleSavePdpaConsent}
+      />
+
+      {!pdpaConsent && !pdpaNoticeDismissed && (
+        <aside
+          aria-label="ประกาศคุ้มครองข้อมูลส่วนบุคคล PDPA"
+          className="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:right-auto sm:max-w-lg z-40 rounded-xl bg-white/95 backdrop-blur-md border border-sky-200 shadow-[0_14px_30px_-8px_rgba(4,24,59,0.28)] px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3"
+        >
+          <div className="min-w-0 flex-1 text-xs text-slate-600 leading-relaxed">
+            <span className="font-semibold text-[#04183B]">คุ้มครองข้อมูลส่วนบุคคล (PDPA):</span>{' '}
+            พอร์ทัลแยกสิทธิ์ข้อมูลสาธารณะและข้อมูลการศึกษาอย่างเคร่งครัด
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPdpaModalOpen(true)}
+              className="px-2.5 py-1.5 rounded-lg border border-sky-200 text-[11px] font-medium text-[#08347A] hover:bg-sky-50 cursor-pointer"
+            >
+              อ่าน/ตั้งค่า PDPA
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                handleSavePdpaConsent({
+                  policyVersion: PDPA_POLICY_VERSION,
+                  analyticsAccepted: true,
+                  clinicalDataAccepted: true,
+                  consentedAtIso: new Date().toISOString(),
+                  displayName: authenticatedDisplayName ?? 'ผู้เยี่ยมชมระบบทั่วไป',
+                  role: authUser ? authUser.role : 'visitor',
+                })
+              }
+              className="px-3 py-1.5 rounded-lg bg-[#08347A] hover:bg-[#0D58CF] text-white text-[11px] font-semibold cursor-pointer"
+            >
+              รับทราบ
+            </button>
+            <button
+              type="button"
+              onClick={() => setPdpaNoticeDismissed(true)}
+              aria-label="ปิดแถบแจ้งเตือน PDPA ชั่วคราว"
+              className="px-1.5 py-1 text-xs text-slate-400 hover:text-slate-700 cursor-pointer"
+            >
+              ×
+            </button>
+          </div>
+        </aside>
+      )}
 
       <OfflineBanner />
 

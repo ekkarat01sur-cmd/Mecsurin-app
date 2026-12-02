@@ -1,0 +1,515 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(docId) {
+      return docId is string
+        && docId.size() >= 1
+        && docId.size() <= 128
+        && docId.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'ekkarat01.sur@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // Admin check for single-document operations (never use in allow list)
+    function isAdmin() {
+      return isBootstrapAdmin()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isStaffReviewer() {
+      return isAdmin()
+        || (isSignedIn()
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['faculty', 'course_officer', 'admin']);
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isRecentCreation(data) {
+      return data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUpdateTimestamp(data) {
+      return data.createdAt == existing().createdAt
+        && data.updatedAt == request.time;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // 3. Domain Validators
+    function isValidPublicPortalSection(data, sectionId) {
+      return data.keys().hasAll([
+          'sectionId',
+          'payloadJson',
+          'updatedByUid',
+          'updatedByName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sectionId',
+          'payloadJson',
+          'updatedByUid',
+          'updatedByName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.sectionId == sectionId
+        && isValidString(data.sectionId, 1, 64)
+        && data.sectionId.matches('^[a-zA-Z0-9_-]+$')
+        && isValidString(data.payloadJson, 2, 850000)
+        && isValidString(data.updatedByUid, 1, 128)
+        && isValidString(data.updatedByName, 1, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoomBooking(data, bookingId) {
+      return data.keys().hasAll([
+          'id',
+          'roomId',
+          'dateIso',
+          'timeSlot',
+          'title',
+          'bookedBy',
+          'bookedByRole',
+          'attendeesCount',
+          'purpose',
+          'status',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'roomId',
+          'dateIso',
+          'timeSlot',
+          'title',
+          'bookedBy',
+          'bookedByRole',
+          'attendeesCount',
+          'purpose',
+          'status',
+          'approvedBy',
+          'rejectionNote',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == bookingId
+        && isValidString(data.id, 1, 64)
+        && isValidString(data.roomId, 1, 64)
+        && isValidString(data.dateIso, 10, 10)
+        && data.dateIso.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && isValidString(data.timeSlot, 3, 40)
+        && isValidString(data.title, 1, 180)
+        && isValidString(data.bookedBy, 1, 120)
+        && data.bookedByRole in ['student', 'faculty', 'course_officer', 'admin']
+        && data.attendeesCount is int
+        && data.attendeesCount >= 1
+        && data.attendeesCount <= 500
+        && data.purpose in [
+          'กลุ่มติว / Study Group',
+          'ประชุมวิชาการ / Journal Club',
+          'เตรียมสอบ OSCE / Case Review'
+        ]
+        && data.status in ['รออนุมัติ', 'ยืนยันการจอง', 'ไม่อนุมัติ', 'ยกเลิกแล้ว']
+        && (!('approvedBy' in data) || isValidOptionalString(data.approvedBy, 120))
+        && (!('rejectionNote' in data) || isValidOptionalString(data.rejectionNote, 300))
+        && isValidString(data.authorUid, 1, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLogbookEntry(data, entryId) {
+      return data.keys().hasAll([
+          'id',
+          'date',
+          'department',
+          'setting',
+          'caseCode',
+          'patientSummary',
+          'icd10',
+          'diagnosis',
+          'procedure',
+          'role',
+          'preceptor',
+          'reflection',
+          'status',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'date',
+          'department',
+          'setting',
+          'caseCode',
+          'patientSummary',
+          'icd10',
+          'diagnosis',
+          'procedure',
+          'role',
+          'preceptor',
+          'reflection',
+          'status',
+          'feedback',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == entryId
+        && isValidString(data.id, 1, 64)
+        && isValidString(data.date, 4, 40)
+        && isValidString(data.department, 1, 120)
+        && data.setting in ['IPD', 'OPD', 'ER', 'OR', 'LR', 'Community']
+        && isValidString(data.caseCode, 1, 64)
+        && isValidString(data.patientSummary, 1, 500)
+        && isValidString(data.icd10, 1, 24)
+        && isValidString(data.diagnosis, 1, 240)
+        && isValidString(data.procedure, 1, 240)
+        && data.role in ['Observe', 'Assist', 'Perform']
+        && isValidString(data.preceptor, 1, 120)
+        && isValidString(data.reflection, 1, 2000)
+        && data.status in ['pending', 'approved', 'revision']
+        && (!('feedback' in data) || isValidOptionalString(data.feedback, 600))
+        && isValidString(data.authorUid, 1, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPdpaConsent(data, consentId) {
+      return data.keys().hasAll([
+          'id',
+          'authorUid',
+          'displayName',
+          'role',
+          'policyVersion',
+          'analyticsAccepted',
+          'clinicalDataAccepted',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'authorUid',
+          'displayName',
+          'role',
+          'policyVersion',
+          'analyticsAccepted',
+          'clinicalDataAccepted',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == consentId
+        && isValidString(data.id, 1, 128)
+        && isValidString(data.authorUid, 1, 128)
+        && isValidString(data.displayName, 1, 120)
+        && data.role in ['student', 'faculty', 'course_officer', 'admin', 'visitor']
+        && isValidString(data.policyVersion, 1, 32)
+        && data.analyticsAccepted is bool
+        && data.clinicalDataAccepted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'username',
+          'displayName',
+          'role',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'username',
+          'displayName',
+          'role',
+          'department',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidString(data.uid, 1, 128)
+        && isValidString(data.username, 2, 64)
+        && isValidString(data.displayName, 1, 120)
+        && data.role in ['student', 'faculty', 'course_officer', 'admin']
+        && (!('department' in data) || isValidOptionalString(data.department, 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateContact(data, userId) {
+      return data.keys().hasAll(['uid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'phone',
+          'licenseOrCode',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidString(data.uid, 1, 128)
+        && (!('email' in data) || isValidOptionalString(data.email, 120))
+        && (!('phone' in data) || isValidOptionalString(data.phone, 60))
+        && (!('licenseOrCode' in data) || isValidOptionalString(data.licenseOrCode, 60))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMarker(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'grantedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedByUid', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidString(data.uid, 1, 128)
+        && isValidString(data.email, 3, 120)
+        && isValidString(data.grantedByUid, 1, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Connectivity probe document (read-only single doc get)
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+      allow list, create, update, delete: if false;
+    }
+
+    // Public domain JSON slices (non-PII institutional content)
+    match /publicPortal/{sectionId} {
+      allow list: if true;
+      allow get: if isValidId(sectionId);
+      allow create: if isValidId(sectionId)
+        && isAdmin()
+        && isValidPublicPortalSection(incoming(), sectionId)
+        && incoming().updatedByUid == request.auth.uid
+        && isRecentCreation(incoming());
+      allow update: if isValidId(sectionId)
+        && isAdmin()
+        && isValidPublicPortalSection(incoming(), sectionId)
+        && incoming().sectionId == existing().sectionId
+        && incoming().updatedByUid == request.auth.uid
+        && isValidUpdateTimestamp(incoming());
+      allow delete: if isValidId(sectionId) && isAdmin();
+    }
+
+    // Room bookings (public availability visibility, authenticated creation, approval workflow)
+    match /roomBookings/{bookingId} {
+      allow list: if true;
+      allow get: if isValidId(bookingId);
+      allow create: if isValidId(bookingId)
+        && isSignedIn()
+        && isValidRoomBooking(incoming(), bookingId)
+        && incoming().authorUid == request.auth.uid
+        && (incoming().status == 'รออนุมัติ' || (incoming().status == 'ยืนยันการจอง' && isStaffReviewer()))
+        && isRecentCreation(incoming());
+      allow update: if isValidId(bookingId)
+        && isValidRoomBooking(incoming(), bookingId)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && isValidUpdateTimestamp(incoming())
+        && (
+          isAdmin()
+          || (
+            !(existing().status in ['ไม่อนุมัติ', 'ยกเลิกแล้ว'])
+            && (
+              (isOwner(existing().authorUid)
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+                && incoming().status == 'ยกเลิกแล้ว')
+              || (isStaffReviewer()
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedBy', 'rejectionNote', 'updatedAt'])
+                && incoming().status in ['ยืนยันการจอง', 'ไม่อนุมัติ', 'ยกเลิกแล้ว'])
+            )
+          )
+        );
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // E-Logbook entries (strictly private PHI/PDPA records)
+    match /logbookEntries/{entryId} {
+      allow list: if isSignedIn()
+        && (resource.data.authorUid == request.auth.uid || isBootstrapAdmin());
+      allow get: if isValidId(entryId)
+        && isSignedIn()
+        && (isOwner(existing().authorUid) || isStaffReviewer());
+      allow create: if isValidId(entryId)
+        && isSignedIn()
+        && isValidLogbookEntry(incoming(), entryId)
+        && incoming().authorUid == request.auth.uid
+        && (incoming().status == 'pending' || isStaffReviewer())
+        && isRecentCreation(incoming());
+      allow update: if isValidId(entryId)
+        && isValidLogbookEntry(incoming(), entryId)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && isValidUpdateTimestamp(incoming())
+        && (
+          isAdmin()
+          || (
+            existing().status != 'approved'
+            && isOwner(existing().authorUid)
+            && incoming().status == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'date',
+              'department',
+              'setting',
+              'caseCode',
+              'patientSummary',
+              'icd10',
+              'diagnosis',
+              'procedure',
+              'role',
+              'preceptor',
+              'reflection',
+              'status',
+              'updatedAt'
+            ])
+          )
+          || (
+            isStaffReviewer()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'feedback', 'updatedAt'])
+            && incoming().status in ['approved', 'revision', 'pending']
+          )
+        );
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    // PDPA consent records (owner-created, strictly private)
+    match /pdpaConsents/{consentId} {
+      allow list: if isSignedIn()
+        && (resource.data.authorUid == request.auth.uid || isBootstrapAdmin());
+      allow get: if isValidId(consentId)
+        && isSignedIn()
+        && (isOwner(existing().authorUid) || isAdmin());
+      allow create: if isValidId(consentId)
+        && isSignedIn()
+        && isValidPdpaConsent(incoming(), consentId)
+        && incoming().authorUid == request.auth.uid
+        && isRecentCreation(incoming());
+      allow update: if isValidId(consentId)
+        && isValidPdpaConsent(incoming(), consentId)
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && isValidUpdateTimestamp(incoming())
+        && (
+          isAdmin()
+          || (
+            isOwner(existing().authorUid)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'policyVersion',
+              'analyticsAccepted',
+              'clinicalDataAccepted',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(consentId) && isAdmin();
+    }
+
+    // User profile directory (minimal non-PII, no self role escalation)
+    match /users/{userId} {
+      allow list: if isBootstrapAdmin();
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && isRecentCreation(incoming())
+        && (
+          (isOwner(userId) && incoming().role == 'student')
+          || isAdmin()
+        );
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && isValidUpdateTimestamp(incoming())
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'displayName',
+              'department',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Owner-isolated PII subcollection
+      match /private/{docId} {
+        allow list: if isOwner(userId) || isBootstrapAdmin();
+        allow get: if isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(docId)
+          && (isOwner(userId) || isAdmin())
+          && isValidUserPrivateContact(incoming(), userId)
+          && isRecentCreation(incoming());
+        allow update: if isValidId(docId)
+          && (isOwner(userId) || isAdmin())
+          && isValidUserPrivateContact(incoming(), userId)
+          && incoming().uid == existing().uid
+          && isValidUpdateTimestamp(incoming())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'email',
+            'phone',
+            'licenseOrCode',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(docId) && isAdmin();
+      }
+    }
+
+    // Explicit Admin Marker Collection
+    match /admins/{userId} {
+      allow list: if isBootstrapAdmin();
+      allow get: if isValidId(userId) && isAdmin();
+      allow create: if isValidId(userId)
+        && isAdmin()
+        && isValidAdminMarker(incoming(), userId)
+        && incoming().grantedByUid == request.auth.uid
+        && isRecentCreation(incoming());
+      allow update: if isValidId(userId)
+        && isAdmin()
+        && isValidAdminMarker(incoming(), userId)
+        && incoming().uid == existing().uid
+        && isValidUpdateTimestamp(incoming());
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+  }
+}

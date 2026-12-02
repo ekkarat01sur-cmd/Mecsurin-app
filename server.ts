@@ -528,16 +528,33 @@ function loadPersistedDb(): {
   }
 }
 
+interface PasswordResetRequestRecord {
+  id: string;
+  username: string;
+  displayName: string;
+  contactNote: string;
+  requestedAtIso: string;
+  status: 'pending' | 'resolved';
+  resolvedBy?: string;
+}
+
 const persistedDb = loadPersistedDb();
 const accountStore = persistedDb.accounts;
 let portalStateStore: Record<string, unknown> = persistedDb.portalState;
 let auditLogStore: ServerAuditLogEntry[] = persistedDb.auditLogs;
 let portalUpdatedAt = persistedDb.updatedAt;
 let portalUpdatedBy = persistedDb.updatedBy;
+let passwordResetRequestStore: PasswordResetRequestRecord[] = Array.isArray(
+  (portalStateStore as Record<string, unknown>).__passwordResetRequests
+)
+  ? ((portalStateStore as Record<string, unknown>)
+      .__passwordResetRequests as PasswordResetRequestRecord[])
+  : [];
 
 function savePersistedDb(): void {
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
+    portalStateStore.__passwordResetRequests = passwordResetRequestStore.slice(0, 100);
     const payload: PersistedDbPayload = {
       version: 1,
       updatedAt: portalUpdatedAt,
@@ -776,6 +793,80 @@ async function startServer(): Promise<void> {
     savePersistedDb();
 
     res.json({ user: toPublicSummary(actor) });
+  });
+
+  app.post('/api/auth/request-password-reset', (req: Request, res: Response) => {
+    const body = req.body as { username?: unknown; contactNote?: unknown };
+    const username =
+      typeof body.username === 'string'
+        ? body.username.trim().toLowerCase().slice(0, 48)
+        : '';
+    const contactNote =
+      typeof body.contactNote === 'string'
+        ? body.contactNote.trim().slice(0, 200)
+        : '';
+
+    if (!username || username.length < 3) {
+      res.status(400).json({ error: 'กรุณาระบุชื่อผู้ใช้งาน (Username) อย่างน้อย 3 ตัวอักษร' });
+      return;
+    }
+
+    const account = accountStore.get(username);
+    if (account) {
+      const requestRecord: PasswordResetRequestRecord = {
+        id: `pwr-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+        username: account.username,
+        displayName: account.displayName,
+        contactNote: contactNote || 'ไม่ได้ระบุช่องทางติดต่อเพิ่มเติม',
+        requestedAtIso: new Date().toISOString(),
+        status: 'pending',
+      };
+      passwordResetRequestStore = [
+        requestRecord,
+        ...passwordResetRequestStore.filter((r) => r.username !== account.username),
+      ].slice(0, 100);
+      appendServerAuditLog({
+        actorName: account.displayName,
+        actorUsername: account.username,
+        actorRole: account.role,
+        category: 'auth',
+        action: 'ยื่นคำขอรีเซ็ตรหัสผ่านด้วยตนเอง',
+        targetLabel: account.username,
+        detail: requestRecord.contactNote,
+      });
+      savePersistedDb();
+    }
+
+    // Neutral response prevents account enumeration
+    res.json({
+      ok: true,
+      message:
+        'ระบบบันทึกคำขอรีเซ็ตรหัสผ่านเรียบร้อยแล้ว กรุณาติดต่อผู้ดูแลระบบหรือนักวิชาการประจำรายวิชาเพื่อรับรหัสผ่านชั่วคราวใหม่',
+    });
+  });
+
+  app.get('/api/auth/reset-requests', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor || (actor.role !== 'admin' && actor.role !== 'course_officer')) {
+      res.status(403).json({ error: 'สงวนสิทธิ์เฉพาะแอดมินหรือนักวิชาการประจำรายวิชา' });
+      return;
+    }
+    res.json({ requests: passwordResetRequestStore.filter((r) => r.status === 'pending') });
+  });
+
+  app.post('/api/auth/resolve-reset-request', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor || (actor.role !== 'admin' && actor.role !== 'course_officer')) {
+      res.status(403).json({ error: 'สงวนสิทธิ์เฉพาะแอดมินหรือนักวิชาการประจำรายวิชา' });
+      return;
+    }
+    const body = req.body as { id?: unknown };
+    const id = typeof body.id === 'string' ? body.id.trim() : '';
+    passwordResetRequestStore = passwordResetRequestStore.map((r) =>
+      r.id === id ? { ...r, status: 'resolved', resolvedBy: actor.displayName } : r
+    );
+    savePersistedDb();
+    res.json({ ok: true });
   });
 
   app.get('/api/auth/users', requireAuth, (req: AuthenticatedRequest, res: Response) => {
@@ -2091,6 +2182,9 @@ async function startServer(): Promise<void> {
             attendeesCount: typeof booking.attendeesCount === 'number' ? booking.attendeesCount : 1,
             purpose: booking.purpose,
             status: booking.status,
+            approvedBy: typeof booking.approvedBy === 'string' ? booking.approvedBy : undefined,
+            rejectionNote:
+              typeof booking.rejectionNote === 'string' ? booking.rejectionNote : undefined,
           };
         }
       );
@@ -2343,6 +2437,60 @@ async function startServer(): Promise<void> {
           err instanceof Error ? err.message : String(err)
         }`,
       });
+    }
+  });
+
+  app.post('/api/notifications/dispatch', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor) {
+      res.status(401).json({ error: 'กรุณาเข้าสู่ระบบก่อนส่งแจ้งเตือน' });
+      return;
+    }
+    const body = req.body as {
+      webhookUrl?: unknown;
+      eventType?: unknown;
+      title?: unknown;
+      message?: unknown;
+    };
+    const safeUrl = isSafeExternalWebhookUrl(body.webhookUrl);
+    if (!safeUrl) {
+      res.status(400).json({ error: 'Webhook URL ไม่ผ่านเงื่อนไขความปลอดภัย HTTPS' });
+      return;
+    }
+    const allowedEvents = new Set(['room_booking', 'shift_swap', 'logbook_review', 'osce_alert']);
+    const eventType =
+      typeof body.eventType === 'string' && allowedEvents.has(body.eventType)
+        ? body.eventType
+        : 'osce_alert';
+    const title =
+      typeof body.title === 'string' && body.title.trim()
+        ? body.title.trim().slice(0, 140)
+        : 'แจ้งเตือนระบบ ศพค. โรงพยาบาลสุรินทร์';
+    const message =
+      typeof body.message === 'string' && body.message.trim()
+        ? body.message.trim().slice(0, 400)
+        : '';
+
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      const response = await fetch(safeUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source: 'surin-mec-portal',
+          eventType,
+          title,
+          message,
+          actor: actor.displayName,
+          sentAt: new Date().toISOString(),
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+      res.json({ ok: response.ok, status: response.status });
+    } catch {
+      res.status(502).json({ error: 'ไม่สามารถเชื่อมต่อปลายทาง Webhook ได้' });
     }
   });
 

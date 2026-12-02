@@ -38,7 +38,7 @@ interface WorkspaceBarProps {
   currentStudentId: string;
   currentStudentName?: string;
   authUser: AuthUserProfile | null;
-  onOpenAuthModal: (tab: 'login' | 'manage' | 'password') => void;
+  onOpenAuthModal: (tab: 'login' | 'manage' | 'password' | 'forgot') => void;
   onLogout: () => void;
   studentPhotos: StudentPhotoMap;
   onOpenStudentDirectory: () => void;
@@ -54,6 +54,9 @@ interface WorkspaceBarProps {
   notificationSettings?: NotificationChannelSettings;
   onSaveNotificationSettings?: (next: NotificationChannelSettings) => void;
   onNotify?: (msg: string) => void;
+  firebaseCloudEmail?: string | null;
+  onFirebaseGoogleConnect?: () => void;
+  onFirebaseSyncNow?: () => void;
 }
 
 export function WorkspaceBar({
@@ -79,6 +82,9 @@ export function WorkspaceBar({
   notificationSettings,
   onSaveNotificationSettings,
   onNotify,
+  firebaseCloudEmail = null,
+  onFirebaseGoogleConnect,
+  onFirebaseSyncNow,
 }: WorkspaceBarProps) {
   const [showMatrix, setShowMatrix] = useState(false);
   const [manageMenuOpen, setManageMenuOpen] = useState(false);
@@ -119,11 +125,11 @@ export function WorkspaceBar({
   }, []);
 
   return (
-    <div className="bg-white/90 backdrop-blur-md border-b border-sky-200/80 relative z-30">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col gap-2.5">
-        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+    <div className="bg-white/95 backdrop-blur-md border-b border-sky-200/80 relative z-30">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-1.5 flex flex-col gap-1.5">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
           {isAuthenticated && authUser ? (
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs sm:text-sm text-slate-600">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
               <StudentAvatar
                 photoUrl={authUser.photoUrl}
                 studentId={authUser.studentId ?? (role === 'student' ? currentStudentId : undefined)}
@@ -133,15 +139,15 @@ export function WorkspaceBar({
               />
               <span className="inline-flex items-center gap-1 font-semibold text-[#08347A]">
                 <Shield className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-                ระดับสิทธิ์ {profile.level}
+                สิทธิ์ {profile.level}
               </span>
               <span aria-hidden="true" className="text-slate-300">·</span>
-              <span className="font-semibold text-slate-900">{displayName}</span>
-              <span className="font-mono text-xs text-[#0284C7]">
+              <span className="font-semibold text-slate-900 truncate max-w-[200px] sm:max-w-none">{displayName}</span>
+              <span className="font-mono text-[11px] text-[#0284C7]">
                 @{authUser.username}
               </span>
-              <span aria-hidden="true" className="text-slate-300 hidden sm:inline">·</span>
-              <span className="hidden sm:inline text-xs text-slate-500">
+              <span aria-hidden="true" className="text-slate-300 hidden md:inline">·</span>
+              <span className="hidden md:inline text-[11px] text-slate-500 truncate max-w-[220px]">
                 {authUser.positionTitle ? `${authUser.positionTitle} · ${affiliation}` : affiliation}
               </span>
               {authUser.role === 'course_officer' &&
@@ -149,48 +155,52 @@ export function WorkspaceBar({
                 authUser.assignedCourseCodes.length > 0 && (
                   <>
                     <span aria-hidden="true" className="text-slate-300">·</span>
-                    <span className="font-mono text-xs font-medium text-[#08347A]">
-                      วิชา: {authUser.assignedCourseCodes.join(', ')}
+                    <span className="font-mono text-[11px] font-medium text-[#08347A]">
+                      {authUser.assignedCourseCodes.join(', ')}
                     </span>
                   </>
                 )}
               {(role === 'faculty' || role === 'course_officer') && pendingCount > 0 && (
                 <>
                   <span aria-hidden="true" className="text-slate-300">·</span>
-                  <span className="text-amber-700 font-medium tabular-nums text-xs">
-                    รอตรวจรับรอง {pendingCount} รายการ
+                  <span className="text-amber-700 font-medium tabular-nums text-[11px]">
+                    รอตรวจ {pendingCount}
                   </span>
                 </>
               )}
               <span aria-hidden="true" className="text-slate-300">·</span>
-              <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                <Cloud className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-                {serverSyncMode === 'server' ? 'ฐานข้อมูลกลาง' : 'บันทึกในเครื่อง'}
+              <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                <Cloud className={`w-3.5 h-3.5 ${firebaseCloudEmail ? 'text-emerald-600' : 'text-[#0284C7]'}`} aria-hidden="true" />
+                {firebaseCloudEmail
+                  ? 'Cloud Firestore'
+                  : serverSyncMode === 'server'
+                    ? 'ฐานข้อมูลกลาง'
+                    : 'บันทึกในเครื่อง'}
               </span>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs sm:text-sm text-slate-600">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#08347A]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
+              <span className="inline-flex items-center gap-1 font-semibold text-[#08347A]">
                 <Lock className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
-                โหมดผู้เยี่ยมชมทั่วไป (ดูหน้าหลัก · หลักสูตรและเวร · คลังความรู้)
+                เข้าชมสาธารณะ (หน้าหลัก · หลักสูตรและเวร · คลังความรู้)
               </span>
-              <span aria-hidden="true" className="text-slate-300 hidden sm:inline">·</span>
-              <span className="text-xs text-slate-500">
-                E-Logbook, แบบประเมิน และข้อมูลส่วนบุคคล (PDPA) สงวนสิทธิ์เฉพาะสมาชิกที่เข้าสู่ระบบ
+              <span aria-hidden="true" className="text-slate-300 hidden md:inline">·</span>
+              <span className="hidden md:inline text-[11px] text-slate-500">
+                E-Logbook, แบบประเมิน และข้อมูล PDPA สงวนสิทธิ์เฉพาะสมาชิก
               </span>
               <span aria-hidden="true" className="text-slate-300">·</span>
               <button
                 type="button"
                 onClick={() => setShowMatrix((prev) => !prev)}
-                className="text-xs font-medium text-[#08347A] hover:underline cursor-pointer"
+                className="text-[11px] font-medium text-[#08347A] hover:underline cursor-pointer"
               >
-                {showMatrix ? 'ซ่อนตารางสิทธิ์' : 'ดูตารางระดับสิทธิ์'}
+                {showMatrix ? 'ซ่อนตารางสิทธิ์' : 'ดูระดับสิทธิ์'}
               </button>
             </div>
           )}
 
           {/* Categorized Action Groups */}
-          <div className="flex flex-wrap items-center gap-2 self-start xl:self-auto">
+          <div className="flex flex-wrap items-center gap-1.5 self-start lg:self-auto">
             {isAuthenticated && authUser ? (
               <>
                 {/* Group 1: Search & Notifications */}
@@ -217,7 +227,7 @@ export function WorkspaceBar({
                   <button
                     type="button"
                     onClick={onOpenQuickSearch}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[34px] text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Search className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                     <span>ค้นหาด่วน</span>
@@ -234,7 +244,7 @@ export function WorkspaceBar({
                         setAccountMenuOpen(false);
                       }}
                       aria-expanded={manageMenuOpen}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D47A1] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[34px] text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D47A1] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                     >
                       <Settings2 className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
                       <span>จัดการระบบและบุคลากร</span>
@@ -308,6 +318,28 @@ export function WorkspaceBar({
                           </button>
                         )}
 
+                        {isStrictAdmin && (onFirebaseGoogleConnect || onFirebaseSyncNow) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setManageMenuOpen(false);
+                              if (firebaseCloudEmail) {
+                                onFirebaseSyncNow?.();
+                              } else {
+                                onFirebaseGoogleConnect?.();
+                              }
+                            }}
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-[#08347A] flex items-center gap-2.5 cursor-pointer"
+                          >
+                            <Cloud className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                            <span>
+                              {firebaseCloudEmail
+                                ? 'ซิงค์ขึ้น Cloud Firestore ทันที'
+                                : 'เชื่อมต่อ Google Cloud Firestore (Admin)'}
+                            </span>
+                          </button>
+                        )}
+
                         {isStrictAdmin && onOpenAdminBackOffice && (
                           <button
                             type="button"
@@ -337,7 +369,7 @@ export function WorkspaceBar({
                       setManageMenuOpen(false);
                     }}
                     aria-expanded={accountMenuOpen}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[34px] text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Shield className="w-3.5 h-3.5 text-[#08347A]" aria-hidden="true" />
                     <span>บัญชีและสิทธิ์</span>

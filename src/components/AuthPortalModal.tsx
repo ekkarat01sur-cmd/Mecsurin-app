@@ -4,6 +4,7 @@ import {
   Check,
   Copy,
   Download,
+  HelpCircle,
   KeyRound,
   Lock,
   LogIn,
@@ -30,14 +31,18 @@ import {
 import {
   BootstrapDirectoryEntry,
   IssuedCredentialSlip,
+  PasswordResetRequestItem,
   changeAccountPassword,
   createMemberAccount,
   deleteMemberAccount,
   getBootstrapStatus,
   getManagedUsers,
+  getPasswordResetRequests,
   issueBatchUserCredentials,
   issueUserCredential,
   loginAccount,
+  requestPasswordReset,
+  resolvePasswordResetRequest,
   setupAdminAccount,
   updateMemberAccount,
 } from '../utils/authClient';
@@ -49,7 +54,7 @@ import { StudentAvatar } from './StudentAvatar';
 
 interface AuthPortalModalProps {
   isOpen: boolean;
-  initialTab?: 'login' | 'manage' | 'password';
+  initialTab?: 'login' | 'manage' | 'password' | 'forgot';
   onClose: () => void;
   authToken: string | null;
   authUser: AuthUserProfile | null;
@@ -220,11 +225,12 @@ export function AuthPortalModal({
   onAuthenticated,
   onUpdatedProfile,
 }: AuthPortalModalProps) {
-  const [activeTab, setActiveTab] = useState<'login' | 'manage' | 'password'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'login' | 'manage' | 'password' | 'forgot'>(initialTab);
   const [adminConfigured, setAdminConfigured] = useState(true);
   const [requiresBootstrapPasscode, setRequiresBootstrapPasscode] = useState(false);
   const [directory, setDirectory] = useState<BootstrapDirectoryEntry[]>([]);
   const [managedUsers, setManagedUsers] = useState<AuthUserProfile[]>([]);
+  const [resetRequests, setResetRequests] = useState<PasswordResetRequestItem[]>([]);
 
   // Login form
   const [username, setUsername] = useState('');
@@ -232,6 +238,13 @@ export function AuthPortalModal({
   const [roleQuickFilter, setRoleQuickFilter] = useState<'all' | UserRole>('all');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Forgot password form
+  const [forgotUsername, setForgotUsername] = useState('');
+  const [forgotContactNote, setForgotContactNote] = useState('');
+  const [forgotMessage, setForgotMessage] = useState<string | null>(null);
+  const [forgotError, setForgotError] = useState<string | null>(null);
+  const [forgotSubmitting, setForgotSubmitting] = useState(false);
 
   // First-run Admin Setup
   const [bootstrapPasscode, setBootstrapPasscode] = useState('');
@@ -300,9 +313,12 @@ export function AuthPortalModal({
     setManageError(null);
     setPwError(null);
     setPwMessage(null);
+    setForgotError(null);
+    setForgotMessage(null);
     void loadBootstrapStatus();
     if (authToken && canManageAccounts) {
       void loadManagedUsers(authToken);
+      void loadResetRequests(authToken);
     }
   }, [isOpen, initialTab, authToken, canManageAccounts]);
 
@@ -325,6 +341,50 @@ export function AuthPortalModal({
     } catch {
       // Ignore transient errors
     }
+  };
+
+  const loadResetRequests = async (token: string) => {
+    try {
+      const data = await getPasswordResetRequests(token);
+      if (data.ok && data.requests) {
+        setResetRequests(data.requests);
+      }
+    } catch {
+      // Ignore transient errors
+    }
+  };
+
+  const handleRequestPasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotError(null);
+    setForgotMessage(null);
+    setForgotSubmitting(true);
+    try {
+      const data = await requestPasswordReset(forgotUsername, forgotContactNote);
+      if (!data.ok) {
+        setForgotError(data.error ?? 'ไม่สามารถส่งคำขอรีเซ็ตรหัสผ่านได้');
+        return;
+      }
+      setForgotMessage(
+        data.message ??
+          'ระบบบันทึกคำขอรีเซ็ตรหัสผ่านเรียบร้อยแล้ว กรุณาติดต่อผู้ดูแลระบบหรือนักวิชาการประจำรายวิชาเพื่อรับรหัสผ่านใหม่'
+      );
+      setForgotContactNote('');
+      if (authToken && canManageAccounts) {
+        await loadResetRequests(authToken);
+      }
+    } catch {
+      setForgotError('เกิดข้อผิดพลาดในการส่งคำขอรีเซ็ตรหัสผ่าน');
+    } finally {
+      setForgotSubmitting(false);
+    }
+  };
+
+  const handleIssueAndResolveReset = async (reqItem: PasswordResetRequestItem) => {
+    if (!authToken) return;
+    await handleIssueCredential(reqItem.username);
+    await resolvePasswordResetRequest(authToken, reqItem.id);
+    await loadResetRequests(authToken);
   };
 
   const handleFirstRunAdminSetup = async (e: React.FormEvent) => {
@@ -763,6 +823,19 @@ export function AuthPortalModal({
             เข้าสู่ระบบ / ตั้งค่าเริ่มต้น
           </button>
 
+          <button
+            type="button"
+            onClick={() => setActiveTab('forgot')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg cursor-pointer ${
+              activeTab === 'forgot'
+                ? 'bg-[#0F2A4A] text-white'
+                : 'text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
+            ลืมรหัสผ่าน / ขอรหัสใหม่
+          </button>
+
           {canManageAccounts && (
             <button
               type="button"
@@ -775,6 +848,11 @@ export function AuthPortalModal({
             >
               <Users className="w-3.5 h-3.5" aria-hidden="true" />
               จัดการบัญชี & ออก Username/Password
+              {resetRequests.length > 0 && (
+                <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-500 text-slate-950 tabular-nums">
+                  {resetRequests.length}
+                </span>
+              )}
             </button>
           )}
 
@@ -905,6 +983,20 @@ export function AuthPortalModal({
                   >
                     {submitting ? 'กำลังตรวจสอบ...' : 'เข้าสู่ระบบ'}
                   </button>
+
+                  <div className="pt-1 flex items-center justify-between text-xs">
+                    <span className="text-slate-500">ลืมรหัสผ่านหรือยังไม่ได้รับรหัส?</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (username.trim()) setForgotUsername(username.trim());
+                        setActiveTab('forgot');
+                      }}
+                      className="font-semibold text-[#0D58CF] hover:underline cursor-pointer"
+                    >
+                      แจ้งขอรีเซ็ตรหัสผ่าน →
+                    </button>
+                  </div>
                 </form>
 
                 {/* Directory Username Lookup */}
@@ -971,8 +1063,129 @@ export function AuthPortalModal({
             </div>
           )}
 
+          {activeTab === 'forgot' && (
+            <form
+              onSubmit={handleRequestPasswordReset}
+              className="max-w-lg mx-auto bg-slate-50 border border-slate-200 rounded-xl p-6 space-y-4"
+            >
+              <div className="space-y-1">
+                <div className="text-xs font-semibold text-[#0284C7]">
+                  Self-Service Password Reset Request
+                </div>
+                <h3 className="text-base font-semibold text-slate-900">
+                  ยื่นคำขอรีเซ็ตรหัสผ่านผู้ใช้งาน ศพค. รพ.สุรินทร์
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  ระบุ Username ของท่านและช่องทางติดต่อ (เช่น เบอร์โทรภายใน หรืออีเมล) เพื่อให้ผู้ดูแลระบบหรือนักวิชาการประจำรายวิชาออกรหัสผ่านชั่วคราวชุดใหม่ให้
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  ชื่อผู้ใช้งาน (Username) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={forgotUsername}
+                  onChange={(e) => setForgotUsername(e.target.value)}
+                  placeholder="เช่น std_64104218, dr_pinyada"
+                  className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  ข้อมูลติดต่อกลับ / หมายเหตุเพิ่มเติม
+                </label>
+                <input
+                  type="text"
+                  value={forgotContactNote}
+                  onChange={(e) => setForgotContactNote(e.target.value)}
+                  placeholder="เช่น เบอร์โทรศัพท์, LINE ID หรือหอผู้ป่วยที่ปฏิบัติงานอยู่"
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                />
+              </div>
+
+              {forgotError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 font-medium">
+                  {forgotError}
+                </div>
+              )}
+
+              {forgotMessage && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-medium">
+                  {forgotMessage}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('login')}
+                  className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
+                >
+                  กลับไปหน้าเข้าสู่ระบบ
+                </button>
+                <button
+                  type="submit"
+                  disabled={forgotSubmitting}
+                  className="px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer disabled:opacity-60"
+                >
+                  {forgotSubmitting ? 'กำลังส่งคำขอ...' : 'ส่งคำขอรีเซ็ตรหัสผ่าน'}
+                </button>
+              </div>
+            </form>
+          )}
+
           {activeTab === 'manage' && canManageAccounts && (
             <div className="space-y-6">
+              {resetRequests.length > 0 && (
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-2.5">
+                  <div className="text-xs font-semibold text-amber-950 flex items-center justify-between gap-2">
+                    <span>คำขอรีเซ็ตรหัสผ่านจากสมาชิก ({resetRequests.length} รายการ)</span>
+                  </div>
+                  <div className="space-y-2">
+                    {resetRequests.map((reqItem) => (
+                      <div
+                        key={reqItem.id}
+                        className="bg-white border border-amber-200 rounded-lg px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="font-semibold text-slate-900">
+                            {reqItem.displayName}{' '}
+                            <span className="font-mono text-[#08347A]">@{reqItem.username}</span>
+                          </div>
+                          <div className="text-[11px] text-slate-600">
+                            ช่องทางติดต่อ: {reqItem.contactNote}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => void handleIssueAndResolveReset(reqItem)}
+                            className="px-3 py-1.5 text-[11px] font-semibold text-white bg-[#0F766E] hover:bg-[#0D625B] rounded-md cursor-pointer whitespace-nowrap"
+                          >
+                            ออกรหัสใหม่ + ปิดคำขอ
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!authToken) return;
+                              await resolvePasswordResetRequest(authToken, reqItem.id);
+                              await loadResetRequests(authToken);
+                            }}
+                            className="px-2.5 py-1.5 text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer whitespace-nowrap"
+                          >
+                            ปิดคำขอ
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Batch Issuance Strip */}
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>

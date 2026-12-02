@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import * as XLSX from 'xlsx';
 import {
   CourseGradingConfig,
+  DutyShift,
   FacultyFormSubmission,
   LogbookEntry,
   ProcedureQuota,
@@ -849,4 +850,117 @@ export function exportLogbookSummaryExcel(params: {
   XLSX.utils.book_append_sheet(wb, wsEntries, 'รายการเคส_Logbook');
 
   XLSX.writeFile(wb, 'SurinMEC_ELogbook_Summary.xlsx');
+}
+
+const THAI_MONTH_LABELS_PDF = [
+  'มกราคม',
+  'กุมภาพันธ์',
+  'มีนาคม',
+  'เมษายน',
+  'พฤษภาคม',
+  'มิถุนายน',
+  'กรกฎาคม',
+  'สิงหาคม',
+  'กันยายน',
+  'ตุลาคม',
+  'พฤศจิกายน',
+  'ธันวาคม',
+];
+
+export function exportDutyRosterPdf(params: {
+  shifts: DutyShift[];
+  monthIndex: number;
+  yearAd: number;
+  generatedBy: string;
+  departmentFilter?: string;
+  isAuthenticated?: boolean;
+}) {
+  const {
+    shifts,
+    monthIndex,
+    yearAd,
+    generatedBy,
+    departmentFilter = 'ทั้งหมด',
+    isAuthenticated = true,
+  } = params;
+
+  const thaiMonth = THAI_MONTH_LABELS_PDF[monthIndex] ?? '';
+  const thaiYear = yearAd + 543;
+  const checkedInCount = shifts.filter((s) => Boolean(s.checkedInAt)).length;
+  const swapRequestedCount = shifts.filter((s) => s.swapStatus === 'requested').length;
+  const swapApprovedCount = shifts.filter((s) => s.swapStatus === 'approved').length;
+
+  const columns: TableColumn<DutyShift>[] = [
+    {
+      header: 'วัน / วันที่',
+      width: 145,
+      getValue: (s) => `${s.dayLabel} ${s.date}`,
+    },
+    {
+      header: 'เวลาปฏิบัติงาน',
+      width: 120,
+      mono: true,
+      getValue: (s) => `${s.timeRange}`,
+    },
+    {
+      header: 'กลุ่มงาน / หอผู้ป่วย',
+      width: 245,
+      getValue: (s) => `${s.department.replace(/^กลุ่มงาน/, '')} · ${s.wardOrUnit}`,
+    },
+    {
+      header: 'ผู้ปฏิบัติงาน',
+      width: 215,
+      getValue: (s) =>
+        isAuthenticated
+          ? `${s.assignedStudent} (ปี ${s.studentYear})`
+          : `นศพ. ชั้นปีที่ ${s.studentYear} (สงวนนาม PDPA)`,
+    },
+    {
+      header: 'อาจารย์เวรควบคุม',
+      width: 195,
+      getValue: (s) => s.supervisingStaff,
+    },
+    {
+      header: 'สถานะ',
+      width: 176,
+      align: 'center',
+      getValue: (s) =>
+        s.swapStatus === 'requested'
+          ? 'รอพิจารณาแลกเวร'
+          : s.swapStatus === 'approved'
+            ? 'อนุมัติแลกเวรแล้ว'
+            : s.checkedInAt
+              ? `เข้าเวรแล้ว (${s.checkedInAt})`
+              : 'ตามกำหนดการ',
+      getColor: (s) =>
+        s.swapStatus === 'requested'
+          ? '#B45309'
+          : s.swapStatus === 'approved'
+            ? '#047857'
+            : s.checkedInAt
+              ? '#0369A1'
+              : '#334155',
+    },
+  ];
+
+  renderPaginatedTablePdf({
+    title: `ตารางเวรปฏิบัติงานคลินิก ประจำเดือน${thaiMonth} พ.ศ. ${thaiYear}`,
+    subtitle: `ขอบเขตกลุ่มงาน: ${departmentFilter === 'ทั้งหมด' ? 'ทุกกลุ่มงานคลินิก' : departmentFilter} · ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์`,
+    metaRight: `ตารางเวร ${thaiMonth} ${thaiYear}`,
+    generatedBy,
+    summaryBoxes: [
+      { label: 'จำนวนเวรในเดือนนี้', value: `${shifts.length} เวร` },
+      { label: 'ลงเวลาขึ้นเวรแล้ว', value: `${checkedInCount} เวร`, accent: '#0369A1' },
+      { label: 'รออนุมัติแลกเวร', value: `${swapRequestedCount} คำขอ`, accent: '#B45309' },
+      { label: 'อนุมัติแลกเวรแล้ว', value: `${swapApprovedCount} รายการ`, accent: '#047857' },
+    ],
+    extraNotes: [
+      isAuthenticated
+        ? 'เอกสารฉบับทางการสำหรับการประสานงานหอผู้ป่วย ห้องฉุกเฉิน และอาจารย์แพทย์เวร'
+        : 'หมายเหตุ PDPA: ซ่อนรายชื่อ-นามสกุลนักศึกษาแพทย์สำหรับมุมมองบุคคลทั่วไป',
+    ],
+    columns,
+    rows: shifts,
+    filename: `SurinMEC_DutyRoster_${yearAd}_${String(monthIndex + 1).padStart(2, '0')}.pdf`,
+  });
 }

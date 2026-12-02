@@ -40,27 +40,28 @@ interface HomeSubmenuItem {
 const HOME_CATEGORY_GROUPS: Array<{
   id: HomeCategoryGroupId;
   label: string;
+  shortLabel: string;
   icon: typeof LayoutGrid;
 }> = [
-  { id: 'featured', label: 'เมนูแนะนำทั้งหมด', icon: LayoutGrid },
-  { id: 'org', label: '01. องค์กร & คณาจารย์', icon: Building2 },
-  { id: 'media', label: '02. ข่าว · กิจกรรม · จองห้อง', icon: CalendarDays },
-  { id: 'people', label: '03. บุคลากร & สถิติ', icon: Users },
+  { id: 'featured', label: 'เมนูแนะนำ', shortLabel: 'แนะนำ', icon: LayoutGrid },
+  { id: 'org', label: '01. องค์กรและคณาจารย์', shortLabel: '01. องค์กร', icon: Building2 },
+  { id: 'media', label: '02. ข่าว · กิจกรรม · จองห้อง', shortLabel: '02. กิจกรรม', icon: CalendarDays },
+  { id: 'people', label: '03. บุคลากร & สถิติ', shortLabel: '03. บุคลากร', icon: Users },
 ];
 
 const HOME_SUBMENUS: HomeSubmenuItem[] = [
-  { id: 'all', label: 'ภาพรวมทั้งหมด', group: 'org', featured: true, icon: LayoutGrid },
+  { id: 'all', label: 'หน้าหลักทั้งหมด', group: 'org', featured: true, icon: LayoutGrid },
   { id: 'history', label: 'ประวัติความเป็นมา', group: 'org', icon: History },
-  { id: 'vision', label: 'วิสัยทัศน์ · พันธกิจ · ค่านิยม', group: 'org', icon: Compass },
-  { id: 'executives', label: 'ผังทำเนียบผู้บริหาร', group: 'org', featured: true, icon: Network },
-  { id: 'faculty', label: 'อาจารย์แพทย์แยกกลุ่มงาน', group: 'org', featured: true, icon: Stethoscope },
-  { id: 'staff', label: 'เจ้าหน้าที่ศูนย์แพทยฯ', group: 'org', icon: UserCheck },
-  { id: 'news', label: 'ข่าวประชาสัมพันธ์', group: 'media', featured: true, icon: Megaphone },
+  { id: 'vision', label: 'วิสัยทัศน์·ค่านิยม', group: 'org', icon: Compass },
+  { id: 'executives', label: 'ผังผู้บริหาร', group: 'org', featured: true, icon: Network },
+  { id: 'faculty', label: 'อาจารย์แพทย์', group: 'org', featured: true, icon: Stethoscope },
+  { id: 'staff', label: 'เจ้าหน้าที่', group: 'org', icon: UserCheck },
+  { id: 'news', label: 'ข่าวประกาศ', group: 'media', featured: true, icon: Megaphone },
   { id: 'calendar', label: 'ปฏิทินกิจกรรม', group: 'media', featured: true, icon: CalendarDays },
-  { id: 'rooms', label: 'จองห้องเรียน/ประชุม', group: 'media', featured: true, icon: DoorOpen },
-  { id: 'gallery', label: 'ภาพกิจกรรมต่างๆ', group: 'media', featured: true, icon: Camera },
-  { id: 'directory', label: 'รายชื่อ นศพ. & แพทย์', group: 'people', featured: true, icon: Users },
-  { id: 'usage', label: 'สถิติเข้าใช้งาน', group: 'people', featured: true, icon: BarChart3 },
+  { id: 'rooms', label: 'จองห้องออนไลน์', group: 'media', featured: true, icon: DoorOpen },
+  { id: 'gallery', label: 'ภาพกิจกรรม', group: 'media', featured: true, icon: Camera },
+  { id: 'directory', label: 'รายชื่อ & ค้นหา', group: 'people', featured: true, icon: Users },
+  { id: 'usage', label: 'สถิติใช้งาน', group: 'people', featured: true, icon: BarChart3 },
 ];
 
 const SECONDARY_TAB_SUBMENUS: Record<
@@ -131,13 +132,13 @@ export function PortalSubmenuBar({
       className="bg-gradient-to-b from-sky-50/95 to-white border-b border-sky-200/85"
       aria-label="ซับเมนูนำทางด่วน"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-2.5">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-1.5">
         {activeTab === 'overview' ? (
-          <div className="space-y-2">
-            {/* Row 1: Grouped Category Switcher */}
-            <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-2.5 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-2 min-w-0">
+              {/* Compact Inline Category Switcher */}
               <div
-                className="flex items-center gap-1 p-1 bg-sky-100/80 border border-sky-200/70 rounded-xl overflow-x-auto no-scrollbar"
+                className="flex items-center gap-0.5 p-0.5 bg-sky-100/90 border border-sky-200/80 rounded-lg shrink-0"
                 role="tablist"
                 aria-label="หมวดหมู่เมนูหน้าหลัก"
               >
@@ -156,97 +157,99 @@ export function PortalSubmenuBar({
                           onSelectHomeSubSection('all');
                         }
                       }}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[32px] text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-[28px] text-[11px] font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                         selected
-                          ? 'bg-white text-[#08347A] shadow-xs'
+                          ? 'bg-[#08347A] text-white shadow-xs'
                           : 'text-slate-600 hover:text-[#04183B]'
                       }`}
                     >
                       <Icon
-                        className={`w-3.5 h-3.5 shrink-0 ${
-                          selected ? 'text-[#0284C7]' : 'text-slate-500'
+                        className={`w-3 h-3 shrink-0 ${
+                          selected ? 'text-[#38BDF8]' : 'text-slate-500'
                         }`}
                         aria-hidden="true"
                       />
-                      <span>{grp.label}</span>
+                      <span>{grp.shortLabel}</span>
                     </button>
                   );
                 })}
               </div>
 
-              {isAdmin && onOpenAdminSection && (
-                <button
-                  type="button"
-                  onClick={() => onOpenAdminSection('institutional', 'orgProfile')}
-                  className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] text-xs font-semibold text-[#04183B] bg-amber-100/90 hover:bg-amber-200 border border-amber-300/80 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Building2 className="w-3.5 h-3.5 text-amber-800" aria-hidden="true" />
-                  <span>จัดการเนื้อหาหน้าหลัก (Admin)</span>
-                </button>
-              )}
-            </div>
+              <span className="h-5 w-px bg-sky-200 shrink-0" aria-hidden="true" />
 
-            {/* Row 2: Clean Focused Submenus */}
-            <div
-              className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar"
-              role="tablist"
-              aria-label="ซับเมนูในหมวดที่เลือก"
-            >
-              {activeGroup !== 'featured' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveGroup('featured');
-                    onSelectHomeSubSection('all');
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                    homeSubSection === 'all'
-                      ? 'bg-[#08347A] text-white shadow-xs'
-                      : 'bg-sky-50 text-[#08347A] border border-sky-200 hover:bg-sky-100'
-                  }`}
-                >
-                  <LayoutGrid className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>หน้าหลักทั้งหมด</span>
-                </button>
-              )}
-
-              {visibleHomeItems.map((item) => {
-                const Icon = item.icon;
-                const active = homeSubSection === item.id;
-                return (
+              {/* Inline Compact Submenus */}
+              <div
+                className="flex items-center gap-1 overflow-x-auto no-scrollbar"
+                role="tablist"
+                aria-label="ซับเมนูในหมวดที่เลือก"
+              >
+                {activeGroup !== 'featured' && (
                   <button
-                    key={item.id}
                     type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => onSelectHomeSubSection(item.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                      active
+                    onClick={() => {
+                      setActiveGroup('featured');
+                      onSelectHomeSubSection('all');
+                    }}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                      homeSubSection === 'all'
                         ? 'bg-[#08347A] text-white shadow-xs'
-                        : 'bg-white text-slate-700 border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] hover:bg-sky-50/50'
+                        : 'bg-sky-50 text-[#08347A] border border-sky-200 hover:bg-sky-100'
                     }`}
                   >
-                    <Icon
-                      className={`w-3.5 h-3.5 shrink-0 ${
-                        active ? 'text-[#38BDF8]' : 'text-[#0284C7]'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span>{item.label}</span>
+                    <LayoutGrid className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>ทั้งหมด</span>
                   </button>
-                );
-              })}
+                )}
+
+                {visibleHomeItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = homeSubSection === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => onSelectHomeSubSection(item.id)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                        active
+                          ? 'bg-[#08347A] text-white shadow-xs'
+                          : 'bg-white text-slate-700 border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] hover:bg-sky-50/50'
+                      }`}
+                    >
+                      <Icon
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          active ? 'text-[#38BDF8]' : 'text-[#0284C7]'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
+            {isAdmin && onOpenAdminSection && (
+              <button
+                type="button"
+                onClick={() => onOpenAdminSection('institutional', 'orgProfile')}
+                className="hidden 2xl:inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold text-[#04183B] bg-amber-100/90 hover:bg-amber-200 border border-amber-300/80 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Building2 className="w-3 h-3 text-amber-800" aria-hidden="true" />
+                <span>จัดการหน้าหลัก</span>
+              </button>
+            )}
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#08347A] whitespace-nowrap shrink-0">
+          <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-[#08347A] whitespace-nowrap shrink-0">
                 {activeTab === 'curriculum' && <Stethoscope className="w-3.5 h-3.5" aria-hidden="true" />}
                 {activeTab === 'logbook' && <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />}
                 {activeTab === 'assessment' && <Award className="w-3.5 h-3.5" aria-hidden="true" />}
                 {activeTab === 'library' && <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />}
-                <span>ทางลัดซับเมนู:</span>
+                <span>ทางลัด:</span>
               </span>
               {SECONDARY_TAB_SUBMENUS[activeTab].map((sub) => {
                 const Icon = sub.icon;
@@ -271,7 +274,7 @@ export function PortalSubmenuBar({
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] text-xs font-medium text-slate-700 bg-white border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Icon className="w-3.5 h-3.5 text-[#0284C7] shrink-0" aria-hidden="true" />
                     <span>{sub.label}</span>
@@ -288,7 +291,7 @@ export function PortalSubmenuBar({
               }}
               className="text-xs font-semibold text-[#08347A] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
-              กลับหน้าหลักศูนย์แพทยฯ →
+              กลับหน้าหลัก →
             </button>
           </div>
         )}

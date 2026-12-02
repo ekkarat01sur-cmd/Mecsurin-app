@@ -165,3 +165,34 @@ export async function dispatchTestNotificationWebhook(
     return { ok: false, error: 'ไม่สามารถติดต่อเซิร์ฟเวอร์แจ้งเตือนได้' };
   }
 }
+
+export async function dispatchEventNotificationWebhook(
+  token: string | null,
+  payload: {
+    webhookUrl: string;
+    eventType: 'room_booking' | 'shift_swap' | 'logbook_review' | 'osce_alert';
+    title: string;
+    message: string;
+  }
+): Promise<boolean> {
+  if (!token || token.startsWith('local.') || token.startsWith('static.')) {
+    return false;
+  }
+  if (!payload.webhookUrl || !payload.webhookUrl.startsWith('https://')) {
+    return false;
+  }
+  try {
+    const res = await fetch(`${getApiBase()}/api/notifications/dispatch`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+

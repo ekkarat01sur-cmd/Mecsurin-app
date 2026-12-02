@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react';
+import { Lock, ShieldCheck } from 'lucide-react';
 import { ActiveTab } from '../types/medicalSchool';
 import { AgencyLogo } from './AgencyLogo';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -6,9 +6,14 @@ import { PWAInstallButton } from './PWAInstallButton';
 interface FooterProps {
   isAuthenticated?: boolean;
   onSelectTab: (tab: ActiveTab) => void;
+  onOpenPdpaCenter?: () => void;
 }
 
-export function Footer({ isAuthenticated = true, onSelectTab }: FooterProps) {
+export function Footer({
+  isAuthenticated = true,
+  onSelectTab,
+  onOpenPdpaCenter,
+}: FooterProps) {
   return (
     <footer className="mt-16 bg-gradient-to-r from-[#04183B] via-[#073070] to-[#08347A] text-sky-100/85 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="med-gold-hairline w-full" aria-hidden="true" />
@@ -63,6 +68,16 @@ export function Footer({ isAuthenticated = true, onSelectTab }: FooterProps) {
           >
             คลังแนวทางเวชปฏิบัติ (CPG)
           </button>
+          {onOpenPdpaCenter && (
+            <button
+              type="button"
+              onClick={onOpenPdpaCenter}
+              className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+              <span>นโยบาย PDPA และความยินยอม</span>
+            </button>
+          )}
           <PWAInstallButton variant="footer" />
         </div>
       </div>

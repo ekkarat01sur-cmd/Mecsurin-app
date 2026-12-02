@@ -36,6 +36,11 @@ interface LibraryResearchSectionProps {
     purpose: RoomBooking['purpose'];
   }) => boolean;
   onCancelRoomBooking: (bookingId: string) => void;
+  onReviewRoomBooking?: (
+    bookingId: string,
+    decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
+    rejectionNote?: string
+  ) => void;
   referenceMaterials: ClinicalReferenceMaterial[];
   referenceCheckouts: ReferenceCheckoutRecord[];
   onCheckoutMaterial: (materialId: string) => void;
@@ -58,6 +63,7 @@ export function LibraryResearchSection({
   roomBookings,
   onBookRoom,
   onCancelRoomBooking,
+  onReviewRoomBooking,
   referenceMaterials,
   referenceCheckouts,
   onCheckoutMaterial,
@@ -206,6 +212,7 @@ export function LibraryResearchSection({
         bookings={roomBookings}
         onBookRoom={onBookRoom}
         onCancelBooking={onCancelRoomBooking}
+        onReviewBooking={onReviewRoomBooking}
         materials={referenceMaterials}
         checkouts={referenceCheckouts}
         onCheckoutMaterial={onCheckoutMaterial}

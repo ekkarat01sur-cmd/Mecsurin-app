@@ -5,10 +5,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Printer,
   RefreshCw,
   UserCheck,
 } from 'lucide-react';
 import { DutyShift, StudentPhotoMap, UserRole } from '../types/medicalSchool';
+import { exportDutyRosterPdf } from '../utils/officialReportExports';
 import { StudentAvatar } from './StudentAvatar';
 
 interface DutyRosterCalendarProps {
@@ -17,6 +19,7 @@ interface DutyRosterCalendarProps {
   shifts: DutyShift[];
   studentPhotos: StudentPhotoMap;
   currentStudentName?: string;
+  departmentFilter?: string;
   onCheckInShift: (shiftId: string) => void;
   onOpenSwapModal: (shift: DutyShift) => void;
   onApproveSwap: (shiftId: string) => void;
@@ -115,6 +118,7 @@ export function DutyRosterCalendar({
   shifts,
   studentPhotos,
   currentStudentName,
+  departmentFilter = 'ทั้งหมด',
   onCheckInShift,
   onOpenSwapModal,
   onApproveSwap,
@@ -312,6 +316,25 @@ export function DutyRosterCalendar({
             className="ml-1 px-3 py-1.5 text-xs font-medium text-[#0F2A4A] bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
           >
             เดือนปัจจุบัน
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              exportDutyRosterPdf({
+                shifts: monthShifts,
+                monthIndex: viewMonthIndex,
+                yearAd: viewYear,
+                generatedBy: isAuthenticated
+                  ? currentStudentName || 'สมาชิก ศพค. รพ.สุรินทร์'
+                  : 'ผู้เยี่ยมชมพอร์ทัลสาธารณะ (PDPA Masked)',
+                departmentFilter,
+                isAuthenticated,
+              })
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>พิมพ์ตารางเวรเดือนนี้ (PDF)</span>
           </button>
         </div>
 

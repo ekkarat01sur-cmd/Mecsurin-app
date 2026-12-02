@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import {
+  ClinicalPersonnelRecord,
   ClinicalSetting,
   LogbookEntry,
   ProcedureRole,
@@ -11,6 +12,9 @@ interface LogbookModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddEntry: (entry: Omit<LogbookEntry, 'id' | 'status'>) => void;
+  initialDepartment?: string;
+  initialPreceptor?: string;
+  preceptorSuggestions?: ClinicalPersonnelRecord[];
 }
 
 const COMMON_PROCEDURES = [
@@ -26,8 +30,17 @@ const COMMON_PROCEDURES = [
   'Wound Debridement & Dressing',
 ];
 
-export function LogbookModal({ isOpen, onClose, onAddEntry }: LogbookModalProps) {
-  const [department, setDepartment] = useState(CLINICAL_DEPARTMENTS[0].nameTh);
+export function LogbookModal({
+  isOpen,
+  onClose,
+  onAddEntry,
+  initialDepartment,
+  initialPreceptor,
+  preceptorSuggestions = [],
+}: LogbookModalProps) {
+  const [department, setDepartment] = useState(
+    initialDepartment || CLINICAL_DEPARTMENTS[0].nameTh
+  );
   const [date, setDate] = useState('2026-11-24');
   const [setting, setSetting] = useState<ClinicalSetting>('IPD');
   const [caseCode, setCaseCode] = useState('SUR-69-1124');
@@ -36,11 +49,27 @@ export function LogbookModal({ isOpen, onClose, onAddEntry }: LogbookModalProps)
   const [diagnosis, setDiagnosis] = useState('');
   const [procedure, setProcedure] = useState(COMMON_PROCEDURES[0]);
   const [role, setRole] = useState<ProcedureRole>('Perform');
-  const [preceptor, setPreceptor] = useState('นพ.เอกรัตน์ วัฒนสุรินทร์');
+  const [preceptor, setPreceptor] = useState(
+    initialPreceptor || 'นพ.เอกรัตน์ วัฒนสุรินทร์'
+  );
   const [reflection, setReflection] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialDepartment) {
+      setDepartment(initialDepartment);
+    }
+    if (initialPreceptor) {
+      setPreceptor(initialPreceptor);
+    }
+  }, [isOpen, initialDepartment, initialPreceptor]);
+
   if (!isOpen) return null;
+
+  const preceptorsOnly = preceptorSuggestions.filter(
+    (p) => p.category === 'preceptor'
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -248,10 +277,20 @@ export function LogbookModal({ isOpen, onClose, onAddEntry }: LogbookModalProps)
             </label>
             <input
               type="text"
+              list="logbook-preceptor-suggestions"
               value={preceptor}
               onChange={(e) => setPreceptor(e.target.value)}
               className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
             />
+            {preceptorsOnly.length > 0 && (
+              <datalist id="logbook-preceptor-suggestions">
+                {preceptorsOnly.map((doc) => (
+                  <option key={doc.id} value={doc.fullName}>
+                    {doc.department}
+                  </option>
+                ))}
+              </datalist>
+            )}
           </div>
 
           <div>

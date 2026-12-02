@@ -33,6 +33,16 @@ export interface IssuedCredentialSlip {
   temporaryPassword: string;
 }
 
+export interface PasswordResetRequestItem {
+  id: string;
+  username: string;
+  displayName: string;
+  contactNote: string;
+  requestedAtIso: string;
+  status: 'pending' | 'resolved';
+  resolvedBy?: string;
+}
+
 interface StoredStaticAccount {
   username: string;
   role: UserRole;
@@ -61,6 +71,7 @@ interface StaticSessionRecord {
 }
 
 const STATIC_ACCOUNTS_STORAGE_KEY = 'surin_mec_static_auth_accounts_v1';
+const STATIC_RESET_REQUESTS_KEY = 'surin_mec_static_reset_requests_v1';
 const STATIC_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 
 let authTransportMode: 'unknown' | 'server' | 'static' = 'unknown';
@@ -1204,3 +1215,133 @@ export async function deleteMemberAccount(
   saveStaticAccounts(accounts.values());
   return { ok: true };
 }
+
+function loadStaticResetRequests(): PasswordResetRequestItem[] {
+  try {
+    const raw = localStorage.getItem(STATIC_RESET_REQUESTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as PasswordResetRequestItem[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveStaticResetRequests(items: PasswordResetRequestItem[]): void {
+  try {
+    localStorage.setItem(STATIC_RESET_REQUESTS_KEY, JSON.stringify(items.slice(0, 100)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export async function requestPasswordReset(
+  username: string,
+  contactNote?: string
+): Promise<{ ok: boolean; message?: string; error?: string }> {
+  const cleanUsername = username.trim().toLowerCase();
+  const cleanNote = contactNote?.trim().slice(0, 200) || '';
+  if (cleanUsername.length < 3) {
+    return { ok: false, error: 'กรุณาระบุชื่อผู้ใช้งาน (Username) อย่างน้อย 3 ตัวอักษร' };
+  }
+
+  const serverRes = await tryServerFetch('/api/auth/request-password-reset', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: cleanUsername, contactNote: cleanNote }),
+  });
+  if (serverRes.available && serverRes.data) {
+    const ok = serverRes.status >= 200 && serverRes.status < 300;
+    return {
+      ok,
+      message: serverRes.data.message as string | undefined,
+      error: serverRes.data.error as string | undefined,
+    };
+  }
+
+  const accounts = loadStaticAccountsMap();
+  const account = accounts.get(cleanUsername);
+  if (account) {
+    const existing = loadStaticResetRequests();
+    const record: PasswordResetRequestItem = {
+      id: `pwr-${Date.now()}`,
+      username: account.username,
+      displayName: account.displayName,
+      contactNote: cleanNote || 'ไม่ได้ระบุช่องทางติดต่อเพิ่มเติม',
+      requestedAtIso: new Date().toISOString(),
+      status: 'pending',
+    };
+    saveStaticResetRequests([
+      record,
+      ...existing.filter((r) => r.username !== account.username),
+    ]);
+  }
+
+  return {
+    ok: true,
+    message:
+      'ระบบบันทึกคำขอรีเซ็ตรหัสผ่านเรียบร้อยแล้ว กรุณาติดต่อผู้ดูแลระบบหรือนักวิชาการประจำรายวิชาเพื่อรับรหัสผ่านชั่วคราวใหม่',
+  };
+}
+
+export async function getPasswordResetRequests(
+  token: string
+): Promise<{ ok: boolean; requests?: PasswordResetRequestItem[]; error?: string }> {
+  if (!token.startsWith('static.')) {
+    const serverRes = await tryServerFetch('/api/auth/reset-requests', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (serverRes.available && serverRes.data) {
+      const ok = serverRes.status >= 200 && serverRes.status < 300;
+      return {
+        ok,
+        requests: (serverRes.data.requests as PasswordResetRequestItem[]) ?? [],
+        error: serverRes.data.error as string | undefined,
+      };
+    }
+  }
+
+  const accounts = loadStaticAccountsMap();
+  const actor = resolveStaticActor(token, accounts);
+  if (!actor || (actor.role !== 'admin' && actor.role !== 'course_officer')) {
+    return { ok: false, error: 'สงวนสิทธิ์เฉพาะแอดมินหรือนักวิชาการประจำรายวิชา' };
+  }
+  return {
+    ok: true,
+    requests: loadStaticResetRequests().filter((r) => r.status === 'pending'),
+  };
+}
+
+export async function resolvePasswordResetRequest(
+  token: string,
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (!token.startsWith('static.')) {
+    const serverRes = await tryServerFetch('/api/auth/resolve-reset-request', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ id }),
+    });
+    if (serverRes.available && serverRes.data) {
+      return {
+        ok: serverRes.status >= 200 && serverRes.status < 300,
+        error: serverRes.data.error as string | undefined,
+      };
+    }
+  }
+
+  const accounts = loadStaticAccountsMap();
+  const actor = resolveStaticActor(token, accounts);
+  if (!actor || (actor.role !== 'admin' && actor.role !== 'course_officer')) {
+    return { ok: false, error: 'สงวนสิทธิ์เฉพาะแอดมินหรือนักวิชาการประจำรายวิชา' };
+  }
+  const updated = loadStaticResetRequests().map((r) =>
+    r.id === id ? { ...r, status: 'resolved' as const, resolvedBy: actor.displayName } : r
+  );
+  saveStaticResetRequests(updated);
+  return { ok: true };
+}
+

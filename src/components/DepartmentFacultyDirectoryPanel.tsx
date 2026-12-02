@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
   Award,
+  BookOpen,
   Building2,
+  CalendarClock,
+  ClipboardCheck,
   Lock,
   Mail,
   MapPin,
@@ -28,6 +31,7 @@ interface DepartmentFacultyDirectoryPanelProps {
   departments: ClinicalDepartment[];
   onOpenAdminSection?: (domain: string, subEntity: string) => void;
   onOpenCsvImport?: (presetKey?: CsvImportPresetKey) => void;
+  onSubmitLogbookToDoctor?: (doctor: ClinicalPersonnelRecord) => void;
   onRequireLogin?: () => void;
 }
 
@@ -51,6 +55,7 @@ export function DepartmentFacultyDirectoryPanel({
   departments,
   onOpenAdminSection,
   onOpenCsvImport,
+  onSubmitLogbookToDoctor,
   onRequireLogin,
 }: DepartmentFacultyDirectoryPanelProps) {
   const [selectedDept, setSelectedDept] = useState<string>('ทั้งหมด');
@@ -111,7 +116,10 @@ export function DepartmentFacultyDirectoryPanel({
           doc.institutionOrBoard.toLowerCase().includes(q) ||
           doc.currentWard.toLowerCase().includes(q) ||
           doc.medicalLicenseNo.toLowerCase().includes(q) ||
-          doc.supervisingNote.toLowerCase().includes(q)
+          doc.supervisingNote.toLowerCase().includes(q) ||
+          (doc.clinicSchedule && doc.clinicSchedule.toLowerCase().includes(q)) ||
+          (doc.advisoryTopics &&
+            doc.advisoryTopics.some((t) => t.toLowerCase().includes(q)))
         );
       });
 
@@ -366,6 +374,22 @@ export function DepartmentFacultyDirectoryPanel({
                           <MapPin className="w-3.5 h-3.5 text-[#0284C7] shrink-0 mt-0.5" aria-hidden="true" />
                           <span className="leading-snug">{doc.currentWard}</span>
                         </div>
+                        {doc.clinicSchedule && (
+                          <div className="flex items-start gap-2">
+                            <CalendarClock className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+                            <span className="leading-snug text-slate-700 line-clamp-2">
+                              {doc.clinicSchedule}
+                            </span>
+                          </div>
+                        )}
+                        {doc.advisoryTopics && doc.advisoryTopics.length > 0 && (
+                          <div className="flex items-start gap-2">
+                            <BookOpen className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                            <span className="leading-snug text-slate-600 line-clamp-1">
+                              R2R/CPG: {doc.advisoryTopics.join(' · ')}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -461,6 +485,35 @@ export function DepartmentFacultyDirectoryPanel({
                     {selectedDoctor.supervisingNote}
                   </div>
                 </div>
+
+                {selectedDoctor.clinicSchedule && (
+                  <div className="pt-2 border-t border-sky-200/60">
+                    <div className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                      <CalendarClock className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                      <span>ตารางออกตรวจคลินิก / ห้องผ่าตัด (OPD / OR Schedule)</span>
+                    </div>
+                    <div className="text-slate-800 mt-0.5 leading-relaxed">
+                      {selectedDoctor.clinicSchedule}
+                    </div>
+                  </div>
+                )}
+
+                {selectedDoctor.advisoryTopics && selectedDoctor.advisoryTopics.length > 0 && (
+                  <div className="pt-2 border-t border-sky-200/60">
+                    <div className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                      <BookOpen className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
+                      <span>หัวข้อที่ปรึกษา CPG / งานวิจัย R2R</span>
+                    </div>
+                    <ul className="mt-1 space-y-1 text-slate-800">
+                      {selectedDoctor.advisoryTopics.map((topic) => (
+                        <li key={topic} className="flex items-start gap-1.5 text-xs">
+                          <span className="text-[#0284C7] font-bold">·</span>
+                          <span>{topic}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
 
               {/* Contact Block respecting PDPA */}
@@ -508,11 +561,30 @@ export function DepartmentFacultyDirectoryPanel({
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                {onSubmitLogbookToDoctor && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const doctor = selectedDoctor;
+                      setSelectedDoctor(null);
+                      if (!isAuthenticated) {
+                        onRequireLogin?.();
+                        return;
+                      }
+                      onSubmitLogbookToDoctor(doctor);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>ส่งเคส E-Logbook ให้อาจารย์ท่านนี้</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => setSelectedDoctor(null)}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg transition-colors cursor-pointer"
+                  className="ml-auto px-4 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg transition-colors cursor-pointer"
                 >
                   ปิดหน้าต่าง
                 </button>

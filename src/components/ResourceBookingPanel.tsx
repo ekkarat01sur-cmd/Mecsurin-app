@@ -37,6 +37,11 @@ interface ResourceBookingPanelProps {
     purpose: RoomBooking['purpose'];
   }) => boolean;
   onCancelBooking: (bookingId: string) => void;
+  onReviewBooking?: (
+    bookingId: string,
+    decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
+    rejectionNote?: string
+  ) => void;
   materials: ClinicalReferenceMaterial[];
   checkouts: ReferenceCheckoutRecord[];
   onCheckoutMaterial: (materialId: string) => void;
@@ -91,6 +96,7 @@ export function ResourceBookingPanel({
   bookings,
   onBookRoom,
   onCancelBooking,
+  onReviewBooking,
   materials,
   checkouts,
   onCheckoutMaterial,
@@ -102,6 +108,9 @@ export function ResourceBookingPanel({
   const [activeSubTab, setActiveSubTab] = useState<'rooms' | 'materials'>('rooms');
   const [selectedDate, setSelectedDate] = useState<string>('2026-11-24');
   const [roomTypeFilter, setRoomTypeFilter] = useState<'all' | RoomResource['roomType']>('all');
+  const [bookingListFilter, setBookingListFilter] = useState<
+    'active' | 'pending' | 'all'
+  >('active');
 
   // Room booking modal state
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
@@ -136,9 +145,27 @@ export function ResourceBookingPanel({
   };
 
   const activeBookings = useMemo(
-    () => bookings.filter((b) => b.status === 'ยืนยันการจอง'),
+    () =>
+      bookings.filter(
+        (b) => b.status === 'ยืนยันการจอง' || b.status === 'รออนุมัติ'
+      ),
     [bookings]
   );
+
+  const pendingBookingsCount = useMemo(
+    () => bookings.filter((b) => b.status === 'รออนุมัติ').length,
+    [bookings]
+  );
+
+  const listedBookings = useMemo(() => {
+    if (bookingListFilter === 'pending') {
+      return bookings.filter((b) => b.status === 'รออนุมัติ');
+    }
+    if (bookingListFilter === 'all') {
+      return bookings;
+    }
+    return activeBookings;
+  }, [bookings, activeBookings, bookingListFilter]);
 
   const filteredRooms = useMemo(() => {
     if (roomTypeFilter === 'all') return rooms;
@@ -483,24 +510,53 @@ export function ResourceBookingPanel({
 
                       return (
                         <td key={slot} className="py-2.5 px-2.5 align-middle">
-                          <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1">
-                            <div className="font-semibold text-slate-900 line-clamp-2 leading-snug">
-                              {booking.title}
+                          <div
+                            className={`p-2.5 rounded-lg border space-y-1 ${
+                              booking.status === 'รออนุมัติ'
+                                ? 'border-amber-200 bg-amber-50/75'
+                                : 'border-slate-200 bg-slate-50'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-1">
+                              <div className="font-semibold text-slate-900 line-clamp-2 leading-snug">
+                                {booking.title}
+                              </div>
                             </div>
                             <div className="text-[11px] text-slate-600 truncate">
                               {formatPublicBooker(booking.bookedBy)}
                             </div>
                             <div className="flex items-center justify-between gap-1 text-[11px] text-slate-500">
-                              <span className="tabular-nums">{booking.attendeesCount} คน</span>
-                              {canCancel && (
-                                <button
-                                  type="button"
-                                  onClick={() => onCancelBooking(booking.id)}
-                                  className="text-rose-700 hover:underline font-medium cursor-pointer whitespace-nowrap shrink-0"
-                                >
-                                  ยกเลิก
-                                </button>
-                              )}
+                              <span
+                                className={`font-semibold ${
+                                  booking.status === 'รออนุมัติ'
+                                    ? 'text-amber-800'
+                                    : 'text-emerald-700'
+                                }`}
+                              >
+                                {booking.status === 'รออนุมัติ' ? 'รออนุมัติ' : `${booking.attendeesCount} คน`}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                {canManageAllBookings &&
+                                  booking.status === 'รออนุมัติ' &&
+                                  onReviewBooking && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onReviewBooking(booking.id, 'ยืนยันการจอง')}
+                                      className="text-emerald-700 hover:underline font-semibold cursor-pointer whitespace-nowrap"
+                                    >
+                                      อนุมัติ
+                                    </button>
+                                  )}
+                                {canCancel && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onCancelBooking(booking.id)}
+                                    className="text-rose-700 hover:underline font-medium cursor-pointer whitespace-nowrap shrink-0"
+                                  >
+                                    ยกเลิก
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </td>
@@ -512,22 +568,69 @@ export function ResourceBookingPanel({
             </table>
           </div>
 
-          {/* Upcoming Confirmed Reservations */}
+          {/* Reservations & Approval Workflow List */}
           <div className="space-y-3">
-            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              รายการจองที่ยืนยันแล้ว ({activeBookings.length} รายการ)
-            </h3>
-            {activeBookings.length === 0 ? (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                รายการจองห้องและสถานะการอนุมัติ ({listedBookings.length} รายการ
+                {pendingBookingsCount > 0 ? ` · รออนุมัติ ${pendingBookingsCount}` : ''})
+              </h3>
+              <div className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg self-start">
+                <button
+                  type="button"
+                  onClick={() => setBookingListFilter('active')}
+                  className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer ${
+                    bookingListFilter === 'active'
+                      ? 'bg-white text-[#0F2A4A] shadow-xs'
+                      : 'text-slate-600'
+                  }`}
+                >
+                  ใช้งาน/รออนุมัติ ({activeBookings.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBookingListFilter('pending')}
+                  className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer ${
+                    bookingListFilter === 'pending'
+                      ? 'bg-white text-amber-800 shadow-xs'
+                      : 'text-slate-600'
+                  }`}
+                >
+                  รออนุมัติ ({pendingBookingsCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBookingListFilter('all')}
+                  className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer ${
+                    bookingListFilter === 'all'
+                      ? 'bg-white text-[#0F2A4A] shadow-xs'
+                      : 'text-slate-600'
+                  }`}
+                >
+                  ทั้งหมด ({bookings.length})
+                </button>
+              </div>
+            </div>
+
+            {listedBookings.length === 0 ? (
               <div className="text-xs text-slate-500 py-4 border border-dashed border-slate-200 rounded-lg text-center">
-                ยังไม่มีรายการจองห้องในระบบ
+                ไม่พบรายการจองห้องในหมวดที่เลือก
               </div>
             ) : (
               <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl px-4">
-                {activeBookings.map((booking) => {
+                {listedBookings.map((booking) => {
                   const room = rooms.find((r) => r.id === booking.roomId);
+                  const isActiveOrPending =
+                    booking.status === 'ยืนยันการจอง' || booking.status === 'รออนุมัติ';
                   const canCancel =
                     isAuthenticated &&
+                    isActiveOrPending &&
                     (canManageAllBookings || booking.bookedBy === currentUserName);
+                  const canReview =
+                    canManageAllBookings &&
+                    booking.status === 'รออนุมัติ' &&
+                    Boolean(onReviewBooking);
+
                   return (
                     <div
                       key={booking.id}
@@ -549,14 +652,56 @@ export function ResourceBookingPanel({
                         <div className="text-slate-600">
                           ผู้จอง: {formatPublicBooker(booking.bookedBy)} · ผู้เข้าร่วม{' '}
                           <span className="tabular-nums">{booking.attendeesCount}</span> คน
+                          {booking.approvedBy && (
+                            <span className="text-slate-500"> · ผู้อนุมัติ: {booking.approvedBy}</span>
+                          )}
+                          {booking.rejectionNote && (
+                            <span className="text-rose-700"> · เหตุผล: {booking.rejectionNote}</span>
+                          )}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
-                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <span
+                          className={`inline-flex items-center gap-1 font-semibold ${
+                            booking.status === 'ยืนยันการจอง'
+                              ? 'text-emerald-700'
+                              : booking.status === 'รออนุมัติ'
+                                ? 'text-amber-700'
+                                : 'text-rose-700'
+                          }`}
+                        >
+                          {booking.status === 'ยืนยันการจอง' ? (
+                            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          ) : (
+                            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                          )}
                           {booking.status}
                         </span>
+                        {canReview && onReviewBooking && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onReviewBooking(booking.id, 'ยืนยันการจอง')}
+                              className="px-2.5 py-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              อนุมัติ
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onReviewBooking(
+                                  booking.id,
+                                  'ไม่อนุมัติ',
+                                  'ขออภัย ช่วงเวลาติดภารกิจสอนหรือห้องไม่พร้อมใช้งาน'
+                                )
+                              }
+                              className="px-2.5 py-1 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-md hover:bg-rose-100 cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              ไม่อนุมัติ
+                            </button>
+                          </>
+                        )}
                         {canCancel && (
                           <button
                             type="button"

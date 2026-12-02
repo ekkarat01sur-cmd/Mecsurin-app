@@ -400,7 +400,9 @@ export interface RoomBooking {
   bookedByRole: UserRole;
   attendeesCount: number;
   purpose: 'กลุ่มติว / Study Group' | 'ประชุมวิชาการ / Journal Club' | 'เตรียมสอบ OSCE / Case Review';
-  status: 'ยืนยันการจอง' | 'ยกเลิกแล้ว';
+  status: 'รออนุมัติ' | 'ยืนยันการจอง' | 'ไม่อนุมัติ' | 'ยกเลิกแล้ว';
+  approvedBy?: string;
+  rejectionNote?: string;
 }
 
 export interface ClinicalReferenceMaterial {
@@ -712,6 +714,8 @@ export interface ClinicalPersonnelRecord {
   institutionOrBoard: string;
   phoneOrPager: string;
   email?: string;
+  clinicSchedule?: string;
+  advisoryTopics?: string[];
   supervisingNote: string;
   status:
     | 'ปฏิบัติงานปกติ'
@@ -855,4 +859,13 @@ export interface ActivityGalleryItem {
   externalLinks?: ActivityGalleryLink[];
   organizerUnit: string;
   featured?: boolean;
+}
+
+export interface PdpaConsentRecord {
+  policyVersion: string;
+  analyticsAccepted: boolean;
+  clinicalDataAccepted: boolean;
+  consentedAtIso: string;
+  displayName: string;
+  role: UserRole | 'visitor';
 }

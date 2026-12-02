@@ -105,6 +105,11 @@ interface OverviewSectionProps {
     purpose: RoomBooking['purpose'];
   }) => boolean;
   onCancelRoomBooking: (bookingId: string) => void;
+  onReviewRoomBooking?: (
+    bookingId: string,
+    decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
+    rejectionNote?: string
+  ) => void;
   referenceMaterials: ClinicalReferenceMaterial[];
   referenceCheckouts: ReferenceCheckoutRecord[];
   onCheckoutMaterial: (materialId: string) => void;
@@ -135,6 +140,7 @@ interface OverviewSectionProps {
   }) => QuizCompletionRecord;
   onNavigateTab: (tab: ActiveTab) => void;
   onOpenNewLogbook: () => void;
+  onSubmitLogbookToDoctor?: (doctor: ClinicalPersonnelRecord) => void;
   onRequireLogin?: () => void;
   onNotify?: (msg: string) => void;
 }
@@ -179,6 +185,7 @@ export function OverviewSection({
   roomBookings,
   onBookRoom,
   onCancelRoomBooking,
+  onReviewRoomBooking,
   referenceMaterials,
   referenceCheckouts,
   onCheckoutMaterial,
@@ -205,6 +212,7 @@ export function OverviewSection({
   onCompleteClinicalQuiz,
   onNavigateTab,
   onOpenNewLogbook,
+  onSubmitLogbookToDoctor,
   onRequireLogin,
   onNotify,
 }: OverviewSectionProps) {
@@ -812,6 +820,7 @@ export function OverviewSection({
           departments={departments}
           onOpenAdminSection={onOpenAdminSection}
           onOpenCsvImport={isAuthenticated && role === 'admin' ? onOpenCsvImport : undefined}
+          onSubmitLogbookToDoctor={onSubmitLogbookToDoctor}
           onRequireLogin={onRequireLogin}
         />
       )}
@@ -1138,6 +1147,7 @@ export function OverviewSection({
             bookings={roomBookings}
             onBookRoom={onBookRoom}
             onCancelBooking={onCancelRoomBooking}
+            onReviewBooking={onReviewRoomBooking}
             materials={referenceMaterials}
             checkouts={referenceCheckouts}
             onCheckoutMaterial={onCheckoutMaterial}

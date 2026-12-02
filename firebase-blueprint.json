@@ -1,0 +1,424 @@
+{
+  "entities": {
+    "PublicPortalSection": {
+      "title": "Public Portal Section",
+      "description": "Publicly readable non-PII domain slices for Surin MEC institutional info, announcements, faculty directory, rooms, and CPG library.",
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "description": "Section identifier matching the document ID.",
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "maxLength": 64
+        },
+        "payloadJson": {
+          "type": "string",
+          "description": "Serialized JSON payload sanitized of personal phone/email PII and oversized media.",
+          "maxLength": 850000
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator who updated this section.",
+          "maxLength": 128
+        },
+        "updatedByName": {
+          "type": "string",
+          "description": "Display name of the administrator.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "sectionId",
+        "payloadJson",
+        "updatedByUid",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomBookingDoc": {
+      "title": "Room Booking",
+      "description": "Online classroom, conference room, and simulation briefing reservation with approval workflow.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "maxLength": 64
+        },
+        "roomId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "dateIso": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "timeSlot": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "bookedBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "bookedByRole": {
+          "type": "string",
+          "enum": ["student", "faculty", "course_officer", "admin"]
+        },
+        "attendeesCount": {
+          "type": "integer"
+        },
+        "purpose": {
+          "type": "string",
+          "enum": [
+            "กลุ่มติว / Study Group",
+            "ประชุมวิชาการ / Journal Club",
+            "เตรียมสอบ OSCE / Case Review"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["รออนุมัติ", "ยืนยันการจอง", "ไม่อนุมัติ", "ยกเลิกแล้ว"]
+        },
+        "approvedBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "rejectionNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "dateIso",
+        "timeSlot",
+        "title",
+        "bookedBy",
+        "bookedByRole",
+        "attendeesCount",
+        "purpose",
+        "status",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LogbookEntryDoc": {
+      "title": "E-Logbook Clinical Entry",
+      "description": "Authenticated-only medical student clinical procedure & reflection entry (PDPA protected).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "maxLength": 64
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "setting": {
+          "type": "string",
+          "enum": ["IPD", "OPD", "ER", "OR", "LR", "Community"]
+        },
+        "caseCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "patientSummary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "icd10": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "diagnosis": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "procedure": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Observe", "Assist", "Perform"]
+        },
+        "preceptor": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "reflection": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "revision"]
+        },
+        "feedback": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "date",
+        "department",
+        "setting",
+        "caseCode",
+        "patientSummary",
+        "icd10",
+        "diagnosis",
+        "procedure",
+        "role",
+        "preceptor",
+        "reflection",
+        "status",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PdpaConsentDoc": {
+      "title": "PDPA Consent Record",
+      "description": "Audit-grade consent record under Thai Personal Data Protection Act (PDPA).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "maxLength": 128
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "faculty", "course_officer", "admin", "visitor"]
+        },
+        "policyVersion": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "analyticsAccepted": {
+          "type": "boolean"
+        },
+        "clinicalDataAccepted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "displayName",
+        "role",
+        "policyVersion",
+        "analyticsAccepted",
+        "clinicalDataAccepted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPublicProfile": {
+      "title": "User Profile",
+      "description": "Minimal non-PII user role and department mapping in Firestore.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "username": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "faculty", "course_officer", "admin"]
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "username", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateContact": {
+      "title": "User Private Contact",
+      "description": "PDPA-isolated user contact information (email, phone, medical license).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "licenseOrCode": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "Admin Role Marker",
+      "description": "Explicit admin membership record checked by Firestore rules.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "grantedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedByUid", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/publicPortal/{sectionId}": {
+      "schema": {
+        "$ref": "#/entities/PublicPortalSection"
+      },
+      "description": "Domain-partitioned public portal JSON slices under 850 KB per document."
+    },
+    "/roomBookings/{bookingId}": {
+      "schema": {
+        "$ref": "#/entities/RoomBookingDoc"
+      },
+      "description": "Room booking slots and approval statuses."
+    },
+    "/logbookEntries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/LogbookEntryDoc"
+      },
+      "description": "Private clinical logbook entries gated to owner and authorized reviewers."
+    },
+    "/pdpaConsents/{consentId}": {
+      "schema": {
+        "$ref": "#/entities/PdpaConsentDoc"
+      },
+      "description": "PDPA privacy notice consent audit records."
+    },
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserPublicProfile"
+      },
+      "description": "User role and non-PII display directory."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": {
+        "$ref": "#/entities/UserPrivateContact"
+      },
+      "description": "Private contact info isolated per owner and admin."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminMarker"
+      },
+      "description": "Administrator privilege markers."
+    }
+  }
+}
