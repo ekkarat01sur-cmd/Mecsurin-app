@@ -55,6 +55,7 @@ import {
   RoomResource,
   RotationScheduleBlock,
   SbarHandoffRecord,
+  SiteBrandingConfig,
   StudentCourseScore,
   StudentPhotoMap,
   SupportStaffRecord,
@@ -101,6 +102,7 @@ import {
   INITIAL_HISTORY_MILESTONES,
   INITIAL_ORG_PROFILE,
   INITIAL_SUPPORT_STAFF,
+  normalizeOrgProfile,
 } from './data/initialInstitutionalData';
 import { createDefaultEnabledItemsMap } from './data/evaluationFormsSchema';
 import { recomputeRowScoresWithConfig } from './utils/gradeEvaluation';
@@ -199,6 +201,11 @@ import {
   createUsageEvent,
   MODULE_THAI_LABELS,
 } from './utils/usageAnalytics';
+import {
+  applySiteBrandingToDocument,
+  DEFAULT_SITE_BRANDING,
+  sanitizeSiteBrandingConfig,
+} from './utils/siteBranding';
 
 const STAFF_QR_ROLES: readonly UserRole[] = ['faculty', 'course_officer', 'admin'];
 const ADMIN_ONLY_ROLES: readonly UserRole[] = ['admin'];
@@ -391,31 +398,27 @@ export default function App() {
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
   const [sheetsSyncModalOpen, setSheetsSyncModalOpen] = useState(false);
   const [qrGeneratorOpen, setQrGeneratorOpen] = useState(false);
-  const [adminBackOfficeOpen, setAdminBackOfficeOpen] = useState(false);
   const [csvImportPresetOpen, setCsvImportPresetOpen] = useState<CsvImportPresetKey | null>(null);
   const [qrGeneratorKind, setQrGeneratorKind] = useState<'ward' | 'procedure'>('ward');
   const [externalScanPayload, setExternalScanPayload] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const [siteBranding, setSiteBranding] = useState<SiteBrandingConfig>(() =>
+    sanitizeSiteBrandingConfig(
+      loadSavedState<SiteBrandingConfig>('siteBranding', DEFAULT_SITE_BRANDING)
+    )
+  );
+
+  useEffect(() => {
+    applySiteBrandingToDocument(siteBranding);
+  }, [siteBranding]);
 
   const [orgProfile, setOrgProfile] = useState<OrganizationProfileConfig>(() => {
     const saved = loadSavedState<OrganizationProfileConfig>(
       'orgProfile',
       INITIAL_ORG_PROFILE
     );
-    return saved && typeof saved === 'object' && saved.institutionName
-      ? {
-          ...INITIAL_ORG_PROFILE,
-          ...saved,
-          missions:
-            Array.isArray(saved.missions) && saved.missions.length > 0
-              ? saved.missions
-              : INITIAL_ORG_PROFILE.missions,
-          coreValues:
-            Array.isArray(saved.coreValues) && saved.coreValues.length > 0
-              ? saved.coreValues
-              : INITIAL_ORG_PROFILE.coreValues,
-        }
-      : INITIAL_ORG_PROFILE;
+    return normalizeOrgProfile(saved, INITIAL_ORG_PROFILE);
   });
   const [historyMilestones, setHistoryMilestones] = useState<HistoryMilestone[]>(() => {
     const saved = loadSavedState<HistoryMilestone[]>(
@@ -787,6 +790,7 @@ export default function App() {
           auditLogs,
           readNotificationIds,
           notificationSettings,
+          siteBranding,
           orgProfile,
           historyMilestones,
           executives,
@@ -838,6 +842,7 @@ export default function App() {
     auditLogs,
     readNotificationIds,
     notificationSettings,
+    siteBranding,
     orgProfile,
     historyMilestones,
     executives,
@@ -884,6 +889,7 @@ export default function App() {
         rotationBlocks,
         gradeSignOffs,
         notificationSettings,
+        siteBranding,
         orgProfile,
         historyMilestones,
         executives,
@@ -931,6 +937,7 @@ export default function App() {
     rotationBlocks,
     gradeSignOffs,
     notificationSettings,
+    siteBranding,
     orgProfile,
     historyMilestones,
     executives,
@@ -946,11 +953,13 @@ export default function App() {
     void fetchPublicServerPortalState().then((res) => {
       if (cancelled || !res.supported) return;
       const s = res.state ?? {};
+      if (s.siteBranding && typeof s.siteBranding === 'object') {
+        setSiteBranding(sanitizeSiteBrandingConfig(s.siteBranding));
+      }
       if (s.orgProfile && typeof s.orgProfile === 'object') {
-        setOrgProfile({
-          ...INITIAL_ORG_PROFILE,
-          ...(s.orgProfile as OrganizationProfileConfig),
-        });
+        setOrgProfile(
+          normalizeOrgProfile(s.orgProfile as OrganizationProfileConfig, INITIAL_ORG_PROFILE)
+        );
       }
       if (Array.isArray(s.historyMilestones) && s.historyMilestones.length > 0) {
         setHistoryMilestones(s.historyMilestones as HistoryMilestone[]);
@@ -1028,11 +1037,16 @@ export default function App() {
       ]);
       if (cancelled) return;
 
+      if (publicSlices.siteBranding && typeof publicSlices.siteBranding === 'object') {
+        setSiteBranding(sanitizeSiteBrandingConfig(publicSlices.siteBranding));
+      }
       if (publicSlices.orgProfile && typeof publicSlices.orgProfile === 'object') {
-        setOrgProfile({
-          ...INITIAL_ORG_PROFILE,
-          ...(publicSlices.orgProfile as OrganizationProfileConfig),
-        });
+        setOrgProfile(
+          normalizeOrgProfile(
+            publicSlices.orgProfile as OrganizationProfileConfig,
+            INITIAL_ORG_PROFILE
+          )
+        );
       }
       if (Array.isArray(publicSlices.historyMilestones) && publicSlices.historyMilestones.length > 0) {
         setHistoryMilestones(publicSlices.historyMilestones as HistoryMilestone[]);
@@ -1131,6 +1145,7 @@ export default function App() {
     }
     const timer = window.setTimeout(() => {
       const slices = sanitizePublicSlicesForFirestore({
+        siteBranding,
         orgProfile,
         historyMilestones,
         executives,
@@ -1155,6 +1170,7 @@ export default function App() {
     firebaseHydrated,
     firebaseCloudEmail,
     authUser?.displayName,
+    siteBranding,
     orgProfile,
     historyMilestones,
     executives,
@@ -1340,7 +1356,8 @@ export default function App() {
       domain: domain as BackOfficeDomain,
       subEntity,
     });
-    setAdminBackOfficeOpen(true);
+    setActiveTab('admin');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const runAdminOnly = <Args extends unknown[]>(
@@ -1366,9 +1383,15 @@ export default function App() {
       setAuthModalOpen(true);
       return;
     }
-    if (tab === 'manage' && !hasRoleAccess(authUser.role, true, ADMIN_OFFICER_ROLES)) {
-      showToast('จำกัดสิทธิ์: เฉพาะแอดมินหรือนักวิชาการประจำรายวิชาเท่านั้นที่จัดการสมาชิกได้');
-      return;
+    if (tab === 'manage') {
+      if (!hasRoleAccess(authUser.role, true, ADMIN_OFFICER_ROLES)) {
+        showToast('จำกัดสิทธิ์: เฉพาะแอดมินหรือนักวิชาการประจำรายวิชาเท่านั้นที่จัดการสมาชิกได้');
+        return;
+      }
+      if (authUser.role === 'admin') {
+        handleOpenAdminSection('system', 'authManage');
+        return;
+      }
     }
     setAuthModalTab(tab);
     setAuthModalOpen(true);
@@ -1441,11 +1464,13 @@ export default function App() {
       }
       if (Array.isArray(s.rotationBlocks)) setRotationBlocks(s.rotationBlocks as RotationScheduleBlock[]);
       if (Array.isArray(s.gradeSignOffs)) setGradeSignOffs(s.gradeSignOffs as CourseGradeSignOff[]);
+      if (s.siteBranding && typeof s.siteBranding === 'object') {
+        setSiteBranding(sanitizeSiteBrandingConfig(s.siteBranding));
+      }
       if (s.orgProfile && typeof s.orgProfile === 'object') {
-        setOrgProfile({
-          ...INITIAL_ORG_PROFILE,
-          ...(s.orgProfile as OrganizationProfileConfig),
-        });
+        setOrgProfile(
+          normalizeOrgProfile(s.orgProfile as OrganizationProfileConfig, INITIAL_ORG_PROFILE)
+        );
       }
       if (Array.isArray(s.historyMilestones) && s.historyMilestones.length > 0) {
         setHistoryMilestones(s.historyMilestones as HistoryMilestone[]);
@@ -1516,7 +1541,6 @@ export default function App() {
     setQuickSearchOpen(false);
     setSheetsSyncModalOpen(false);
     setQrGeneratorOpen(false);
-    setAdminBackOfficeOpen(false);
     setAdminInitialTarget(null);
     setExternalScanPayload(null);
     setActiveTab('overview');
@@ -3071,6 +3095,7 @@ export default function App() {
     setFirebaseCloudEmail(fbUser.email ?? null);
     if (email === BOOTSTRAP_ADMIN_EMAIL && fbUser.emailVerified) {
       const slices = sanitizePublicSlicesForFirestore({
+        siteBranding,
         orgProfile,
         historyMilestones,
         executives,
@@ -3110,6 +3135,7 @@ export default function App() {
       return;
     }
     const slices = sanitizePublicSlicesForFirestore({
+      siteBranding,
       orgProfile,
       historyMilestones,
       executives,
@@ -3469,6 +3495,7 @@ export default function App() {
         peerReviewEntries,
         learningStreak,
         studentPhotos,
+        siteBranding,
         orgProfile,
         historyMilestones,
         executives,
@@ -3549,11 +3576,14 @@ export default function App() {
       restoreArray('activityEvents', setActivityEvents);
       restoreArray('activityGallery', setActivityGallery);
 
+      if (data.siteBranding && typeof data.siteBranding === 'object') {
+        setSiteBranding(sanitizeSiteBrandingConfig(data.siteBranding));
+        restoredSections += 1;
+      }
       if (data.orgProfile && typeof data.orgProfile === 'object') {
-        setOrgProfile({
-          ...INITIAL_ORG_PROFILE,
-          ...(data.orgProfile as OrganizationProfileConfig),
-        });
+        setOrgProfile(
+          normalizeOrgProfile(data.orgProfile as OrganizationProfileConfig, INITIAL_ORG_PROFILE)
+        );
         restoredSections += 1;
       }
       if (data.learningStreak && typeof data.learningStreak === 'object') {
@@ -3609,6 +3639,7 @@ export default function App() {
     setFacultySubmissions(INITIAL_FACULTY_SUBMISSIONS);
     setApprovedPeerReviewDomains(INITIAL_APPROVED_PEER_REVIEW_DOMAINS);
     setPeerReviewEntries(INITIAL_PEER_REVIEW_ENTRIES);
+    setSiteBranding(DEFAULT_SITE_BRANDING);
     setOrgProfile(INITIAL_ORG_PROFILE);
     setHistoryMilestones(INITIAL_HISTORY_MILESTONES);
     setExecutives(INITIAL_EXECUTIVES);
@@ -3742,6 +3773,9 @@ export default function App() {
         activeTab={activeTab}
         homeSubSection={homeSubSection}
         isAuthenticated={isAuthenticated}
+        siteName={siteBranding.siteName}
+        siteShortName={siteBranding.siteShortName}
+        logoUrl={siteBranding.logoUrl}
         onSelectTab={handleSelectTab}
         onSelectHomeSubSection={handleSelectHomeSubSection}
         onOpenNewLogbook={() => {
@@ -3772,7 +3806,9 @@ export default function App() {
           if (isAuthenticated) setQuickSearchOpen(true);
         }}
         onOpenSheetsSync={() => {
-          if (canManageAdminOrCourseOfficer) {
+          if (authUser?.role === 'admin') {
+            handleOpenAdminSection('system', 'cloudSync');
+          } else if (canManageAdminOrCourseOfficer) {
             setSheetsSyncModalOpen(true);
           } else {
             showToast('จำกัดสิทธิ์: เฉพาะแอดมินหรือนักวิชาการประจำรายวิชาเท่านั้นที่ซิงค์ Google Sheets ได้');
@@ -3781,7 +3817,8 @@ export default function App() {
         onOpenAdminBackOffice={() => {
           if (authUser && hasRoleAccess(authUser.role, true, ADMIN_ONLY_ROLES)) {
             setAdminInitialTarget(null);
-            setAdminBackOfficeOpen(true);
+            setActiveTab('admin');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
           } else {
             showToast('จำกัดสิทธิ์: ระบบหลังบ้านเข้าถึงได้เฉพาะบัญชีแอดมิน (ระดับ 3B) เท่านั้น');
           }
@@ -3804,7 +3841,7 @@ export default function App() {
         onFirebaseSyncNow={() => void handleFirebaseSyncNow()}
       />
 
-      {(isAuthenticated || (activeTab !== 'logbook' && activeTab !== 'assessment')) && (
+      {(isAuthenticated || (activeTab !== 'logbook' && activeTab !== 'assessment' && activeTab !== 'admin')) && (
         <PortalSubmenuBar
           activeTab={activeTab}
           homeSubSection={homeSubSection}
@@ -3818,9 +3855,11 @@ export default function App() {
       )}
 
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        {!isAuthenticated && (activeTab === 'logbook' || activeTab === 'assessment') ? (
+        {!isAuthenticated && (activeTab === 'logbook' || activeTab === 'assessment' || activeTab === 'admin') ? (
           <PortalAuthGate
-            gatedSection={activeTab}
+            gatedSection={activeTab === 'admin' ? 'assessment' : activeTab}
+            siteName={siteBranding.siteName}
+            logoUrl={siteBranding.logoUrl}
             onAuthenticated={handleAuthenticated}
             onBackToPublic={() => setActiveTab('overview')}
           />
@@ -3841,6 +3880,7 @@ export default function App() {
                 studentPhotos={studentPhotos}
                 usageEvents={usageEvents}
                 orgProfile={orgProfile}
+                siteBranding={siteBranding}
                 historyMilestones={historyMilestones}
                 executives={executives}
                 supportStaff={supportStaff}
@@ -3879,7 +3919,8 @@ export default function App() {
                   isAuthenticated && activeRole === 'admin'
                     ? () => {
                         setAdminInitialTarget(null);
-                        setAdminBackOfficeOpen(true);
+                        setActiveTab('admin');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
                       }
                     : undefined
                 }
@@ -3888,7 +3929,7 @@ export default function App() {
                 }
                 onOpenCsvImport={
                   isAuthenticated && activeRole === 'admin'
-                    ? (preset) => setCsvImportPresetOpen(preset ?? 'cohortStudents')
+                    ? () => handleOpenAdminSection('system', 'csvImport')
                     : undefined
                 }
                 conferences={conferences}
@@ -3971,12 +4012,16 @@ export default function App() {
                 cohortStudents={cohortStudents}
                 onOpenAdminBackOffice={
                   isAuthenticated && activeRole === 'admin'
-                    ? () => setAdminBackOfficeOpen(true)
+                    ? () => {
+                        setAdminInitialTarget(null);
+                        setActiveTab('admin');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
                     : undefined
                 }
                 onOpenCsvImport={
                   isAuthenticated && activeRole === 'admin'
-                    ? (preset) => setCsvImportPresetOpen(preset ?? 'clinicalPersonnel')
+                    ? () => handleOpenAdminSection('system', 'csvImport')
                     : undefined
                 }
                 rotationBlocks={rotationBlocks}
@@ -4104,12 +4149,141 @@ export default function App() {
                 onRequireLogin={() => handleOpenAuthModal('login')}
               />
             )}
+
+            {activeTab === 'admin' && isAuthenticated && (
+              <AdminBackOfficeModal
+                isOpen
+                displayMode="page"
+                onBackToPublic={() => {
+                  setActiveTab('overview');
+                  setHomeSubSection('all');
+                  setAdminInitialTarget(null);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onClose={() => {
+                  setActiveTab('overview');
+                  setAdminInitialTarget(null);
+                }}
+                role={activeRole}
+                currentUserName={currentActorName}
+                initialTarget={adminInitialTarget}
+                siteBranding={siteBranding}
+                onSaveSiteBranding={runAdminOnly(
+                  'ปรับแต่งเทมเพลต ชื่อเว็บ โลโก้ และไอคอนเว็บบราว์เซอร์',
+                  (next: SiteBrandingConfig) => setSiteBranding(sanitizeSiteBrandingConfig(next))
+                )}
+                orgProfile={orgProfile}
+                onSaveOrgProfile={runAdminOnly(
+                  'แก้ไขภาพหน้าปก ประวัติ วิสัยทัศน์ พันธกิจ อัตลักษณ์ และค่านิยมองค์กร',
+                  setOrgProfile
+                )}
+                historyMilestones={historyMilestones}
+                onSaveHistoryMilestones={runAdminOnly('แก้ไขไทม์ไลน์ประวัติความเป็นมาหน่วยงาน', setHistoryMilestones)}
+                executives={executives}
+                onSaveExecutives={runAdminOnly('แก้ไขผังทำเนียบผู้บริหาร', setExecutives)}
+                supportStaff={supportStaff}
+                onSaveSupportStaff={runAdminOnly('แก้ไขรายชื่อเจ้าหน้าที่ศูนย์แพทยฯ', setSupportStaff)}
+                activityEvents={activityEvents}
+                onSaveActivityEvents={runAdminOnly('แก้ไขปฏิทินกิจกรรมหน่วยงาน', setActivityEvents)}
+                activityGallery={activityGallery}
+                onSaveActivityGallery={runAdminOnly('แก้ไขคลังภาพกิจกรรม', setActivityGallery)}
+                departments={departments}
+                onSaveDepartments={runAdminOnly('แก้ไขข้อมูลรายวิชา/กลุ่มงาน', setDepartments)}
+                gradingConfigs={gradingConfigs}
+                onSaveGradingConfigs={runAdminOnly('แก้ไขโครงสร้างแบบประเมินและเกณฑ์ตัดเกรด', setGradingConfigs)}
+                exams={exams}
+                onSaveExams={runAdminOnly('แก้ไขตารางสอบ OSCE', setExams)}
+                evaluations={evaluations}
+                onSaveEvaluations={runAdminOnly('แก้ไขผลประเมิน OSCE/Mini-CEX', setEvaluations)}
+                studentScores={studentScores}
+                onSaveStudentScores={runAdminOnly('แก้ไขคะแนนรายบุคคลนักศึกษา', setStudentScores)}
+                epas={epas}
+                onSaveEpas={runAdminOnly('แก้ไขข้อมูลสมรรถนะ EPA', setEpas)}
+                courseGrades={courseGrades}
+                onSaveCourseGrades={runAdminOnly('แก้ไขผลเกรดรายวิชา', setCourseGrades)}
+                conferences={conferences}
+                onSaveConferences={runAdminOnly('แก้ไขปฏิทินประชุมวิชาการ', setConferences)}
+                announcements={announcements}
+                onSaveAnnouncements={runAdminOnly('แก้ไขประกาศศูนย์แพทยฯ', setAnnouncements)}
+                shifts={shifts}
+                onSaveShifts={runAdminOnly('แก้ไขตารางเวรและการจองเวร', setShifts)}
+                leaveRequests={leaveRequests}
+                onSaveLeaveRequests={runAdminOnly('แก้ไขใบลาปฏิบัติงาน', setLeaveRequests)}
+                roomBookings={roomBookings}
+                onSaveRoomBookings={runAdminOnly('แก้ไขรายการจองห้องประชุม', setRoomBookings)}
+                rooms={rooms}
+                onSaveRooms={runAdminOnly('แก้ไขข้อมูลห้องเรียนและห้องประชุม', setRooms)}
+                roomEquipment={roomEquipment}
+                onSaveRoomEquipment={runAdminOnly('แก้ไขรายการอุปกรณ์โสตฯ ห้องประชุม', setRoomEquipment)}
+                pdpaRequests={pdpaRequests}
+                onResolvePdpaRequest={handleResolvePdpaRequest}
+                quotas={quotas}
+                onSaveQuotas={runAdminOnly('แก้ไขเกณฑ์หัตถการบังคับ', setQuotas)}
+                clinicalSkills={clinicalSkills}
+                onSaveClinicalSkills={runAdminOnly('แก้ไขรายการทักษะคลินิก', setClinicalSkills)}
+                logbookEntries={logbookEntries}
+                onSaveLogbookEntries={runAdminOnly('แก้ไขข้อมูล E-Logbook', setLogbookEntries)}
+                cpgProtocols={cpgProtocols}
+                onSaveCpgProtocols={runAdminOnly('แก้ไขแนวทางเวชปฏิบัติ CPG', setCpgProtocols)}
+                referenceMaterials={referenceMaterials}
+                onSaveReferenceMaterials={runAdminOnly('แก้ไขรายการสื่อห้องสมุด', setReferenceMaterials)}
+                researchProjects={researchProjects}
+                onSaveResearchProjects={runAdminOnly('แก้ไขโครงการวิจัย IRB', setResearchProjects)}
+                welfareRequests={welfareRequests}
+                onSaveWelfareRequests={runAdminOnly('แก้ไขคำร้องสวัสดิการ', setWelfareRequests)}
+                preceptorFeedbacks={preceptorFeedbacks}
+                onSavePreceptorFeedbacks={runAdminOnly('แก้ไขผลประเมินอาจารย์', setPreceptorFeedbacks)}
+                bedsideCheckIns={bedsideCheckIns}
+                onSaveBedsideCheckIns={runAdminOnly('แก้ไขบันทึก Bedside Check-In', setBedsideCheckIns)}
+                customQrStations={customQrStations}
+                onSaveCustomQrStations={runAdminOnly('แก้ไขสถานี QR Code', setCustomQrStations)}
+                clinicalPersonnel={clinicalPersonnel}
+                onSaveClinicalPersonnel={runAdminOnly('แก้ไขรายชื่อแพทย์ Intern / พี่เลี้ยง / ประจำบ้าน', setClinicalPersonnel)}
+                cohortStudents={cohortStudents}
+                onSaveCohortStudents={runAdminOnly('แก้ไขรายชื่อนักศึกษาแพทย์ชั้นคลินิก', setCohortStudents)}
+                studentPhotos={studentPhotos}
+                onSyncStudentPhoto={handleSyncStudentPhoto}
+                authToken={authToken}
+                authUser={authUser}
+                onAuthenticated={handleAuthenticated}
+                onUpdatedProfile={(updated) => {
+                  setAuthUser(updated);
+                  showToast('อัปเดตข้อมูลบัญชีผู้ใช้เรียบร้อยแล้ว');
+                }}
+                onCreateQrStation={handleCreateQrStation}
+                onToggleQrStationActive={handleToggleQrStationActive}
+                onDeleteQrStation={handleDeleteQrStation}
+                onOpenScannerWithStation={(station) => {
+                  setActiveTab('curriculum');
+                  setExternalScanPayload(serializeFacultyStationQr(station));
+                }}
+                syncPayload={currentSyncPayload}
+                onApplyPulledSheetsData={runWithRbac(
+                  ADMIN_OFFICER_ROLES,
+                  'นำเข้าข้อมูลจาก Google Sheets',
+                  handleApplyPulledSheetsData
+                )}
+                firebaseCloudEmail={firebaseCloudEmail}
+                onFirebaseGoogleConnect={() => void handleFirebaseGoogleConnect()}
+                onFirebaseSyncNow={() => void handleFirebaseSyncNow()}
+                onOpenAuthManage={() => handleOpenAuthModal('manage')}
+                onOpenQrGenerator={() => handleOpenFacultyQrGenerator('ward')}
+                onOpenSheetsSync={() => setSheetsSyncModalOpen(true)}
+                onExportFullBackup={handleExportFullBackup}
+                onImportFullBackup={handleImportFullBackup}
+                onResetFactoryDefaults={handleResetFactoryDefaults}
+                onNotify={showToast}
+              />
+            )}
           </div>
         )}
       </main>
 
       <Footer
         isAuthenticated={isAuthenticated}
+        siteName={siteBranding.siteName}
+        footerAddress={siteBranding.footerAddress}
+        logoUrl={siteBranding.logoUrl}
         onSelectTab={handleSelectTab}
         onOpenPdpaCenter={() => setPdpaModalOpen(true)}
       />
@@ -4140,12 +4314,20 @@ export default function App() {
         initialYearFilter={personnelModalYear}
         onOpenAdminBackOffice={
           isAuthenticated && activeRole === 'admin'
-            ? () => setAdminBackOfficeOpen(true)
+            ? () => {
+                setPersonnelModalOpen(false);
+                setAdminInitialTarget(null);
+                setActiveTab('admin');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
             : undefined
         }
         onOpenCsvImport={
           isAuthenticated && activeRole === 'admin'
-            ? (preset) => setCsvImportPresetOpen(preset ?? 'clinicalPersonnel')
+            ? () => {
+                setPersonnelModalOpen(false);
+                handleOpenAdminSection('system', 'csvImport');
+              }
             : undefined
         }
         onOpenStudentPhotoDirectory={
@@ -4210,6 +4392,8 @@ export default function App() {
         onClose={() => setAuthModalOpen(false)}
         authToken={authToken}
         authUser={authUser}
+        siteShortName={siteBranding.siteShortName}
+        logoUrl={siteBranding.logoUrl}
         studentPhotos={studentPhotos}
         onSyncStudentPhoto={handleSyncStudentPhoto}
         onAuthenticated={handleAuthenticated}
@@ -4269,100 +4453,6 @@ export default function App() {
         isAuthenticated={isAuthenticated}
         allowedRoles={ADMIN_ONLY_ROLES}
       >
-        <AdminBackOfficeModal
-          isOpen={adminBackOfficeOpen}
-          onClose={() => {
-            setAdminBackOfficeOpen(false);
-            setAdminInitialTarget(null);
-          }}
-          role={activeRole}
-          currentUserName={currentActorName}
-          initialTarget={adminInitialTarget}
-          orgProfile={orgProfile}
-          onSaveOrgProfile={runAdminOnly('แก้ไขประวัติ วิสัยทัศน์ พันธกิจ อัตลักษณ์ และค่านิยมองค์กร', setOrgProfile)}
-          historyMilestones={historyMilestones}
-          onSaveHistoryMilestones={runAdminOnly('แก้ไขไทม์ไลน์ประวัติความเป็นมาหน่วยงาน', setHistoryMilestones)}
-          executives={executives}
-          onSaveExecutives={runAdminOnly('แก้ไขผังทำเนียบผู้บริหาร', setExecutives)}
-          supportStaff={supportStaff}
-          onSaveSupportStaff={runAdminOnly('แก้ไขรายชื่อเจ้าหน้าที่ศูนย์แพทยฯ', setSupportStaff)}
-          activityEvents={activityEvents}
-          onSaveActivityEvents={runAdminOnly('แก้ไขปฏิทินกิจกรรมหน่วยงาน', setActivityEvents)}
-          activityGallery={activityGallery}
-          onSaveActivityGallery={runAdminOnly('แก้ไขคลังภาพกิจกรรม', setActivityGallery)}
-          departments={departments}
-          onSaveDepartments={runAdminOnly('แก้ไขข้อมูลรายวิชา/กลุ่มงาน', setDepartments)}
-          gradingConfigs={gradingConfigs}
-          onSaveGradingConfigs={runAdminOnly('แก้ไขโครงสร้างแบบประเมินและเกณฑ์ตัดเกรด', setGradingConfigs)}
-          exams={exams}
-          onSaveExams={runAdminOnly('แก้ไขตารางสอบ OSCE', setExams)}
-          evaluations={evaluations}
-          onSaveEvaluations={runAdminOnly('แก้ไขผลประเมิน OSCE/Mini-CEX', setEvaluations)}
-          studentScores={studentScores}
-          onSaveStudentScores={runAdminOnly('แก้ไขคะแนนรายบุคคลนักศึกษา', setStudentScores)}
-          epas={epas}
-          onSaveEpas={runAdminOnly('แก้ไขข้อมูลสมรรถนะ EPA', setEpas)}
-          courseGrades={courseGrades}
-          onSaveCourseGrades={runAdminOnly('แก้ไขผลเกรดรายวิชา', setCourseGrades)}
-          conferences={conferences}
-          onSaveConferences={runAdminOnly('แก้ไขปฏิทินประชุมวิชาการ', setConferences)}
-          announcements={announcements}
-          onSaveAnnouncements={runAdminOnly('แก้ไขประกาศศูนย์แพทยฯ', setAnnouncements)}
-          shifts={shifts}
-          onSaveShifts={runAdminOnly('แก้ไขตารางเวรและการจองเวร', setShifts)}
-          leaveRequests={leaveRequests}
-          onSaveLeaveRequests={runAdminOnly('แก้ไขใบลาปฏิบัติงาน', setLeaveRequests)}
-          roomBookings={roomBookings}
-          onSaveRoomBookings={runAdminOnly('แก้ไขรายการจองห้องประชุม', setRoomBookings)}
-          rooms={rooms}
-          onSaveRooms={runAdminOnly('แก้ไขข้อมูลห้องเรียนและห้องประชุม', setRooms)}
-          roomEquipment={roomEquipment}
-          onSaveRoomEquipment={runAdminOnly('แก้ไขรายการอุปกรณ์โสตฯ ห้องประชุม', setRoomEquipment)}
-          pdpaRequests={pdpaRequests}
-          onResolvePdpaRequest={handleResolvePdpaRequest}
-          quotas={quotas}
-          onSaveQuotas={runAdminOnly('แก้ไขเกณฑ์หัตถการบังคับ', setQuotas)}
-          clinicalSkills={clinicalSkills}
-          onSaveClinicalSkills={runAdminOnly('แก้ไขรายการทักษะคลินิก', setClinicalSkills)}
-          logbookEntries={logbookEntries}
-          onSaveLogbookEntries={runAdminOnly('แก้ไขข้อมูล E-Logbook', setLogbookEntries)}
-          cpgProtocols={cpgProtocols}
-          onSaveCpgProtocols={runAdminOnly('แก้ไขแนวทางเวชปฏิบัติ CPG', setCpgProtocols)}
-          referenceMaterials={referenceMaterials}
-          onSaveReferenceMaterials={runAdminOnly('แก้ไขรายการสื่อห้องสมุด', setReferenceMaterials)}
-          researchProjects={researchProjects}
-          onSaveResearchProjects={runAdminOnly('แก้ไขโครงการวิจัย IRB', setResearchProjects)}
-          welfareRequests={welfareRequests}
-          onSaveWelfareRequests={runAdminOnly('แก้ไขคำร้องสวัสดิการ', setWelfareRequests)}
-          preceptorFeedbacks={preceptorFeedbacks}
-          onSavePreceptorFeedbacks={runAdminOnly('แก้ไขผลประเมินอาจารย์', setPreceptorFeedbacks)}
-          bedsideCheckIns={bedsideCheckIns}
-          onSaveBedsideCheckIns={runAdminOnly('แก้ไขบันทึก Bedside Check-In', setBedsideCheckIns)}
-          customQrStations={customQrStations}
-          onSaveCustomQrStations={runAdminOnly('แก้ไขสถานี QR Code', setCustomQrStations)}
-          clinicalPersonnel={clinicalPersonnel}
-          onSaveClinicalPersonnel={runAdminOnly('แก้ไขรายชื่อแพทย์ Intern / พี่เลี้ยง / ประจำบ้าน', setClinicalPersonnel)}
-          cohortStudents={cohortStudents}
-          onSaveCohortStudents={runAdminOnly('แก้ไขรายชื่อนักศึกษาแพทย์ชั้นคลินิก', setCohortStudents)}
-          studentPhotos={studentPhotos}
-          onSyncStudentPhoto={handleSyncStudentPhoto}
-          onOpenAuthManage={() => {
-            setAdminBackOfficeOpen(false);
-            handleOpenAuthModal('manage');
-          }}
-          onOpenQrGenerator={() => {
-            setAdminBackOfficeOpen(false);
-            handleOpenFacultyQrGenerator('ward');
-          }}
-          onOpenSheetsSync={() => {
-            setAdminBackOfficeOpen(false);
-            setSheetsSyncModalOpen(true);
-          }}
-          onExportFullBackup={handleExportFullBackup}
-          onImportFullBackup={handleImportFullBackup}
-          onResetFactoryDefaults={handleResetFactoryDefaults}
-          onNotify={showToast}
-        />
 
         <CsvImportModal
           isOpen={csvImportPresetOpen !== null}

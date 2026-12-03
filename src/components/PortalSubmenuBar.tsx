@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   Award,
   BarChart3,
   BookOpen,
@@ -9,9 +10,11 @@ import {
   Compass,
   DoorOpen,
   History,
+  Image as ImageIcon,
   LayoutGrid,
   Megaphone,
   Network,
+  Shield,
   Stethoscope,
   UserCheck,
   Users,
@@ -65,7 +68,7 @@ const HOME_SUBMENUS: HomeSubmenuItem[] = [
 ];
 
 const SECONDARY_TAB_SUBMENUS: Record<
-  Exclude<ActiveTab, 'overview'>,
+  Exclude<ActiveTab, 'overview' | 'admin'>,
   Array<{
     label: string;
     anchorOrAction: 'home_rooms' | 'home_calendar' | 'home_directory' | 'home_faculty' | 'tab_self';
@@ -129,7 +132,7 @@ export function PortalSubmenuBar({
 
   return (
     <div
-      className="bg-gradient-to-b from-sky-50/95 to-white border-b border-sky-200/85"
+      className="med-submenu-surface"
       aria-label="ซับเมนูนำทางด่วน"
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-1.5">
@@ -138,7 +141,7 @@ export function PortalSubmenuBar({
             <div className="flex items-center gap-2 min-w-0">
               {/* Compact Inline Category Switcher */}
               <div
-                className="flex items-center gap-0.5 p-0.5 bg-sky-100/90 border border-sky-200/80 rounded-lg shrink-0"
+                className="flex items-center gap-0.5 p-0.5 med-submenu-rail rounded-lg shrink-0"
                 role="tablist"
                 aria-label="หมวดหมู่เมนูหน้าหลัก"
               >
@@ -159,13 +162,13 @@ export function PortalSubmenuBar({
                       }}
                       className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-[28px] text-[11px] font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                         selected
-                          ? 'bg-[#08347A] text-white shadow-xs'
-                          : 'text-slate-600 hover:text-[#04183B]'
+                          ? 'med-submenu-active shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       <Icon
                         className={`w-3 h-3 shrink-0 ${
-                          selected ? 'text-[#38BDF8]' : 'text-slate-500'
+                          selected ? 'med-text-accent-vivid' : 'text-slate-500'
                         }`}
                         aria-hidden="true"
                       />
@@ -175,7 +178,7 @@ export function PortalSubmenuBar({
                 })}
               </div>
 
-              <span className="h-5 w-px bg-sky-200 shrink-0" aria-hidden="true" />
+              <span className="h-5 w-px bg-slate-300/70 shrink-0" aria-hidden="true" />
 
               {/* Inline Compact Submenus */}
               <div
@@ -192,8 +195,8 @@ export function PortalSubmenuBar({
                     }}
                     className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                       homeSubSection === 'all'
-                        ? 'bg-[#08347A] text-white shadow-xs'
-                        : 'bg-sky-50 text-[#08347A] border border-sky-200 hover:bg-sky-100'
+                        ? 'med-submenu-active shadow-xs'
+                        : 'bg-white med-text-primary border border-slate-200 hover:bg-slate-50'
                     }`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -213,13 +216,13 @@ export function PortalSubmenuBar({
                       onClick={() => onSelectHomeSubSection(item.id)}
                       className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                         active
-                          ? 'bg-[#08347A] text-white shadow-xs'
-                          : 'bg-white text-slate-700 border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] hover:bg-sky-50/50'
+                          ? 'med-submenu-active shadow-xs'
+                          : 'bg-white text-slate-700 border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50'
                       }`}
                     >
                       <Icon
                         className={`w-3.5 h-3.5 shrink-0 ${
-                          active ? 'text-[#38BDF8]' : 'text-[#0284C7]'
+                          active ? 'med-text-accent-vivid' : 'med-text-accent'
                         }`}
                         aria-hidden="true"
                       />
@@ -231,15 +234,82 @@ export function PortalSubmenuBar({
             </div>
 
             {isAdmin && onOpenAdminSection && (
-              <button
-                type="button"
-                onClick={() => onOpenAdminSection('institutional', 'orgProfile')}
-                className="hidden 2xl:inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold text-[#04183B] bg-amber-100/90 hover:bg-amber-200 border border-amber-300/80 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Building2 className="w-3 h-3 text-amber-800" aria-hidden="true" />
-                <span>จัดการหน้าหลัก</span>
-              </button>
+              <div className="hidden 2xl:flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onOpenAdminSection('institutional', 'heroCovers')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold text-[#04183B] bg-[#F5C563] hover:bg-[#fbbf24] border border-amber-400/80 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ImageIcon className="w-3 h-3 text-[#04183B]" aria-hidden="true" />
+                  <span>จัดการภาพหน้าปก</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAdminSection('institutional', 'siteBranding')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold text-slate-900 bg-amber-100/90 hover:bg-amber-200 border border-amber-300/80 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Building2 className="w-3 h-3 text-amber-800" aria-hidden="true" />
+                  <span>แต่งธีม · โลโก้เว็บ</span>
+                </button>
+              </div>
             )}
+          </div>
+        ) : activeTab === 'admin' ? (
+          <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold text-[#08347A] whitespace-nowrap shrink-0">
+                <Shield className="w-3.5 h-3.5 text-[#0D9488]" aria-hidden="true" />
+                <span>ศูนย์จัดการแอดมินครบวงจร (หน้าเดียวทั้งหมด):</span>
+              </span>
+              {onOpenAdminSection && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAdminSection('institutional', 'heroCovers')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <span>ภาพหน้าปกเว็บ</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAdminSection('institutional', 'siteBranding')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Building2 className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <span>แบรนด์ · โลโก้ · ธีม</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAdminSection('shifts', 'roomBookings')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <DoorOpen className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <span>อนุมัติห้องประชุม</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAdminSection('system', 'authManage')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Users className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <span>จัดการสมาชิก · QR · Cloud</span>
+                  </button>
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                onSelectTab('overview');
+                onSelectHomeSubSection('all');
+              }}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#08347A] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>กลับหน้าหลักเว็บไซต์</span>
+            </button>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">

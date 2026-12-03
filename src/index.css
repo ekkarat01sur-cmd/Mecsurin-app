@@ -57,21 +57,233 @@
   }
 }
 
-/* Futuristic Medical Royal-Cobalt & Ice-Cyan Canvas */
+:root,
+[data-portal-template="royal_navy"],
+[data-template-preview="royal_navy"] {
+  --portal-deep: #04183b;
+  --portal-primary: #08347a;
+  --portal-primary-hover: #0d58cf;
+  --portal-header-from: rgba(4, 25, 62, 0.96);
+  --portal-header-via: rgba(8, 52, 122, 0.96);
+  --portal-header-to: rgba(11, 70, 160, 0.96);
+  --portal-header-border: rgba(125, 211, 252, 0.22);
+  --portal-drawer-bg: #051f4b;
+  --portal-hero-from: #04183b;
+  --portal-hero-via: #073070;
+  --portal-hero-to: #0d58cf;
+  --portal-hero-blend: rgba(13, 88, 207, 0.85);
+  --portal-footer-from: #04183b;
+  --portal-footer-via: #073070;
+  --portal-footer-to: #08347a;
+  --portal-accent: #0284c7;
+  --portal-accent-soft: #7dd3fc;
+  --portal-accent-vivid: #38bdf8;
+  --portal-cta-from: #38bdf8;
+  --portal-cta-to: #22d3ee;
+  --portal-cta-hover-from: #7dd3fc;
+  --portal-cta-hover-to: #67e8f9;
+  --portal-cta-text: #04183b;
+  --portal-canvas-bg: #ecf4ff;
+  --portal-canvas-glow-1: rgba(14, 165, 233, 0.14);
+  --portal-canvas-glow-2: rgba(8, 52, 122, 0.13);
+  --portal-canvas-glow-3: rgba(56, 189, 248, 0.09);
+  --portal-canvas-dot: rgba(8, 52, 122, 0.065);
+  --portal-surface-border: rgba(14, 95, 216, 0.14);
+  --portal-surface-hover-border: rgba(14, 165, 233, 0.42);
+  --portal-submenu-from: rgba(240, 249, 255, 0.96);
+  --portal-submenu-to: #ffffff;
+  --portal-submenu-border: rgba(186, 230, 253, 0.85);
+  --portal-submenu-chip-bg: rgba(224, 242, 254, 0.9);
+  --portal-gold-start: rgba(245, 158, 11, 0.18);
+  --portal-gold-mid: #f59e0b;
+  --portal-gold-peak: #fde047;
+  --portal-nav-underline: linear-gradient(90deg, #38bdf8, #7dd3fc, #fbbf24);
+}
+
+[data-portal-template="clinical_emerald"],
+[data-template-preview="clinical_emerald"] {
+  --portal-deep: #042f2e;
+  --portal-primary: #0f766e;
+  --portal-primary-hover: #0d9488;
+  --portal-header-from: rgba(4, 47, 46, 0.96);
+  --portal-header-via: rgba(15, 118, 110, 0.96);
+  --portal-header-to: rgba(13, 148, 136, 0.96);
+  --portal-header-border: rgba(94, 234, 212, 0.24);
+  --portal-drawer-bg: #063b38;
+  --portal-hero-from: #042f2e;
+  --portal-hero-via: #0f5e57;
+  --portal-hero-to: #0d9488;
+  --portal-hero-blend: rgba(13, 148, 136, 0.86);
+  --portal-footer-from: #042f2e;
+  --portal-footer-via: #0a4d47;
+  --portal-footer-to: #0f766e;
+  --portal-accent: #0d9488;
+  --portal-accent-soft: #99f6e4;
+  --portal-accent-vivid: #2dd4bf;
+  --portal-cta-from: #2dd4bf;
+  --portal-cta-to: #5eead4;
+  --portal-cta-hover-from: #5eead4;
+  --portal-cta-hover-to: #99f6e4;
+  --portal-cta-text: #042f2e;
+  --portal-canvas-bg: #eefbf8;
+  --portal-canvas-glow-1: rgba(20, 184, 166, 0.13);
+  --portal-canvas-glow-2: rgba(15, 118, 110, 0.11);
+  --portal-canvas-glow-3: rgba(45, 212, 191, 0.09);
+  --portal-canvas-dot: rgba(15, 118, 110, 0.06);
+  --portal-surface-border: rgba(13, 148, 136, 0.16);
+  --portal-surface-hover-border: rgba(20, 184, 166, 0.42);
+  --portal-submenu-from: rgba(240, 253, 250, 0.96);
+  --portal-submenu-to: #ffffff;
+  --portal-submenu-border: rgba(153, 246, 228, 0.8);
+  --portal-submenu-chip-bg: rgba(204, 251, 241, 0.85);
+  --portal-gold-start: rgba(20, 184, 166, 0.2);
+  --portal-gold-mid: #14b8a6;
+  --portal-gold-peak: #99f6e4;
+  --portal-nav-underline: linear-gradient(90deg, #2dd4bf, #99f6e4, #fbbf24);
+}
+
+[data-portal-template="academic_crimson"],
+[data-template-preview="academic_crimson"] {
+  --portal-deep: #3b0a16;
+  --portal-primary: #881337;
+  --portal-primary-hover: #9f1239;
+  --portal-header-from: rgba(59, 10, 22, 0.96);
+  --portal-header-via: rgba(114, 16, 46, 0.96);
+  --portal-header-to: rgba(136, 19, 55, 0.96);
+  --portal-header-border: rgba(251, 191, 36, 0.25);
+  --portal-drawer-bg: #4c0d1d;
+  --portal-hero-from: #3b0a16;
+  --portal-hero-via: #70102b;
+  --portal-hero-to: #9f1239;
+  --portal-hero-blend: rgba(159, 18, 57, 0.85);
+  --portal-footer-from: #3b0a16;
+  --portal-footer-via: #630f26;
+  --portal-footer-to: #881337;
+  --portal-accent: #be123c;
+  --portal-accent-soft: #fde68a;
+  --portal-accent-vivid: #fbbf24;
+  --portal-cta-from: #fbbf24;
+  --portal-cta-to: #f59e0b;
+  --portal-cta-hover-from: #fde047;
+  --portal-cta-hover-to: #fbbf24;
+  --portal-cta-text: #3b0a16;
+  --portal-canvas-bg: #fdf5f6;
+  --portal-canvas-glow-1: rgba(190, 18, 60, 0.1);
+  --portal-canvas-glow-2: rgba(245, 158, 11, 0.1);
+  --portal-canvas-glow-3: rgba(136, 19, 55, 0.08);
+  --portal-canvas-dot: rgba(136, 19, 55, 0.055);
+  --portal-surface-border: rgba(159, 18, 57, 0.14);
+  --portal-surface-hover-border: rgba(190, 18, 60, 0.36);
+  --portal-submenu-from: rgba(255, 241, 242, 0.96);
+  --portal-submenu-to: #ffffff;
+  --portal-submenu-border: rgba(254, 205, 211, 0.85);
+  --portal-submenu-chip-bg: rgba(255, 228, 230, 0.88);
+  --portal-gold-start: rgba(245, 158, 11, 0.22);
+  --portal-gold-mid: #d97706;
+  --portal-gold-peak: #fde047;
+  --portal-nav-underline: linear-gradient(90deg, #fbbf24, #fde68a, #fda4af);
+}
+
+[data-portal-template="warm_editorial"],
+[data-template-preview="warm_editorial"] {
+  --portal-deep: #1e293b;
+  --portal-primary: #0f2a4a;
+  --portal-primary-hover: #1e3a5f;
+  --portal-header-from: rgba(23, 32, 48, 0.97);
+  --portal-header-via: rgba(30, 41, 59, 0.97);
+  --portal-header-to: rgba(15, 42, 74, 0.97);
+  --portal-header-border: rgba(217, 119, 6, 0.28);
+  --portal-drawer-bg: #1e293b;
+  --portal-hero-from: #172030;
+  --portal-hero-via: #1e293b;
+  --portal-hero-to: #0f3a60;
+  --portal-hero-blend: rgba(15, 58, 96, 0.84);
+  --portal-footer-from: #172030;
+  --portal-footer-via: #1e293b;
+  --portal-footer-to: #0f2a4a;
+  --portal-accent: #b45309;
+  --portal-accent-soft: #fde68a;
+  --portal-accent-vivid: #f59e0b;
+  --portal-cta-from: #f59e0b;
+  --portal-cta-to: #fbbf24;
+  --portal-cta-hover-from: #fbbf24;
+  --portal-cta-hover-to: #fde68a;
+  --portal-cta-text: #1e293b;
+  --portal-canvas-bg: #f8f5ef;
+  --portal-canvas-glow-1: rgba(217, 119, 6, 0.08);
+  --portal-canvas-glow-2: rgba(15, 42, 74, 0.08);
+  --portal-canvas-glow-3: rgba(13, 148, 136, 0.05);
+  --portal-canvas-dot: rgba(30, 41, 59, 0.055);
+  --portal-surface-border: rgba(100, 116, 139, 0.2);
+  --portal-surface-hover-border: rgba(217, 119, 6, 0.4);
+  --portal-submenu-from: rgba(248, 245, 239, 0.96);
+  --portal-submenu-to: #ffffff;
+  --portal-submenu-border: rgba(203, 213, 225, 0.85);
+  --portal-submenu-chip-bg: rgba(241, 245, 249, 0.95);
+  --portal-gold-start: rgba(217, 119, 6, 0.2);
+  --portal-gold-mid: #d97706;
+  --portal-gold-peak: #fde68a;
+  --portal-nav-underline: linear-gradient(90deg, #f59e0b, #fde68a, #38bdf8);
+}
+
+[data-portal-template="slate_modern"],
+[data-template-preview="slate_modern"] {
+  --portal-deep: #1e1b4b;
+  --portal-primary: #3730a3;
+  --portal-primary-hover: #4338ca;
+  --portal-header-from: rgba(30, 27, 75, 0.96);
+  --portal-header-via: rgba(49, 46, 129, 0.96);
+  --portal-header-to: rgba(67, 56, 202, 0.96);
+  --portal-header-border: rgba(165, 180, 252, 0.25);
+  --portal-drawer-bg: #262262;
+  --portal-hero-from: #1e1b4b;
+  --portal-hero-via: #312e81;
+  --portal-hero-to: #4338ca;
+  --portal-hero-blend: rgba(67, 56, 202, 0.85);
+  --portal-footer-from: #1e1b4b;
+  --portal-footer-via: #2e2a72;
+  --portal-footer-to: #3730a3;
+  --portal-accent: #4f46e5;
+  --portal-accent-soft: #c7d2fe;
+  --portal-accent-vivid: #38bdf8;
+  --portal-cta-from: #38bdf8;
+  --portal-cta-to: #818cf8;
+  --portal-cta-hover-from: #7dd3fc;
+  --portal-cta-hover-to: #a5b4fc;
+  --portal-cta-text: #1e1b4b;
+  --portal-canvas-bg: #f1f4ff;
+  --portal-canvas-glow-1: rgba(99, 102, 241, 0.12);
+  --portal-canvas-glow-2: rgba(56, 189, 248, 0.11);
+  --portal-canvas-glow-3: rgba(67, 56, 202, 0.08);
+  --portal-canvas-dot: rgba(49, 46, 129, 0.06);
+  --portal-surface-border: rgba(79, 70, 229, 0.15);
+  --portal-surface-hover-border: rgba(99, 102, 241, 0.4);
+  --portal-submenu-from: rgba(238, 242, 255, 0.96);
+  --portal-submenu-to: #ffffff;
+  --portal-submenu-border: rgba(199, 210, 254, 0.85);
+  --portal-submenu-chip-bg: rgba(224, 231, 255, 0.9);
+  --portal-gold-start: rgba(99, 102, 241, 0.2);
+  --portal-gold-mid: #6366f1;
+  --portal-gold-peak: #a5b4fc;
+  --portal-nav-underline: linear-gradient(90deg, #38bdf8, #a5b4fc, #fbbf24);
+}
+
+/* Dynamic Portal Canvas & Surface Classes */
 .bg-clinical-canvas {
-  background-color: #ecf4ff;
+  background-color: var(--portal-canvas-bg);
   background-image:
-    radial-gradient(at 12% 0%, rgba(14, 165, 233, 0.14) 0px, transparent 52%),
-    radial-gradient(at 88% 6%, rgba(8, 52, 122, 0.13) 0px, transparent 48%),
-    radial-gradient(at 50% 95%, rgba(56, 189, 248, 0.09) 0px, transparent 50%),
-    radial-gradient(rgba(8, 52, 122, 0.065) 1px, transparent 1px);
+    radial-gradient(at 12% 0%, var(--portal-canvas-glow-1) 0px, transparent 52%),
+    radial-gradient(at 88% 6%, var(--portal-canvas-glow-2) 0px, transparent 48%),
+    radial-gradient(at 50% 95%, var(--portal-canvas-glow-3) 0px, transparent 50%),
+    radial-gradient(var(--portal-canvas-dot) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+  transition: background-color 240ms ease;
 }
 
 .clinical-surface {
   background-color: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(14, 95, 216, 0.13);
+  border: 1px solid var(--portal-surface-border);
   box-shadow:
     0 1px 2px rgba(6, 36, 88, 0.04),
     0 14px 34px -18px rgba(8, 52, 122, 0.18);
@@ -83,15 +295,144 @@
 
 .clinical-surface-interactive:hover {
   transform: translateY(-2px);
-  border-color: rgba(14, 165, 233, 0.38);
+  border-color: var(--portal-surface-hover-border);
   box-shadow:
     0 4px 12px rgba(8, 52, 122, 0.07),
-    0 20px 38px -18px rgba(14, 165, 233, 0.28);
+    0 20px 38px -18px rgba(14, 165, 233, 0.22);
 }
 
-/* Deep Royal Blue Futuristic Medical Gradient Surface */
+.med-header-surface {
+  background: linear-gradient(
+    90deg,
+    var(--portal-header-from) 0%,
+    var(--portal-header-via) 50%,
+    var(--portal-header-to) 100%
+  );
+  border-bottom: 1px solid var(--portal-header-border);
+}
+
+.med-drawer-surface {
+  background-color: var(--portal-drawer-bg);
+  border-top: 1px solid var(--portal-header-border);
+}
+
+.med-mobile-nav-surface {
+  background: linear-gradient(
+    90deg,
+    var(--portal-header-from) 0%,
+    var(--portal-header-via) 50%,
+    var(--portal-header-to) 100%
+  );
+  border-top: 1px solid var(--portal-header-border);
+}
+
+.med-footer-surface {
+  background: linear-gradient(
+    90deg,
+    var(--portal-footer-from) 0%,
+    var(--portal-footer-via) 50%,
+    var(--portal-footer-to) 100%
+  );
+}
+
 .med-hero-surface {
-  background: linear-gradient(135deg, #04183b 0%, #073070 50%, #0d58cf 100%);
+  background: linear-gradient(
+    135deg,
+    var(--portal-hero-from) 0%,
+    var(--portal-hero-via) 50%,
+    var(--portal-hero-to) 100%
+  );
+}
+
+.med-hero-shell {
+  background-color: var(--portal-deep);
+}
+
+.med-hero-blend {
+  background: linear-gradient(90deg, var(--portal-hero-blend), transparent);
+}
+
+.med-hero-bottom-fade {
+  background: linear-gradient(to top, var(--portal-deep), rgba(4, 24, 59, 0.52) 55%, transparent);
+}
+
+.med-cta-primary {
+  background: linear-gradient(90deg, var(--portal-cta-from), var(--portal-cta-to));
+  color: var(--portal-cta-text);
+  box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.38);
+}
+
+.med-cta-primary:hover {
+  background: linear-gradient(90deg, var(--portal-cta-hover-from), var(--portal-cta-hover-to));
+}
+
+.med-btn-primary {
+  background-color: var(--portal-primary);
+  color: #ffffff;
+}
+
+.med-btn-primary:hover {
+  background-color: var(--portal-primary-hover);
+}
+
+.med-submenu-surface {
+  background: linear-gradient(180deg, var(--portal-submenu-from) 0%, var(--portal-submenu-to) 100%);
+  border-bottom: 1px solid var(--portal-submenu-border);
+}
+
+.med-submenu-rail {
+  background-color: var(--portal-submenu-chip-bg);
+  border: 1px solid var(--portal-submenu-border);
+}
+
+.med-submenu-active {
+  background-color: var(--portal-primary);
+  color: #ffffff;
+}
+
+.med-nav-underline {
+  background: var(--portal-nav-underline);
+}
+
+.med-text-deep {
+  color: var(--portal-deep);
+}
+
+.med-text-primary {
+  color: var(--portal-primary);
+}
+
+.med-text-accent {
+  color: var(--portal-accent);
+}
+
+.med-text-accent-soft {
+  color: var(--portal-accent-soft);
+}
+
+.med-text-accent-vivid {
+  color: var(--portal-accent-vivid);
+}
+
+.med-bg-deep {
+  background-color: var(--portal-deep);
+}
+
+.med-swatch-header {
+  background: linear-gradient(90deg, var(--portal-hero-from), var(--portal-hero-to));
+}
+
+.med-swatch-canvas {
+  background-color: var(--portal-canvas-bg);
+}
+
+.med-swatch-cta {
+  background: linear-gradient(90deg, var(--portal-cta-from), var(--portal-cta-to));
+  color: var(--portal-cta-text);
+}
+
+.med-swatch-accent-bar {
+  background: var(--portal-nav-underline);
 }
 
 .med-hex-grid {
@@ -105,11 +446,11 @@
   height: 2px;
   background: linear-gradient(
     90deg,
-    rgba(245, 158, 11, 0.15) 0%,
-    #f59e0b 28%,
-    #fde047 50%,
-    #f59e0b 72%,
-    rgba(245, 158, 11, 0.15) 100%
+    var(--portal-gold-start) 0%,
+    var(--portal-gold-mid) 28%,
+    var(--portal-gold-peak) 50%,
+    var(--portal-gold-mid) 72%,
+    var(--portal-gold-start) 100%
   );
 }
 

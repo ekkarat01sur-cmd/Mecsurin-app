@@ -41,6 +41,7 @@ export function isFirebaseBootstrapAdminSignedIn(): boolean {
 }
 
 export function sanitizePublicSlicesForFirestore(raw: {
+  siteBranding?: unknown;
   orgProfile?: unknown;
   historyMilestones?: unknown;
   executives?: unknown;
@@ -69,6 +70,7 @@ export function sanitizePublicSlicesForFirestore(raw: {
     : raw.announcements;
 
   const out: Record<string, unknown> = {
+    siteBranding: compactLargeDataUrisForCloud(raw.siteBranding, 200_000),
     orgProfile: compactLargeDataUrisForCloud(raw.orgProfile),
     historyMilestones: compactLargeDataUrisForCloud(raw.historyMilestones),
     executives: compactLargeDataUrisForCloud(raw.executives),

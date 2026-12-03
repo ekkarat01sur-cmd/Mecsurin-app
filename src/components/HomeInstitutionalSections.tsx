@@ -161,11 +161,15 @@ export function HomeInstitutionalSections({
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-5 space-y-4">
-              <div className="aspect-[4/3] rounded-xl overflow-hidden border border-sky-100 bg-sky-50">
+              <div className="aspect-[16/10] rounded-xl overflow-hidden border border-sky-200/80 bg-[linear-gradient(180deg,#7CBCEB_0%,#C8E7FC_22%,#EFF7FE_36%,#FFFFFF_46%)]">
                 <ResilientImage
                   src={orgProfile.heroImageUrl}
                   alt={orgProfile.institutionName}
-                  className="w-full h-full object-cover"
+                  className={`w-full h-full object-cover object-[center_42%] ${
+                    orgProfile.heroImageUrl.includes('______________b7e300a8.png')
+                      ? 'mix-blend-multiply'
+                      : ''
+                  }`}
                 />
               </div>
               <div className="rounded-xl bg-sky-50/75 border border-sky-200/80 p-4 space-y-2">

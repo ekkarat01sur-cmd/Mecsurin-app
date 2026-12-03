@@ -40,6 +40,7 @@ export interface PortalSyncPayload {
 
 interface GoogleSheetsSyncModalProps {
   isOpen: boolean;
+  embedded?: boolean;
   onClose: () => void;
   actorName: string;
   currentPayload: PortalSyncPayload;
@@ -53,6 +54,7 @@ const DEFAULT_GAS_URL =
 
 export function GoogleSheetsSyncModal({
   isOpen,
+  embedded = false,
   onClose,
   actorName,
   currentPayload,
@@ -270,14 +272,8 @@ export function GoogleSheetsSyncModal({
     }
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#091A32]/65 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="gs-sync-modal-title"
-    >
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+  const cardContent = (
+      <div className={embedded ? 'bg-white rounded-xl border border-slate-200 w-full flex flex-col overflow-hidden' : 'bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden'}>
         {/* Header */}
         <div className="bg-[#091A32] text-white px-5 sm:px-6 py-4 flex items-center justify-between gap-4 border-b border-white/10">
           <div className="flex items-center gap-3 min-w-0">
@@ -293,14 +289,16 @@ export function GoogleSheetsSyncModal({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-            aria-label="ปิดหน้าต่าง"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+              aria-label="ปิดหน้าต่าง"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         {/* Sub-navigation */}
@@ -569,6 +567,20 @@ export function GoogleSheetsSyncModal({
           )}
         </div>
       </div>
+  );
+
+  if (embedded) {
+    return cardContent;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#091A32]/65 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gs-sync-modal-title"
+    >
+      {cardContent}
     </div>
   );
 }

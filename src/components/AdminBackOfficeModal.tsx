@@ -1,17 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   BookOpen,
-  Building2,
   CalendarDays,
+  ChevronDown,
   ClipboardCheck,
   Clock,
+  Cloud,
   Database,
   Download,
-  FileSpreadsheet,
   GraduationCap,
+  Image as ImageIcon,
+  Layers,
   Lock,
   QrCode,
   RotateCcw,
+  Search,
   Shield,
   Upload,
   UserCog,
@@ -26,6 +30,7 @@ import {
   ActivityGalleryItem,
   ActivityGalleryLink,
   Announcement,
+  AuthUserProfile,
   BedsideCheckInRecord,
   ClinicalDepartment,
   ClinicalPersonnelCategory,
@@ -61,6 +66,7 @@ import {
   RoomBookingDurationMode,
   RoomEquipmentItem,
   RoomResource,
+  SiteBrandingConfig,
   StudentCourseScore,
   StudentPhotoMap,
   SupportStaffDivision,
@@ -75,8 +81,13 @@ import { sanitizeAttachmentUrl } from '../utils/attachmentUtils';
 import { sanitizeAvatarUrlInput, sanitizeExternalLinkUrl } from '../utils/imageUtils';
 import { CsvImportPresetKey } from '../utils/csvImportUtils';
 import { DURATION_MODE_LABELS, formatBookingDateSpan } from '../utils/roomBookingUtils';
+import { AuthPortalModal } from './AuthPortalModal';
+import { FacultyQrGeneratorModal } from './FacultyQrGeneratorModal';
+import { GoogleSheetsSyncModal, PortalSyncPayload } from './GoogleSheetsSyncModal';
 import { AdminEntityCrudList } from './admin/AdminEntityCrudList';
+import { AdminHeroCoverEditor } from './admin/AdminHeroCoverEditor';
 import { AdminOrgProfileEditor } from './admin/AdminOrgProfileEditor';
+import { AdminSiteBrandingEditor } from './admin/AdminSiteBrandingEditor';
 import { CsvImportModal } from './admin/CsvImportModal';
 
 export type BackOfficeDomain =
@@ -89,12 +100,211 @@ export type BackOfficeDomain =
   | 'personnel'
   | 'system';
 
+type AdminGroupId = 'group01' | 'group02' | 'group03' | 'group04' | 'group05' | 'group06';
+
+interface AdminSectionCatalogEntry {
+  id: string;
+  group: AdminGroupId;
+  title: string;
+  keywords: string;
+}
+
+const ADMIN_GROUPS: Array<{
+  id: AdminGroupId;
+  code: string;
+  label: string;
+  shortLabel: string;
+  subtitle: string;
+  icon: typeof ImageIcon;
+}> = [
+  {
+    id: 'group01',
+    code: '01',
+    label: '01. ภาพหน้าปกเว็บไซต์ · แบรนด์ & ข้อมูลองค์กร',
+    shortLabel: '01 ภาพปก & แบรนด์',
+    subtitle: 'จัดการภาพหน้าปกเว็บไซต์ โลโก้ เทมเพลต ไอคอนบราวเซอร์ และประวัติองค์กร',
+    icon: ImageIcon,
+  },
+  {
+    id: 'group02',
+    code: '02',
+    label: '02. สมาชิก · QR Code · Cloud Sync · CSV & PDPA',
+    shortLabel: '02 สมาชิก · QR · Cloud',
+    subtitle: 'บัญชีสมาชิก สถานี QR Code เชื่อมต่อ Cloud Firestore / Google Sheets นำเข้า CSV และสำรองข้อมูล',
+    icon: Database,
+  },
+  {
+    id: 'group03',
+    code: '03',
+    label: '03. เนื้อหาหน้าหลัก · ผู้บริหาร · ข่าว & กิจกรรม',
+    shortLabel: '03 หน้าหลัก & ข่าว',
+    subtitle: 'ไทม์ไลน์ประวัติ ทำเนียบผู้บริหาร เจ้าหน้าที่ ปฏิทินกิจกรรม ภาพกิจกรรม และข่าวประชาสัมพันธ์',
+    icon: CalendarDays,
+  },
+  {
+    id: 'group04',
+    code: '04',
+    label: '04. แบบประเมิน · ตารางสอบ OSCE · คะแนน & เกรด',
+    shortLabel: '04 สอบ & ประเมินผล',
+    subtitle: 'เกณฑ์ MPL ตารางสอบ ผลประเมิน OSCE คะแนนรายวิชา EPA เกรด ประเมินอาจารย์ และประชุมวิชาการ',
+    icon: ClipboardCheck,
+  },
+  {
+    id: 'group05',
+    code: '05',
+    label: '05. จองห้องประชุม · ห้องฝึกทักษะ · ตารางเวร & ใบลา',
+    shortLabel: '05 ห้องประชุม & เวร',
+    subtitle: 'ตารางเวร ใบลา อนุมัติการจองห้อง ข้อมูลห้องเรียน/ประชุม และอุปกรณ์โสตฯ',
+    icon: Clock,
+  },
+  {
+    id: 'group06',
+    code: '06',
+    label: '06. หลักสูตร · Logbook · คลังความรู้ · บุคลากร & นศพ.',
+    shortLabel: '06 หลักสูตร & บุคลากร',
+    subtitle: 'กลุ่มงาน หัตถการ ทักษะ Logbook CPG ห้องสมุด วิจัย สวัสดิการ บุคลากรแพทย์ และนักศึกษาแพทย์',
+    icon: GraduationCap,
+  },
+];
+
+const ADMIN_SECTION_CATALOG: AdminSectionCatalogEntry[] = [
+  { id: 'heroCovers', group: 'group01', title: 'จัดการภาพหน้าปกเว็บไซต์ (เพิ่ม ลบ เปลี่ยน แก้ไข)', keywords: 'cover hero banner slider ภาพปก หน้าปก สไลด์' },
+  { id: 'siteBranding', group: 'group01', title: 'ปรับแต่งเทมเพลต ชื่อเว็บ โลโก้ และไอคอนบราวเซอร์', keywords: 'branding logo favicon theme template โลโก้ ธีม สี ชื่อเว็บ ไอคอน' },
+  { id: 'orgProfile', group: 'group01', title: 'ประวัติ วิสัยทัศน์ พันธกิจ อัตลักษณ์ และค่านิยม', keywords: 'history vision mission identity ประวัติ วิสัยทัศน์ พันธกิจ' },
+  { id: 'authManage', group: 'group02', title: 'จัดการสมาชิกและออกรหัสผ่าน (Member CRUD)', keywords: 'member user account password สมาชิก บัญชี รหัสผ่าน' },
+  { id: 'qrGenerator', group: 'group02', title: 'สร้างและจัดการสถานี QR Code เช็กอิน', keywords: 'qr code ward procedure check-in สแกน' },
+  { id: 'cloudSync', group: 'group02', title: 'ซิงค์ฐานข้อมูล Cloud Firestore & Google Sheets', keywords: 'cloud firestore firebase google sheets sync ซิงค์' },
+  { id: 'csvImport', group: 'group02', title: 'นำเข้าข้อมูลจำนวนมากด้วยไฟล์ CSV', keywords: 'csv import excel นำเข้า' },
+  { id: 'pdpaRequests', group: 'group02', title: 'คำร้องขอใช้สิทธิเจ้าของข้อมูลส่วนบุคคล (PDPA)', keywords: 'pdpa privacy rights สิทธิ ความเป็นส่วนตัว' },
+  { id: 'backupRestore', group: 'group02', title: 'สำรองข้อมูล กู้คืน (.json) และรีเซ็ตระบบ', keywords: 'backup restore reset json สำรอง กู้คืน รีเซ็ต' },
+  { id: 'historyMilestones', group: 'group03', title: 'ไทม์ไลน์ประวัติความเป็นมาหน่วยงาน', keywords: 'milestones timeline ประวัติ พ.ศ.' },
+  { id: 'executives', group: 'group03', title: 'ผังทำเนียบผู้บริหาร ศพค.', keywords: 'executives director ผู้อำนวยการ ผู้บริหาร' },
+  { id: 'supportStaff', group: 'group03', title: 'ทำเนียบเจ้าหน้าที่ศูนย์แพทยฯ', keywords: 'staff เจ้าหน้าที่' },
+  { id: 'activityEvents', group: 'group03', title: 'ปฏิทินกิจกรรมหน่วยงาน', keywords: 'calendar events กิจกรรม ปฏิทิน' },
+  { id: 'activityGallery', group: 'group03', title: 'คลังภาพกิจกรรมต่างๆ', keywords: 'gallery photos ภาพกิจกรรม อัลบั้ม' },
+  { id: 'announcements', group: 'group03', title: 'ข่าวประชาสัมพันธ์และประกาศศูนย์ฯ', keywords: 'announcements news ข่าว ประกาศ' },
+  { id: 'gradingConfigs', group: 'group04', title: 'โครงสร้างแบบประเมินรายวิชาและเกณฑ์ตัดเกรด (MPL)', keywords: 'grading mpl form น้ำหนัก เกรด' },
+  { id: 'exams', group: 'group04', title: 'กำหนดการสอบ OSCE / MEQ / MCQ / Long Case', keywords: 'exams osce ตารางสอบ' },
+  { id: 'evaluations', group: 'group04', title: 'บันทึกผลคะแนนประเมิน OSCE / Mini-CEX', keywords: 'evaluations ผลคะแนน osce' },
+  { id: 'studentScores', group: 'group04', title: 'ตารางคะแนนรายวิชาของนักศึกษา', keywords: 'scores คะแนนรายวิชา' },
+  { id: 'epas', group: 'group04', title: 'สมรรถนะหลัก EPA', keywords: 'epa entrustable' },
+  { id: 'courseGrades', group: 'group04', title: 'สรุปผลเกรดรายวิชา (Transcript)', keywords: 'grades transcript เกรด' },
+  { id: 'preceptorFeedbacks', group: 'group04', title: 'ผลประเมินอาจารย์แพทย์และบรรยากาศการสอน', keywords: 'feedback preceptor ประเมินอาจารย์' },
+  { id: 'conferences', group: 'group04', title: 'ปฏิทินกิจกรรมวิชาการ (Morning Report / Grand Round)', keywords: 'conferences morning report grand round' },
+  { id: 'shifts', group: 'group05', title: 'ตารางเวรและการจัดสรรเวรปฏิบัติงาน', keywords: 'shifts duty roster ตารางเวร แลกเวร' },
+  { id: 'leaveRequests', group: 'group05', title: 'คำร้องขอลาปฏิบัติงานคลินิก', keywords: 'leave request ใบลา' },
+  { id: 'roomBookings', group: 'group05', title: 'รายการจองห้องเรียนและห้องประชุม', keywords: 'booking room จองห้อง ประชุม อนุมัติ' },
+  { id: 'rooms', group: 'group05', title: 'ข้อมูลห้องเรียน ห้องประชุม และห้องฝึกทักษะ', keywords: 'rooms conference simulation ห้อง' },
+  { id: 'roomEquipment', group: 'group05', title: 'รายการอุปกรณ์โสตฯ และชุดฝึกทักษะ', keywords: 'equipment sim projector อุปกรณ์ โสต' },
+  { id: 'departments', group: 'group06', title: 'รายละเอียดรายวิชาและกลุ่มงานคลินิก', keywords: 'departments syllabus กลุ่มงาน ภาควิชา' },
+  { id: 'quotas', group: 'group06', title: 'เกณฑ์หัตถการบังคับก่อนสำเร็จการศึกษา', keywords: 'quotas procedure หัตถการบังคับ' },
+  { id: 'clinicalSkills', group: 'group06', title: 'รายการทักษะทางคลินิก', keywords: 'skills checklist ทักษะ' },
+  { id: 'logbookEntries', group: 'group06', title: 'รายการบันทึกประสบการณ์ทางคลินิก (E-Logbook)', keywords: 'logbook case บันทึกเคส' },
+  { id: 'cpgProtocols', group: 'group06', title: 'แนวทางเวชปฏิบัติ รพ.สุรินทร์ (CPG)', keywords: 'cpg protocols แนวทาง' },
+  { id: 'referenceMaterials', group: 'group06', title: 'ตำราแพทย์ คู่มือ และอุปกรณ์ห้องสมุด', keywords: 'library books ห้องสมุด ตำรา' },
+  { id: 'researchProjects', group: 'group06', title: 'โครงการวิจัยและงานวิชาการ (IRB)', keywords: 'research irb วิจัย' },
+  { id: 'welfareRequests', group: 'group06', title: 'คำร้องสวัสดิการ หอพัก และนัดที่ปรึกษา', keywords: 'welfare dormitory สวัสดิการ หอพัก' },
+  { id: 'bedsideCheckIns', group: 'group06', title: 'ประวัติสแกน QR ข้างเตียงและราวด์วอร์ด', keywords: 'bedside rounding ข้างเตียง' },
+  { id: 'clinicalPersonnel', group: 'group06', title: 'ทำเนียบแพทย์ Intern · พี่เลี้ยง · แพทย์ประจำบ้าน', keywords: 'personnel intern preceptor resident แพทย์ อาจารย์' },
+  { id: 'cohortStudents', group: 'group06', title: 'ทำเนียบรายชื่อนักศึกษาแพทย์ ปี 4–6', keywords: 'students cohort นักศึกษาแพทย์ Extern' },
+];
+
+const ALL_ADMIN_SECTION_IDS = ADMIN_SECTION_CATALOG.map((s) => s.id);
+
+function resolveSectionIdFromTarget(
+  target: { domain: BackOfficeDomain; subEntity: string } | null
+): string | null {
+  if (!target) return null;
+  if (ADMIN_SECTION_CATALOG.some((s) => s.id === target.subEntity)) {
+    return target.subEntity;
+  }
+  if (target.domain === 'system') return 'authManage';
+  if (target.domain === 'institutional') return 'heroCovers';
+  if (target.domain === 'shifts') return 'roomBookings';
+  if (target.domain === 'personnel') return 'clinicalPersonnel';
+  if (target.domain === 'assessments') return 'gradingConfigs';
+  if (target.domain === 'calendar') return 'conferences';
+  if (target.domain === 'courses') return 'departments';
+  if (target.domain === 'resources') return 'logbookEntries';
+  return 'heroCovers';
+}
+
+interface AdminAccordionSectionProps {
+  sectionId: string;
+  title: string;
+  subtitle: string;
+  countText?: string;
+  isExpanded: boolean;
+  onToggle: (id: string) => void;
+  children: ReactNode;
+}
+
+function AdminAccordionSection({
+  sectionId,
+  title,
+  subtitle,
+  countText,
+  isExpanded,
+  onToggle,
+  children,
+}: AdminAccordionSectionProps) {
+  return (
+    <section
+      id={`admin-sec-${sectionId}`}
+      className="scroll-mt-36 bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs"
+    >
+      <button
+        type="button"
+        onClick={() => onToggle(sectionId)}
+        aria-expanded={isExpanded}
+        className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left bg-white hover:bg-sky-50/50 transition-colors cursor-pointer"
+      >
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+            <h3 className="text-sm sm:text-base font-semibold text-[#04183B]">
+              {title}
+            </h3>
+            {countText && (
+              <span className="text-xs font-medium text-[#0284C7] tabular-nums">
+                · {countText}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+            {subtitle}
+          </p>
+        </div>
+
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#08347A] bg-sky-50 border border-sky-200/80 rounded-lg whitespace-nowrap shrink-0">
+          <span>{isExpanded ? 'ย่อหมวดนี้' : 'เปิดจัดการ'}</span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 transition-transform duration-200 ${
+              isExpanded ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          />
+        </span>
+      </button>
+
+      {isExpanded && (
+        <div className="p-5 border-t border-slate-200/90 bg-slate-50/40">
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
 interface AdminBackOfficeModalProps {
   isOpen: boolean;
   onClose: () => void;
+  displayMode?: 'modal' | 'page';
+  onBackToPublic?: () => void;
   role: UserRole;
   currentUserName: string;
   initialTarget?: { domain: BackOfficeDomain; subEntity: string } | null;
+  siteBranding: SiteBrandingConfig;
+  onSaveSiteBranding: (next: SiteBrandingConfig) => void;
   orgProfile: OrganizationProfileConfig;
   onSaveOrgProfile: (next: OrganizationProfileConfig) => void;
   historyMilestones: HistoryMilestone[];
@@ -167,6 +377,19 @@ interface AdminBackOfficeModalProps {
   onSaveCohortStudents: (next: CohortStudentRecord[]) => void;
   studentPhotos?: StudentPhotoMap;
   onSyncStudentPhoto?: (studentId: string, photoUrl: string) => void;
+  authToken?: string | null;
+  authUser?: AuthUserProfile | null;
+  onAuthenticated?: (token: string, user: AuthUserProfile) => void;
+  onUpdatedProfile?: (user: AuthUserProfile) => void;
+  onCreateQrStation?: (station: FacultyGeneratedQrStation) => void;
+  onToggleQrStationActive?: (stationId: string) => void;
+  onDeleteQrStation?: (stationId: string) => void;
+  onOpenScannerWithStation?: (station: FacultyGeneratedQrStation) => void;
+  syncPayload?: PortalSyncPayload;
+  onApplyPulledSheetsData?: (data: Partial<PortalSyncPayload>) => void;
+  firebaseCloudEmail?: string | null;
+  onFirebaseGoogleConnect?: () => void;
+  onFirebaseSyncNow?: () => void;
   onOpenAuthManage: () => void;
   onOpenQrGenerator: () => void;
   onOpenSheetsSync: () => void;
@@ -175,21 +398,6 @@ interface AdminBackOfficeModalProps {
   onResetFactoryDefaults: () => void;
   onNotify: (msg: string) => void;
 }
-
-const DOMAIN_TABS: Array<{
-  id: BackOfficeDomain;
-  label: string;
-  icon: typeof ClipboardCheck;
-}> = [
-  { id: 'institutional', label: 'หน้าหลัก & ประชาสัมพันธ์', icon: Building2 },
-  { id: 'assessments', label: 'แบบประเมิน & เกรด', icon: ClipboardCheck },
-  { id: 'calendar', label: 'ปฏิทิน & ประกาศ', icon: CalendarDays },
-  { id: 'shifts', label: 'ตารางเวร ลา & ห้อง', icon: Clock },
-  { id: 'courses', label: 'รายวิชา & ทักษะ', icon: GraduationCap },
-  { id: 'resources', label: 'Logbook CPG วิจัย', icon: BookOpen },
-  { id: 'personnel', label: 'บุคลากร & นศพ.', icon: Users },
-  { id: 'system', label: 'สมาชิก QR & สำรองข้อมูล', icon: Database },
-];
 
 function parseLines(raw: string | number | boolean): string[] {
   return String(raw ?? '')
@@ -208,9 +416,13 @@ function parseCommaList(raw: string | number | boolean): string[] {
 export function AdminBackOfficeModal({
   isOpen,
   onClose,
+  displayMode = 'modal',
+  onBackToPublic,
   role,
   currentUserName,
   initialTarget = null,
+  siteBranding,
+  onSaveSiteBranding,
   orgProfile,
   onSaveOrgProfile,
   historyMilestones,
@@ -279,6 +491,19 @@ export function AdminBackOfficeModal({
   onSaveCohortStudents,
   studentPhotos = {},
   onSyncStudentPhoto,
+  authToken = null,
+  authUser = null,
+  onAuthenticated,
+  onUpdatedProfile,
+  onCreateQrStation,
+  onToggleQrStationActive,
+  onDeleteQrStation,
+  onOpenScannerWithStation,
+  syncPayload,
+  onApplyPulledSheetsData,
+  firebaseCloudEmail = null,
+  onFirebaseGoogleConnect,
+  onFirebaseSyncNow,
   onOpenAuthManage,
   onOpenQrGenerator,
   onOpenSheetsSync,
@@ -287,61 +512,115 @@ export function AdminBackOfficeModal({
   onResetFactoryDefaults,
   onNotify,
 }: AdminBackOfficeModalProps) {
-  const [domain, setDomain] = useState<BackOfficeDomain>('institutional');
-  const [subEntity, setSubEntity] = useState<string>('orgProfile');
+  const [sectionSearch, setSectionSearch] = useState('');
+  const [expandedSections, setExpandedSections] = useState<string[]>(() => {
+    const resolved = resolveSectionIdFromTarget(initialTarget);
+    return resolved ? Array.from(new Set(['heroCovers', resolved])) : ['heroCovers', 'siteBranding'];
+  });
+  const [csvTargetPreset, setCsvTargetPreset] = useState<CsvImportPresetKey>('cohortStudents');
   const [confirmFactoryReset, setConfirmFactoryReset] = useState(false);
-  const [csvWizardOpen, setCsvWizardOpen] = useState(false);
   const [pdpaNotesDraft, setPdpaNotesDraft] = useState<Record<string, string>>({});
   const backupFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (isOpen && initialTarget) {
-      setDomain(initialTarget.domain);
-      setSubEntity(initialTarget.subEntity);
-    }
+    if (!isOpen || !initialTarget) return;
+    const resolved = resolveSectionIdFromTarget(initialTarget);
+    if (!resolved) return;
+    setSectionSearch('');
+    setExpandedSections((prev) => (prev.includes(resolved) ? prev : [...prev, resolved]));
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById(`admin-sec-${resolved}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 90);
+    return () => window.clearTimeout(timer);
   }, [isOpen, initialTarget]);
+
+  const matchingSectionIds = useMemo(() => {
+    const q = sectionSearch.trim().toLowerCase();
+    if (!q) return new Set(ALL_ADMIN_SECTION_IDS);
+    return new Set(
+      ADMIN_SECTION_CATALOG.filter(
+        (entry) =>
+          entry.title.toLowerCase().includes(q) || entry.keywords.toLowerCase().includes(q)
+      ).map((entry) => entry.id)
+    );
+  }, [sectionSearch]);
 
   if (!isOpen) return null;
 
+  const handleExitAdmin = () => {
+    if (onBackToPublic) onBackToPublic();
+    else onClose();
+  };
+
   if (role !== 'admin') {
+    const deniedCard = (
+      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md mx-auto p-6 space-y-4 shadow-xl">
+        <div className="flex items-center gap-2 text-slate-900 font-semibold">
+          <Lock className="w-5 h-5 text-rose-700" aria-hidden="true" />
+          <span>จำกัดสิทธิ์เฉพาะผู้ดูแลระบบ (Admin ระดับ 3B เท่านั้น)</span>
+        </div>
+        <p className="text-xs text-slate-600 leading-relaxed">
+          ศูนย์จัดการหลังบ้านครบวงจร (All-in-One Admin) สงวนสิทธิ์เฉพาะบัญชีแอดมิน (ระดับ 3B) เท่านั้น
+        </p>
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={handleExitAdmin}
+            className="px-4 py-2 text-xs font-medium text-white bg-[#091A32] rounded-lg cursor-pointer"
+          >
+            กลับหน้าหลัก
+          </button>
+        </div>
+      </div>
+    );
+
+    if (displayMode === 'page') {
+      return <div className="py-10">{deniedCard}</div>;
+    }
+
     return (
       <div
         className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
         role="dialog"
         aria-modal="true"
       >
-        <div className="bg-white border border-slate-200 rounded-xl w-full max-w-md p-6 space-y-4 shadow-2xl">
-          <div className="flex items-center gap-2 text-slate-900 font-semibold">
-            <Lock className="w-5 h-5 text-rose-700" aria-hidden="true" />
-            <span>จำกัดสิทธิ์เฉพาะผู้ดูแลระบบ (Admin ระดับ 3B เท่านั้น)</span>
-          </div>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            ระบบหลังบ้านจัดการข้อมูลทุกส่วนของพอร์ทัล (CRUD) สงวนสิทธิ์เฉพาะบัญชีแอดมิน (ระดับ 3B) เท่านั้น
-          </p>
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-white bg-[#091A32] rounded-lg cursor-pointer"
-            >
-              ปิดหน้าต่าง
-            </button>
-          </div>
-        </div>
+        {deniedCard}
       </div>
     );
   }
 
-  const switchDomain = (nextDomain: BackOfficeDomain) => {
-    setDomain(nextDomain);
-    if (nextDomain === 'institutional') setSubEntity('orgProfile');
-    else if (nextDomain === 'assessments') setSubEntity('gradingConfigs');
-    else if (nextDomain === 'calendar') setSubEntity('conferences');
-    else if (nextDomain === 'shifts') setSubEntity('shifts');
-    else if (nextDomain === 'courses') setSubEntity('departments');
-    else if (nextDomain === 'resources') setSubEntity('logbookEntries');
-    else if (nextDomain === 'personnel') setSubEntity('clinicalPersonnel');
-    else setSubEntity('system');
+  const toggleSection = (sectionId: string) => {
+    setExpandedSections((prev) =>
+      prev.includes(sectionId) ? prev.filter((x) => x !== sectionId) : [...prev, sectionId]
+    );
+  };
+
+  const isSectionVisible = (sectionId: string) => matchingSectionIds.has(sectionId);
+  const isSectionExpanded = (sectionId: string) =>
+    sectionSearch.trim().length > 0
+      ? matchingSectionIds.has(sectionId)
+      : expandedSections.includes(sectionId);
+
+  const isGroupVisible = (groupId: AdminGroupId) =>
+    ADMIN_SECTION_CATALOG.some(
+      (entry) => entry.group === groupId && matchingSectionIds.has(entry.id)
+    );
+
+  const jumpToGroup = (groupId: AdminGroupId) => {
+    setSectionSearch('');
+    const firstInGroup = ADMIN_SECTION_CATALOG.find((s) => s.group === groupId)?.id;
+    if (firstInGroup) {
+      setExpandedSections((prev) =>
+        prev.includes(firstInGroup) ? prev : [...prev, firstInGroup]
+      );
+    }
+    window.setTimeout(() => {
+      document
+        .getElementById(`admin-group-${groupId}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
   };
 
   const deptOptions = departments.map((d) => ({ value: d.nameTh, label: d.nameTh }));
@@ -351,278 +630,847 @@ export function AdminBackOfficeModal({
   }));
   const roomOptions = rooms.map((r) => ({ value: r.id, label: `${r.name} (${r.location})` }));
 
-  return (
+  const coverSlides = orgProfile.heroCoverSlides ?? [];
+  const activeCoverCount = coverSlides.filter((s) => s.isActive !== false).length;
+  const pendingBookingCount = roomBookings.filter((b) => b.status === 'รออนุมัติ').length;
+  const pendingPdpaCount = pdpaRequests.filter(
+    (r) => r.status === 'รอดำเนินการ' || r.status === 'กำลังตรวจสอบ'
+  ).length;
+
+  const isPageMode = displayMode === 'page';
+
+  const workspaceContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-2 sm:p-5"
-      role="dialog"
-      aria-modal="true"
-      aria-label="ระบบหลังบ้านสำหรับผู้ดูแลระบบ (Admin Back-Office CMS)"
+      className={
+        isPageMode
+          ? 'space-y-6'
+          : 'bg-white border border-slate-200 rounded-xl w-full max-w-6xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden'
+      }
     >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-6xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden">
-        {/* Top Admin Header */}
-        <div className="px-5 sm:px-6 py-4 border-b border-white/10 flex items-center justify-between gap-4 bg-[#091A32] text-white">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-[#0D9488] text-white flex items-center justify-center shrink-0">
+      {/* Top Unified Admin Command & Navigation Header */}
+      <div
+        className={
+          isPageMode
+            ? 'rounded-2xl overflow-hidden border border-slate-200/90 shadow-[0_18px_42px_-20px_rgba(4,24,59,0.45)] bg-white'
+            : ''
+        }
+      >
+        <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#04183B] text-white">
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-[#0D9488] text-white flex items-center justify-center shrink-0">
               <Shield className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-semibold truncate">
-                ระบบหลังบ้านจัดการข้อมูลทุกส่วน (Admin Back-Office CMS)
+              <div className="text-[11px] font-semibold text-[#7DD3FC] tracking-wide">
+                ศูนย์บริหารจัดการระบบแอดมินครบวงจร · All-in-One Single-Page Admin Console
+              </div>
+              <h2 className="font-serif text-lg sm:text-xl font-bold truncate mt-0.5">
+                จัดการหน้าปกเว็บไซต์ · สมาชิก · ห้องประชุม · และฐานข้อมูลทั้งหมดในหน้าเดียว
               </h2>
               <p className="text-xs text-slate-300 mt-0.5 truncate">
-                ผู้ดูแลระบบ: {currentUserName} (ระดับ 3B) · เพิ่ม แก้ไข ลบข้อมูลได้ทุกหมวดในพอร์ทัล
+                ผู้ดูแลระบบ: {currentUserName} (ระดับ 3B) · ทุกเครื่องมือเปิดใช้งานและบันทึกบนหน้านี้ได้ทันทีโดยไม่ต้องสลับป๊อปอัป
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setCsvWizardOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-lg cursor-pointer whitespace-nowrap"
+              onClick={() => {
+                setSectionSearch('');
+                setExpandedSections(ALL_ADMIN_SECTION_IDS);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>นำเข้าไฟล์ CSV (ตัวอย่าง + อัปโหลด)</span>
+              <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>ขยายทุกหมวด ({ALL_ADMIN_SECTION_IDS.length})</span>
             </button>
             <button
               type="button"
-              onClick={onClose}
-              aria-label="ปิดระบบหลังบ้าน"
-              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 cursor-pointer shrink-0"
+              onClick={() => {
+                setSectionSearch('');
+                setExpandedSections(['heroCovers']);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-sky-100 hover:bg-white/10 border border-white/20 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
-              <X className="w-5 h-5" />
+              <span>ย่อเหลือเฉพาะภาพหน้าปก</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExitAdmin}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#04183B] bg-[#F5C563] hover:bg-[#fbbf24] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+            >
+              {isPageMode ? (
+                <>
+                  <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>กลับหน้าหลักเว็บไซต์</span>
+                </>
+              ) : (
+                <>
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>ปิดหน้าต่าง</span>
+                </>
+              )}
             </button>
           </div>
         </div>
 
-        {/* Domain Navigation */}
-        <div className="px-5 sm:px-6 py-2.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center gap-1.5">
-          {DOMAIN_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = domain === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => switchDomain(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#091A32] text-white shadow-xs'
-                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        {/* 6-Metric Live Admin Summary Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 border-b border-slate-200 bg-white">
+          <button
+            type="button"
+            onClick={() => {
+              setExpandedSections((prev) =>
+                prev.includes('heroCovers') ? prev : [...prev, 'heroCovers']
+              );
+              window.setTimeout(() => {
+                document
+                  .getElementById('admin-sec-heroCovers')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 60);
+            }}
+            className="px-4 py-3 text-left hover:bg-sky-50/70 transition-colors cursor-pointer"
+          >
+            <div className="text-[11px] text-slate-500">ภาพหน้าปกเว็บไซต์</div>
+            <div className="text-base font-bold text-[#08347A] tabular-nums mt-0.5">
+              {activeCoverCount}/{coverSlides.length || 5} ภาพ
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setExpandedSections((prev) =>
+                prev.includes('roomBookings') ? prev : [...prev, 'roomBookings']
+              );
+              window.setTimeout(() => {
+                document
+                  .getElementById('admin-sec-roomBookings')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 60);
+            }}
+            className="px-4 py-3 text-left hover:bg-sky-50/70 transition-colors cursor-pointer"
+          >
+            <div className="text-[11px] text-slate-500">จองห้องรออนุมัติ</div>
+            <div className="text-base font-bold text-[#08347A] tabular-nums mt-0.5">
+              {pendingBookingCount} รายการ
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setExpandedSections((prev) =>
+                prev.includes('pdpaRequests') ? prev : [...prev, 'pdpaRequests']
+              );
+              window.setTimeout(() => {
+                document
+                  .getElementById('admin-sec-pdpaRequests')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 60);
+            }}
+            className="px-4 py-3 text-left hover:bg-sky-50/70 transition-colors cursor-pointer"
+          >
+            <div className="text-[11px] text-slate-500">คำร้อง PDPA ค้างตรวจ</div>
+            <div className="text-base font-bold text-[#08347A] tabular-nums mt-0.5">
+              {pendingPdpaCount} คำร้อง
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setExpandedSections((prev) =>
+                prev.includes('clinicalPersonnel') ? prev : [...prev, 'clinicalPersonnel']
+              );
+              window.setTimeout(() => {
+                document
+                  .getElementById('admin-sec-clinicalPersonnel')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 60);
+            }}
+            className="px-4 py-3 text-left hover:bg-sky-50/70 transition-colors cursor-pointer"
+          >
+            <div className="text-[11px] text-slate-500">แพทย์ Intern / พี่เลี้ยง</div>
+            <div className="text-base font-bold text-[#08347A] tabular-nums mt-0.5">
+              {clinicalPersonnel.length} ท่าน
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setExpandedSections((prev) =>
+                prev.includes('cohortStudents') ? prev : [...prev, 'cohortStudents']
+              );
+              window.setTimeout(() => {
+                document
+                  .getElementById('admin-sec-cohortStudents')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 60);
+            }}
+            className="px-4 py-3 text-left hover:bg-sky-50/70 transition-colors cursor-pointer"
+          >
+            <div className="text-[11px] text-slate-500">นักศึกษาแพทย์ ปี 4–6</div>
+            <div className="text-base font-bold text-[#08347A] tabular-nums mt-0.5">
+              {cohortStudents.length} คน
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setExpandedSections((prev) =>
+                prev.includes('qrGenerator') ? prev : [...prev, 'qrGenerator']
+              );
+              window.setTimeout(() => {
+                document
+                  .getElementById('admin-sec-qrGenerator')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 60);
+            }}
+            className="px-4 py-3 text-left hover:bg-sky-50/70 transition-colors cursor-pointer"
+          >
+            <div className="text-[11px] text-slate-500">สถานี QR เช็กอิน</div>
+            <div className="text-base font-bold text-[#08347A] tabular-nums mt-0.5">
+              {customQrStations.length} จุด
+            </div>
+          </button>
         </div>
 
-        {/* Sub-Entity Selector Bar */}
-        {domain !== 'system' && (
-          <div className="px-5 sm:px-6 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center gap-1.5">
-            {domain === 'institutional' && (
-              <>
-                {[
-                  { id: 'orgProfile', label: 'ประวัติ · วิสัยทัศน์ · พันธกิจ · อัตลักษณ์ · ค่านิยม' },
-                  { id: 'historyMilestones', label: `ไทม์ไลน์ประวัติ (${historyMilestones.length})` },
-                  { id: 'executives', label: `ทำเนียบผู้บริหาร (${executives.length})` },
-                  { id: 'supportStaff', label: `เจ้าหน้าที่ (${supportStaff.length})` },
-                  { id: 'announcements', label: `ข่าวประชาสัมพันธ์ (${announcements.length})` },
-                  { id: 'activityEvents', label: `ปฏิทินกิจกรรม (${activityEvents.length})` },
-                  { id: 'activityGallery', label: `ภาพกิจกรรมต่างๆ (${activityGallery.length})` },
-                ].map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => setSubEntity(sub.id)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                      subEntity === sub.id
-                        ? 'bg-[#0F766E] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {sub.label}
-                  </button>
-                ))}
+        {/* Sticky Search + Quick-Jump Bar */}
+        <div className="px-5 sm:px-6 py-3 bg-slate-50 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="relative flex-1 min-w-0 max-w-md">
+            <Search
+              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={sectionSearch}
+              onChange={(e) => setSectionSearch(e.target.value)}
+              placeholder="ค้นหาหัวข้อจัดการ เช่น ภาพหน้าปก, โลโก้, ห้องประชุม, สมาชิก, เกรด..."
+              className="w-full pl-9 pr-20 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#0284C7]"
+            />
+            {sectionSearch && (
+              <button
+                type="button"
+                onClick={() => setSectionSearch('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-0.5 text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded cursor-pointer"
+              >
+                ล้าง
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {ADMIN_GROUPS.map((grp) => {
+              const Icon = grp.icon;
+              return (
                 <button
+                  key={grp.id}
                   type="button"
-                  onClick={() => {
-                    setDomain('shifts');
-                    setSubEntity('roomBookings');
-                  }}
-                  className="px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer bg-sky-50 text-[#08347A] border border-sky-200 hover:bg-sky-100"
+                  onClick={() => jumpToGroup(grp.id)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-[#08347A] bg-white hover:bg-sky-50 border border-sky-200/90 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  จองห้องเรียน/ประชุม ({roomBookings.length}) →
+                  <Icon className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                  <span>{grp.shortLabel}</span>
                 </button>
-              </>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Unified Single-Page Body containing ALL Admin Sections */}
+      <div className={isPageMode ? 'space-y-8' : 'flex-1 overflow-y-auto p-5 sm:p-6 space-y-8'}>
+        {matchingSectionIds.size === 0 && (
+          <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-3">
+            <div className="text-sm font-semibold text-slate-800">
+              ไม่พบหมวดจัดการที่ตรงกับ “{sectionSearch}”
+            </div>
+            <button
+              type="button"
+              onClick={() => setSectionSearch('')}
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#08347A] rounded-lg cursor-pointer"
+            >
+              แสดงหมวดจัดการทั้งหมด
+            </button>
+          </div>
+        )}
+
+        {/* ==================== GROUP 01: HERO COVERS, BRANDING & ORG PROFILE ==================== */}
+        {isGroupVisible('group01') && (
+          <div id="admin-group-group01" className="scroll-mt-32 space-y-3.5">
+            <div className="border-b border-slate-200 pb-2">
+              <div className="text-xs font-semibold text-[#0284C7]">หมวด 01</div>
+              <h3 className="font-serif text-lg font-bold text-[#04183B]">
+                {ADMIN_GROUPS[0].label}
+              </h3>
+              <p className="text-xs text-slate-500">{ADMIN_GROUPS[0].subtitle}</p>
+            </div>
+
+            {isSectionVisible('heroCovers') && (
+              <AdminAccordionSection
+                sectionId="heroCovers"
+                title="จัดการภาพหน้าปกเว็บไซต์ (เพิ่ม · ลบ · เปลี่ยน · แก้ไข)"
+                subtitle="อัปโหลดภาพจากเครื่อง วาง URL สลับลำดับ แสดง/ซ่อน และแก้ไขข้อความบรรยายบนหน้าปกหน้าแรก"
+                countText={`แสดงอยู่ ${activeCoverCount}/${coverSlides.length || 5} ภาพ`}
+                isExpanded={isSectionExpanded('heroCovers')}
+                onToggle={toggleSection}
+              >
+                <AdminHeroCoverEditor
+                  orgProfile={orgProfile}
+                  onSaveOrgProfile={onSaveOrgProfile}
+                  onNotify={onNotify}
+                />
+              </AdminAccordionSection>
             )}
 
-            {domain === 'assessments' && (
-              <>
-                {[
-                  { id: 'gradingConfigs', label: `โครงสร้างแบบประเมิน & MPL (${gradingConfigs.length})` },
-                  { id: 'exams', label: `ตารางสอบ OSCE / MEQ (${exams.length})` },
-                  { id: 'evaluations', label: `ผลคะแนน OSCE (${evaluations.length})` },
-                  { id: 'studentScores', label: `คะแนนรายวิชานักศึกษา (${studentScores.length})` },
-                  { id: 'epas', label: `สมรรถนะ EPA (${epas.length})` },
-                  { id: 'courseGrades', label: `เกรดสรุปผล (${courseGrades.length})` },
-                  { id: 'preceptorFeedbacks', label: `ผลประเมินอาจารย์ (${preceptorFeedbacks.length})` },
-                ].map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => setSubEntity(sub.id)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                      subEntity === sub.id
-                        ? 'bg-[#0F766E] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {sub.label}
-                  </button>
-                ))}
-              </>
+            {isSectionVisible('siteBranding') && (
+              <AdminAccordionSection
+                sectionId="siteBranding"
+                title="ปรับแต่งเทมเพลต · ชื่อเว็บไซต์ · โลโก้ · ไอคอนบราวเซอร์ (Favicon)"
+                subtitle="เลือกโทนสีและธีมของพอร์ทัล เปลี่ยนชื่อย่อ/ชื่อเต็ม เปลี่ยนภาพโลโก้ และไอคอนบนแท็บเบราว์เซอร์"
+                countText={siteBranding.templateId}
+                isExpanded={isSectionExpanded('siteBranding')}
+                onToggle={toggleSection}
+              >
+                <AdminSiteBrandingEditor
+                  branding={siteBranding}
+                  onSaveBranding={onSaveSiteBranding}
+                  onNotify={onNotify}
+                />
+              </AdminAccordionSection>
             )}
 
-            {domain === 'calendar' && (
-              <>
-                {[
-                  { id: 'conferences', label: `ปฏิทินกิจกรรมวิชาการ (${conferences.length})` },
-                  { id: 'announcements', label: `ประกาศข่าวสารศูนย์ฯ (${announcements.length})` },
-                ].map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => setSubEntity(sub.id)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                      subEntity === sub.id
-                        ? 'bg-[#0F766E] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {sub.label}
-                  </button>
-                ))}
-              </>
-            )}
-
-            {domain === 'shifts' && (
-              <>
-                {[
-                  { id: 'shifts', label: `ตารางเวร & การจองเวร (${shifts.length})` },
-                  { id: 'leaveRequests', label: `ใบลาปฏิบัติงาน (${leaveRequests.length})` },
-                  { id: 'roomBookings', label: `การจองห้องประชุม (${roomBookings.length})` },
-                  { id: 'rooms', label: `ห้องประชุม/ห้องฝึกทักษะ (${rooms.length})` },
-                  { id: 'roomEquipment', label: `อุปกรณ์โสตฯ/Sim (${roomEquipment.length})` },
-                ].map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => setSubEntity(sub.id)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                      subEntity === sub.id
-                        ? 'bg-[#0F766E] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {sub.label}
-                  </button>
-                ))}
-              </>
-            )}
-
-            {domain === 'courses' && (
-              <>
-                {[
-                  { id: 'departments', label: `รายละเอียดรายวิชา/กลุ่มงาน (${departments.length})` },
-                  { id: 'quotas', label: `เกณฑ์หัตถการบังคับ (${quotas.length})` },
-                  { id: 'clinicalSkills', label: `ทักษะทางคลินิก (${clinicalSkills.length})` },
-                ].map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => setSubEntity(sub.id)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                      subEntity === sub.id
-                        ? 'bg-[#0F766E] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {sub.label}
-                  </button>
-                ))}
-              </>
-            )}
-
-            {domain === 'resources' && (
-              <>
-                {[
-                  { id: 'logbookEntries', label: `บันทึก E-Logbook (${logbookEntries.length})` },
-                  { id: 'cpgProtocols', label: `แนวทาง CPG (${cpgProtocols.length})` },
-                  { id: 'referenceMaterials', label: `ตำรา/อุปกรณ์ห้องสมุด (${referenceMaterials.length})` },
-                  { id: 'researchProjects', label: `โครงการวิจัย IRB (${researchProjects.length})` },
-                  { id: 'welfareRequests', label: `สวัสดิการ/นัดที่ปรึกษา (${welfareRequests.length})` },
-                  { id: 'bedsideCheckIns', label: `บันทึกสแกนข้างเตียง (${bedsideCheckIns.length})` },
-                ].map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => setSubEntity(sub.id)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                      subEntity === sub.id
-                        ? 'bg-[#0F766E] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    <span>{sub.label}</span>
-                  </button>
-                ))}
-              </>
-            )}
-
-            {domain === 'personnel' && (
-              <>
-                {[
-                  {
-                    id: 'clinicalPersonnel',
-                    label: `แพทย์ Intern · พี่เลี้ยง · ประจำบ้าน (${clinicalPersonnel.length})`,
-                  },
-                  {
-                    id: 'cohortStudents',
-                    label: `นักศึกษาแพทย์ชั้นคลินิก ปี 4–6 (${cohortStudents.length})`,
-                  },
-                ].map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => setSubEntity(sub.id)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                      subEntity === sub.id
-                        ? 'bg-[#0F766E] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {sub.label}
-                  </button>
-                ))}
-              </>
+            {isSectionVisible('orgProfile') && (
+              <AdminAccordionSection
+                sectionId="orgProfile"
+                title="ข้อมูลองค์กร · ประวัติความเป็นมา · วิสัยทัศน์ · พันธกิจ · อัตลักษณ์"
+                subtitle="แก้ไขรายละเอียดองค์กร ปี พ.ศ. ก่อตั้ง พันธกิจ และข้อมูลติดต่อท้ายเว็บไซต์"
+                countText={orgProfile.foundingYearBe}
+                isExpanded={isSectionExpanded('orgProfile')}
+                onToggle={toggleSection}
+              >
+                <AdminOrgProfileEditor
+                  profile={orgProfile}
+                  onSaveProfile={onSaveOrgProfile}
+                  onNotify={onNotify}
+                />
+              </AdminAccordionSection>
             )}
           </div>
         )}
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6">
-          {/* 0. INSTITUTIONAL & HOME CMS */}
-          {domain === 'institutional' && subEntity === 'orgProfile' && (
-            <AdminOrgProfileEditor
-              profile={orgProfile}
-              onSaveProfile={onSaveOrgProfile}
-              onNotify={onNotify}
-            />
-          )}
+        {/* ==================== GROUP 02: MEMBERS, QR, CLOUD SYNC, CSV, PDPA & BACKUP ==================== */}
+        {isGroupVisible('group02') && (
+          <div id="admin-group-group02" className="scroll-mt-32 space-y-3.5">
+            <div className="border-b border-slate-200 pb-2">
+              <div className="text-xs font-semibold text-[#0284C7]">หมวด 02</div>
+              <h3 className="font-serif text-lg font-bold text-[#04183B]">
+                {ADMIN_GROUPS[1].label}
+              </h3>
+              <p className="text-xs text-slate-500">{ADMIN_GROUPS[1].subtitle}</p>
+            </div>
 
-          {domain === 'institutional' && subEntity === 'historyMilestones' && (
+            {isSectionVisible('authManage') && (
+              <AdminAccordionSection
+                sectionId="authManage"
+                title="จัดการบัญชีสมาชิกและออกรหัสผ่าน (Member CRUD)"
+                subtitle="เพิ่ม แก้ไข ลบ บัญชีนักศึกษา อาจารย์ นักวิชาการ และแอดมิน พร้อมกำหนดสิทธิ์และรหัสผ่าน"
+                countText={authUser ? `กำลังเข้าใช้ @${authUser.username}` : undefined}
+                isExpanded={isSectionExpanded('authManage')}
+                onToggle={toggleSection}
+              >
+                {onAuthenticated && onUpdatedProfile ? (
+                  <AuthPortalModal
+                    isOpen
+                    embedded
+                    initialTab="manage"
+                    onClose={() => {}}
+                    authToken={authToken}
+                    authUser={authUser}
+                    siteShortName={siteBranding.siteShortName}
+                    logoUrl={siteBranding.logoUrl}
+                    studentPhotos={studentPhotos}
+                    onSyncStudentPhoto={onSyncStudentPhoto}
+                    onAuthenticated={onAuthenticated}
+                    onUpdatedProfile={onUpdatedProfile}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onOpenAuthManage}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#091A32] hover:bg-[#0D47A1] rounded-lg cursor-pointer"
+                  >
+                    <UserCog className="w-4 h-4" aria-hidden="true" />
+                    <span>เปิดหน้าต่างจัดการสมาชิก</span>
+                  </button>
+                )}
+              </AdminAccordionSection>
+            )}
+
+            {isSectionVisible('qrGenerator') && (
+              <AdminAccordionSection
+                sectionId="qrGenerator"
+                title="สร้าง พิมพ์ป้าย และจัดการสถานี QR Code เช็กอิน"
+                subtitle="สร้างจุดเช็กอิน QR Code หอผู้ป่วยและหัตถการ พร้อมเปิด/ปิดการใช้งานชั่วคราวหรือแก้ไขรายการ"
+                countText={`${customQrStations.length} สถานี`}
+                isExpanded={isSectionExpanded('qrGenerator')}
+                onToggle={toggleSection}
+              >
+                <div className="space-y-6">
+                  {onCreateQrStation &&
+                  onToggleQrStationActive &&
+                  onDeleteQrStation &&
+                  onOpenScannerWithStation ? (
+                    <FacultyQrGeneratorModal
+                      isOpen
+                      embedded
+                      onClose={() => {}}
+                      role={role}
+                      currentUserName={currentUserName}
+                      initialKind="ward"
+                      departments={departments}
+                      quotas={quotas}
+                      clinicalSkills={clinicalSkills}
+                      customQrStations={customQrStations}
+                      onCreateQrStation={onCreateQrStation}
+                      onToggleQrStationActive={onToggleQrStationActive}
+                      onDeleteQrStation={onDeleteQrStation}
+                      onOpenScannerWithStation={onOpenScannerWithStation}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={onOpenQrGenerator}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#0F766E] rounded-lg cursor-pointer"
+                    >
+                      <QrCode className="w-4 h-4" aria-hidden="true" />
+                      <span>เปิดเครื่องมือสร้าง QR Code</span>
+                    </button>
+                  )}
+
+                  <AdminEntityCrudList<FacultyGeneratedQrStation>
+                    title="รายการ QR Code เช็กอินทั้งหมด (แก้ไข/ลบ)"
+                    subtitle="แก้ไขข้อมูล ปิดใช้งานชั่วคราว หรือลบ QR Code หอผู้ป่วยและหัตถการได้โดยตรง"
+                    items={customQrStations}
+                    getId={(q) => q.id}
+                    getBadge={(q) => `${q.code} · ${q.isActive ? 'เปิดใช้งาน' : 'ปิดชั่วคราว'}`}
+                    getTitle={(q) =>
+                      q.kind === 'procedure' ? q.procedureName ?? q.wardOrUnit : q.wardOrUnit
+                    }
+                    getMeta={(q) =>
+                      `${q.department} · ผู้กำกับ: ${q.supervisingStaff} · สแกนแล้ว ${q.checkInCount} ครั้ง`
+                    }
+                    fields={[
+                      { key: 'code', label: 'รหัส QR', type: 'text', required: true, readOnlyOnEdit: true },
+                      {
+                        key: 'kind',
+                        label: 'ประเภท',
+                        type: 'select',
+                        options: [
+                          { value: 'ward', label: 'หอผู้ป่วย / เวร' },
+                          { value: 'procedure', label: 'หัตถการทางคลินิก' },
+                        ],
+                      },
+                      { key: 'department', label: 'กลุ่มงาน', type: 'text', required: true },
+                      { key: 'wardOrUnit', label: 'หอผู้ป่วย / จุดปฏิบัติงาน', type: 'text', required: true },
+                      { key: 'procedureName', label: 'ชื่อหัตถการ (กรณีเป็น QR หัตถการ)', type: 'text' },
+                      { key: 'supervisingStaff', label: 'อาจารย์ผู้กำกับ', type: 'text', required: true },
+                      { key: 'isActive', label: 'เปิดใช้งานให้สแกนได้ (Active)', type: 'checkbox' },
+                    ]}
+                    createDefaults={() => ({
+                      code: `ADMIN-${Date.now().toString().slice(-4)}`,
+                      kind: 'ward',
+                      department: departments[0]?.nameTh ?? 'กลุ่มงานอายุรศาสตร์',
+                      wardOrUnit: 'หอผู้ป่วยอายุรกรรมชาย 1',
+                      procedureName: '',
+                      supervisingStaff: currentUserName,
+                      isActive: true,
+                    })}
+                    toFormValues={(q) => ({
+                      code: q.code,
+                      kind: q.kind,
+                      department: q.department,
+                      wardOrUnit: q.wardOrUnit,
+                      procedureName: q.procedureName ?? '',
+                      supervisingStaff: q.supervisingStaff,
+                      isActive: q.isActive,
+                    })}
+                    fromFormValues={(v, existing) => ({
+                      id: existing?.id ?? `fq-${Date.now()}`,
+                      code: String(v.code).trim(),
+                      kind: v.kind as FacultyGeneratedQrStation['kind'],
+                      department: String(v.department).trim(),
+                      wardOrUnit: String(v.wardOrUnit).trim(),
+                      procedureName: String(v.procedureName ?? '').trim() || undefined,
+                      clinicalSetting: existing?.clinicalSetting ?? 'IPD',
+                      defaultRole: existing?.defaultRole ?? 'Perform',
+                      shiftType: existing?.shiftType ?? 'เวรปฏิบัติงานหอผู้ป่วย (QR Check-in)',
+                      supervisingStaff: String(v.supervisingStaff).trim(),
+                      createdBy: existing?.createdBy ?? currentUserName,
+                      createdAt: existing?.createdAt ?? '24 พ.ย. 2569',
+                      isActive: Boolean(v.isActive),
+                      checkInCount: existing?.checkInCount ?? 0,
+                    })}
+                    onCreate={(item) => {
+                      onSaveCustomQrStations([item, ...customQrStations]);
+                      onNotify(`สร้าง QR ${item.code} เรียบร้อยแล้ว`);
+                    }}
+                    onUpdate={(item) => {
+                      onSaveCustomQrStations(
+                        customQrStations.map((x) => (x.id === item.id ? item : x))
+                      );
+                      onNotify(`อัปเดตสถานะ QR ${item.code} เรียบร้อยแล้ว`);
+                    }}
+                    onDelete={(id) => {
+                      onSaveCustomQrStations(customQrStations.filter((x) => x.id !== id));
+                      onNotify('ลบรายการ QR Code แล้ว');
+                    }}
+                  />
+                </div>
+              </AdminAccordionSection>
+            )}
+
+            {isSectionVisible('cloudSync') && (
+              <AdminAccordionSection
+                sectionId="cloudSync"
+                title="เชื่อมต่อ Cloud Firestore และซิงค์ข้อมูล Google Sheets"
+                subtitle="จัดการการซิงค์ข้อมูลขึ้นระบบคลาวด์ Firebase Firestore และ Google Apps Script / Google Sheets ในที่เดียว"
+                countText={firebaseCloudEmail ? 'เชื่อมต่อ Cloud แล้ว' : 'พร้อมซิงค์'}
+                isExpanded={isSectionExpanded('cloudSync')}
+                onToggle={toggleSection}
+              >
+                <div className="space-y-5">
+                  {(onFirebaseGoogleConnect || onFirebaseSyncNow) && (
+                    <div className="bg-white border border-sky-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                          <Cloud className="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div>
+                          <div className="text-sm font-semibold text-[#04183B]">
+                            Google Cloud Firestore (Firebase Database)
+                          </div>
+                          <div className="text-xs text-slate-600 mt-0.5">
+                            {firebaseCloudEmail
+                              ? `เชื่อมต่อแล้วในนาม ${firebaseCloudEmail} — ข้อมูลทั้งหมดพร้อมบันทึกถาวรบน Cloud`
+                              : 'ยังไม่ได้เชื่อมต่อบัญชี Google สำหรับซิงค์ฐานข้อมูล Cloud Firestore'}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          firebaseCloudEmail ? onFirebaseSyncNow?.() : onFirebaseGoogleConnect?.()
+                        }
+                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <Cloud className="w-4 h-4" aria-hidden="true" />
+                        <span>
+                          {firebaseCloudEmail
+                            ? 'ซิงค์ขึ้น Cloud Firestore ทันที'
+                            : 'เชื่อมต่อ Google Cloud Firestore'}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+
+                  {syncPayload && onApplyPulledSheetsData ? (
+                    <GoogleSheetsSyncModal
+                      isOpen
+                      embedded
+                      onClose={() => {}}
+                      actorName={currentUserName}
+                      currentPayload={syncPayload}
+                      onApplyPulledData={onApplyPulledSheetsData}
+                      onNotify={onNotify}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={onOpenSheetsSync}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#08347A] rounded-lg cursor-pointer"
+                    >
+                      <Database className="w-4 h-4" aria-hidden="true" />
+                      <span>เปิดหน้าซิงค์ Google Sheets</span>
+                    </button>
+                  )}
+                </div>
+              </AdminAccordionSection>
+            )}
+
+            {isSectionVisible('csvImport') && (
+              <AdminAccordionSection
+                sectionId="csvImport"
+                title="นำเข้าข้อมูลจำนวนมากด้วยไฟล์ CSV (Bulk CSV Import)"
+                subtitle="ดาวน์โหลดไฟล์ตัวอย่าง CSV และอัปโหลดรายชื่อนักศึกษา แพทย์ ตารางเวร รายวิชา หรือห้องประชุมได้ทันที"
+                countText="รองรับ 11 ชุดข้อมูล"
+                isExpanded={isSectionExpanded('csvImport')}
+                onToggle={toggleSection}
+              >
+                <CsvImportModal
+                  isOpen
+                  embedded
+                  onClose={() => {}}
+                  initialPresetKey={csvTargetPreset}
+                  datasets={{
+                    cohortStudents: {
+                      currentItems: cohortStudents,
+                      onSave: (next) => onSaveCohortStudents(next as CohortStudentRecord[]),
+                    },
+                    clinicalPersonnel: {
+                      currentItems: clinicalPersonnel,
+                      onSave: (next) => onSaveClinicalPersonnel(next as ClinicalPersonnelRecord[]),
+                    },
+                    supportStaff: {
+                      currentItems: supportStaff,
+                      onSave: (next) => onSaveSupportStaff(next as SupportStaffRecord[]),
+                    },
+                    executives: {
+                      currentItems: executives,
+                      onSave: (next) => onSaveExecutives(next as ExecutiveLeaderRecord[]),
+                    },
+                    departments: {
+                      currentItems: departments,
+                      onSave: (next) => onSaveDepartments(next as ClinicalDepartment[]),
+                    },
+                    shifts: {
+                      currentItems: shifts,
+                      onSave: (next) => onSaveShifts(next as DutyShift[]),
+                    },
+                    activityEvents: {
+                      currentItems: activityEvents,
+                      onSave: (next) => onSaveActivityEvents(next as ActivityCalendarEvent[]),
+                    },
+                    announcements: {
+                      currentItems: announcements,
+                      onSave: (next) => onSaveAnnouncements(next as Announcement[]),
+                    },
+                    exams: {
+                      currentItems: exams,
+                      onSave: (next) => onSaveExams(next as OsceExam[]),
+                    },
+                    rooms: {
+                      currentItems: rooms,
+                      onSave: (next) => onSaveRooms(next as RoomResource[]),
+                    },
+                    referenceMaterials: {
+                      currentItems: referenceMaterials,
+                      onSave: (next) =>
+                        onSaveReferenceMaterials(next as ClinicalReferenceMaterial[]),
+                    },
+                  }}
+                  onNotify={onNotify}
+                />
+              </AdminAccordionSection>
+            )}
+
+            {isSectionVisible('pdpaRequests') && (
+              <AdminAccordionSection
+                sectionId="pdpaRequests"
+                title="คำร้องขอใช้สิทธิเจ้าของข้อมูลส่วนบุคคล (PDPA Data Rights)"
+                subtitle="ตรวจสอบและบันทึกผลการดำเนินการคำร้องขอสำเนา แก้ไข หรือระงับใช้ข้อมูลของสมาชิก ศพค."
+                countText={`${pdpaRequests.length} คำร้อง`}
+                isExpanded={isSectionExpanded('pdpaRequests')}
+                onToggle={toggleSection}
+              >
+                <div className="bg-white border border-sky-200 rounded-xl p-5 space-y-4">
+                  {pdpaRequests.length === 0 ? (
+                    <div className="text-xs text-slate-500 py-4 text-center bg-slate-50 rounded-lg border border-slate-200">
+                      ยังไม่มีคำร้องขอใช้สิทธิ PDPA ค้างพิจารณาในระบบ
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg overflow-hidden">
+                      {pdpaRequests.map((req) => {
+                        const noteDraft =
+                          pdpaNotesDraft[req.id] ?? req.resolutionNote ?? '';
+                        return (
+                          <div key={req.id} className="p-4 space-y-2.5 text-xs bg-white">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="font-semibold text-slate-900">
+                                {req.requesterName}{' '}
+                                <span className="font-mono text-slate-500">
+                                  (@{req.requesterUsername} · {req.requesterRole})
+                                </span>
+                              </div>
+                              <span
+                                className={`px-2 py-0.5 text-[11px] font-semibold rounded-md border ${
+                                  req.status === 'ดำเนินการแล้ว'
+                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                    : req.status === 'กำลังตรวจสอบ'
+                                      ? 'bg-sky-50 text-[#08347A] border-sky-200'
+                                      : req.status === 'ปฏิเสธคำร้อง'
+                                        ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                                }`}
+                              >
+                                {req.status}
+                              </span>
+                            </div>
+                            <div className="text-slate-700">{req.detail}</div>
+                            <div className="text-[11px] text-slate-500 tabular-nums">
+                              ประเภท: {req.requestType} · ยื่นเมื่อ {req.submittedAtLabel}
+                              {req.resolvedBy ? ` · ผู้ดำเนินการ: ${req.resolvedBy}` : ''}
+                            </div>
+                            {onResolvePdpaRequest && (
+                              <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                                <input
+                                  type="text"
+                                  value={noteDraft}
+                                  onChange={(e) =>
+                                    setPdpaNotesDraft((prev) => ({
+                                      ...prev,
+                                      [req.id]: e.target.value,
+                                    }))
+                                  }
+                                  placeholder="หมายเหตุผลการตรวจสอบ / เลขที่เอกสารตอบกลับ..."
+                                  className="flex-1 px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-md"
+                                />
+                                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                  {(
+                                    [
+                                      'กำลังตรวจสอบ',
+                                      'ดำเนินการแล้ว',
+                                      'ปฏิเสธคำร้อง',
+                                    ] as PdpaRightRequestStatus[]
+                                  ).map((nextStatus) => (
+                                    <button
+                                      key={nextStatus}
+                                      type="button"
+                                      onClick={() =>
+                                        void onResolvePdpaRequest(req.id, nextStatus, noteDraft)
+                                      }
+                                      className={`px-2.5 py-1.5 text-[11px] font-medium rounded-md border cursor-pointer ${
+                                        nextStatus === 'ดำเนินการแล้ว'
+                                          ? 'bg-emerald-700 text-white border-emerald-700 hover:bg-emerald-800'
+                                          : nextStatus === 'ปฏิเสธคำร้อง'
+                                            ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                                            : 'bg-sky-50 text-[#08347A] border-sky-200 hover:bg-sky-100'
+                                      }`}
+                                    >
+                                      {nextStatus}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </AdminAccordionSection>
+            )}
+
+            {isSectionVisible('backupRestore') && (
+              <AdminAccordionSection
+                sectionId="backupRestore"
+                title="สำรองข้อมูล กู้คืน (.json) และรีเซ็ตระบบกลับค่าเริ่มต้น"
+                subtitle="ส่งออกข้อมูลทั้งหมดในพอร์ทัลเป็นไฟล์ JSON เพื่อสำรองไว้ หรือนำเข้าไฟล์เพื่อกู้คืน"
+                countText="JSON Backup"
+                isExpanded={isSectionExpanded('backupRestore')}
+                onToggle={toggleSection}
+              >
+                <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={onExportFullBackup}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#091A32] hover:bg-[#0F2A4A] rounded-lg cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>ส่งออก Backup ทั้งระบบ (.json)</span>
+                    </button>
+
+                    <input
+                      ref={backupFileInputRef}
+                      type="file"
+                      accept="application/json,.json"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          onImportFullBackup(String(reader.result ?? ''));
+                        };
+                        reader.readAsText(file);
+                        e.target.value = '';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => backupFileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>นำเข้า Backup (.json)</span>
+                    </button>
+
+                    {!confirmFactoryReset ? (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmFactoryReset(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 rounded-lg cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>รีเซ็ตข้อมูลกลับค่าเริ่มต้นทั้งหมด</span>
+                      </button>
+                    ) : (
+                      <div className="inline-flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5">
+                        <span className="text-xs font-medium text-rose-800">
+                          ยืนยันรีเซ็ตข้อมูลทั้งหมด?
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onResetFactoryDefaults();
+                            setConfirmFactoryReset(false);
+                          }}
+                          className="px-2.5 py-1 text-xs font-semibold text-white bg-rose-700 hover:bg-rose-800 rounded cursor-pointer"
+                        >
+                          ยืนยันรีเซ็ต
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmFactoryReset(false)}
+                          className="px-2.5 py-1 text-xs text-slate-700 bg-white border border-slate-300 rounded cursor-pointer"
+                        >
+                          ยกเลิก
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </AdminAccordionSection>
+            )}
+          </div>
+        )}
+
+        {/* ==================== GROUP 03: INSTITUTIONAL CONTENT, PEOPLE & NEWS ==================== */}
+        {isGroupVisible('group03') && (
+          <div id="admin-group-group03" className="scroll-mt-32 space-y-3.5">
+            <div className="border-b border-slate-200 pb-2">
+              <div className="text-xs font-semibold text-[#0284C7]">หมวด 03</div>
+              <h3 className="font-serif text-lg font-bold text-[#04183B]">
+                {ADMIN_GROUPS[2].label}
+              </h3>
+              <p className="text-xs text-slate-500">{ADMIN_GROUPS[2].subtitle}</p>
+            </div>
+
+            {isSectionVisible('historyMilestones') && (
+              <AdminAccordionSection
+                sectionId="historyMilestones"
+                title="ลำดับพัฒนาการและประวัติความเป็นมา (History Milestones)"
+                subtitle="เพิ่ม แก้ไข เรียงลำดับ หรือลบเหตุการณ์สำคัญในประวัติความเป็นมาของหน่วยงาน"
+                countText={`${historyMilestones.length} รายการ`}
+                isExpanded={isSectionExpanded('historyMilestones')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<HistoryMilestone>
               title="ลำดับพัฒนาการและประวัติความเป็นมา (History Milestones)"
               subtitle="เพิ่ม แก้ไข เรียงลำดับ หรือลบเหตุการณ์สำคัญในประวัติความเป็นมาของหน่วยงาน"
@@ -672,9 +1520,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบรายการประวัติพัฒนาการแล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'institutional' && subEntity === 'executives' && (
+            {isSectionVisible('executives') && (
+              <AdminAccordionSection
+                sectionId="executives"
+                title="ผังทำเนียบผู้บริหารศูนย์แพทยฯ (Executive Organization Chart)"
+                subtitle="เพิ่ม แก้ไข ลบรูปถ่าย ตำแหน่ง และลำดับชั้นผู้บริหารในผังองค์กร"
+                countText={`${executives.length} ท่าน`}
+                isExpanded={isSectionExpanded('executives')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<ExecutiveLeaderRecord>
               title="ผังทำเนียบผู้บริหารศูนย์แพทยฯ (Executive Organization Chart)"
               subtitle="เพิ่ม แก้ไข ลบรูปถ่าย ตำแหน่ง และลำดับชั้นผู้บริหารในผังองค์กร"
@@ -756,9 +1613,18 @@ export function AdminBackOfficeModal({
               onBatchReplaceItems={onSaveExecutives}
               onNotify={onNotify}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'institutional' && subEntity === 'supportStaff' && (
+            {isSectionVisible('supportStaff') && (
+              <AdminAccordionSection
+                sectionId="supportStaff"
+                title="ทำเนียบเจ้าหน้าที่ศูนย์แพทยศาสตรศึกษาชั้นคลินิก"
+                subtitle="เพิ่ม แก้ไข หรือลบข้อมูลเจ้าหน้าที่ฝ่ายบริหาร วิชาการ เทคโนโลยีการศึกษา และกิจการนักศึกษา"
+                countText={`${supportStaff.length} ท่าน`}
+                isExpanded={isSectionExpanded('supportStaff')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<SupportStaffRecord>
               title="ทำเนียบเจ้าหน้าที่ศูนย์แพทยศาสตรศึกษาชั้นคลินิก"
               subtitle="เพิ่ม แก้ไข หรือลบข้อมูลเจ้าหน้าที่ฝ่ายบริหาร วิชาการ เทคโนโลยีการศึกษา และกิจการนักศึกษา"
@@ -843,9 +1709,18 @@ export function AdminBackOfficeModal({
               onBatchReplaceItems={onSaveSupportStaff}
               onNotify={onNotify}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'institutional' && subEntity === 'activityEvents' && (
+            {isSectionVisible('activityEvents') && (
+              <AdminAccordionSection
+                sectionId="activityEvents"
+                title="ปฏิทินกิจกรรมศูนย์แพทยศาสตรศึกษาชั้นคลินิก"
+                subtitle="เพิ่ม แก้ไข หรือลบกิจกรรมในปฏิทินประจำเดือนของหน่วยงาน"
+                countText={`${activityEvents.length} กิจกรรม`}
+                isExpanded={isSectionExpanded('activityEvents')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<ActivityCalendarEvent>
               title="ปฏิทินกิจกรรมศูนย์แพทยศาสตรศึกษาชั้นคลินิก"
               subtitle="เพิ่ม แก้ไข หรือลบกิจกรรมในปฏิทินประจำเดือนของหน่วยงาน"
@@ -925,9 +1800,18 @@ export function AdminBackOfficeModal({
               onBatchReplaceItems={onSaveActivityEvents}
               onNotify={onNotify}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'institutional' && subEntity === 'activityGallery' && (
+            {isSectionVisible('activityGallery') && (
+              <AdminAccordionSection
+                sectionId="activityGallery"
+                title="คลังภาพกิจกรรมต่างๆ ของศูนย์แพทยฯ"
+                subtitle="อัปโหลดภาพถ่าย วางลิงก์ภาพเพิ่มเติม ลิงก์อัลบั้มภายนอก แก้ไขคำบรรยาย หรือลบอัลบั้มภาพกิจกรรม"
+                countText={`${activityGallery.length} อัลบั้ม`}
+                isExpanded={isSectionExpanded('activityGallery')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<ActivityGalleryItem>
               title="คลังภาพกิจกรรมต่างๆ ของศูนย์แพทยฯ"
               subtitle="อัปโหลดภาพถ่าย วางลิงก์ภาพเพิ่มเติม ลิงก์อัลบั้มภายนอก แก้ไขคำบรรยาย หรือลบอัลบั้มภาพกิจกรรมหน้าหลัก"
@@ -1064,9 +1948,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบภาพกิจกรรมเรียบร้อยแล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {(domain === 'institutional' || domain === 'calendar') && subEntity === 'announcements' && (
+            {isSectionVisible('announcements') && (
+              <AdminAccordionSection
+                sectionId="announcements"
+                title="ข่าวประชาสัมพันธ์และประกาศศูนย์แพทยฯ"
+                subtitle="เพิ่ม แก้ไข แนบภาพปก ตั้งสถานะเร่งด่วน แนบไฟล์ PDF หรือลบข่าวประชาสัมพันธ์หน้าแรก"
+                countText={`${announcements.length} ประกาศ`}
+                isExpanded={isSectionExpanded('announcements')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<Announcement>
               title="ข่าวประชาสัมพันธ์และประกาศศูนย์แพทยฯ"
               subtitle="เพิ่ม แก้ไข แนบภาพปก ตั้งสถานะเร่งด่วน หรือลบข่าวประชาสัมพันธ์บนหน้าแรก"
@@ -1160,10 +2053,31 @@ export function AdminBackOfficeModal({
               onBatchReplaceItems={onSaveAnnouncements}
               onNotify={onNotify}
             />
-          )}
+              </AdminAccordionSection>
+            )}
+          </div>
+        )}
 
-          {/* 1. ASSESSMENTS */}
-          {domain === 'assessments' && subEntity === 'gradingConfigs' && (
+        {/* ==================== GROUP 04: ASSESSMENTS, EXAMS & GRADES ==================== */}
+        {isGroupVisible('group04') && (
+          <div id="admin-group-group04" className="scroll-mt-32 space-y-3.5">
+            <div className="border-b border-slate-200 pb-2">
+              <div className="text-xs font-semibold text-[#0284C7]">หมวด 04</div>
+              <h3 className="font-serif text-lg font-bold text-[#04183B]">
+                {ADMIN_GROUPS[3].label}
+              </h3>
+              <p className="text-xs text-slate-500">{ADMIN_GROUPS[3].subtitle}</p>
+            </div>
+
+            {isSectionVisible('gradingConfigs') && (
+              <AdminAccordionSection
+                sectionId="gradingConfigs"
+                title="โครงสร้างแบบประเมินรายวิชาและเกณฑ์ตัดเกรด (MPL & Weights)"
+                subtitle="เพิ่ม แก้ไข หรือลบรายวิชาที่ประเมิน พร้อมกำหนดเกณฑ์ MPL ค่าน้ำหนัก และหอผู้ป่วยย่อย"
+                countText={`${gradingConfigs.length} รายวิชา`}
+                isExpanded={isSectionExpanded('gradingConfigs')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<CourseGradingConfig>
               title="โครงสร้างแบบประเมินรายวิชาและเกณฑ์ตัดเกรด (MPL & Weights)"
               subtitle="เพิ่ม แก้ไข หรือลบรายวิชาที่ประเมิน พร้อมกำหนดเกณฑ์ MPL ค่าน้ำหนัก และหอผู้ป่วยย่อย"
@@ -1276,9 +2190,18 @@ export function AdminBackOfficeModal({
                 onNotify(`ลบโครงสร้างประเมินรายวิชา ${code} แล้ว`);
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'assessments' && subEntity === 'exams' && (
+            {isSectionVisible('exams') && (
+              <AdminAccordionSection
+                sectionId="exams"
+                title="กำหนดการสอบ OSCE / MEQ / MCQ / Long Case"
+                subtitle="จัดการตารางสอบ วัน-เวลา สถานที่ จำนวนสถานี และสถานะการสอบ"
+                countText={`${exams.length} รอบสอบ`}
+                isExpanded={isSectionExpanded('exams')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<OsceExam>
               title="กำหนดการสอบ OSCE / MEQ / MCQ / Long Case"
               subtitle="จัดการตารางสอบ วัน-เวลา สถานที่ จำนวนสถานี และสถานะการสอบ"
@@ -1354,9 +2277,18 @@ export function AdminBackOfficeModal({
               onBatchReplaceItems={onSaveExams}
               onNotify={onNotify}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'assessments' && subEntity === 'evaluations' && (
+            {isSectionVisible('evaluations') && (
+              <AdminAccordionSection
+                sectionId="evaluations"
+                title="บันทึกผลคะแนนประเมิน OSCE / Mini-CEX"
+                subtitle="เพิ่ม แก้ไข หรือลบคะแนนประเมินรายสถานีของนักศึกษา"
+                countText={`${evaluations.length} รายการ`}
+                isExpanded={isSectionExpanded('evaluations')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<OsceEvaluationRecord>
               title="บันทึกผลคะแนนประเมิน OSCE / Mini-CEX"
               subtitle="เพิ่ม แก้ไข หรือลบคะแนนประเมินรายสถานีของนักศึกษา"
@@ -1441,9 +2373,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบผลคะแนน OSCE แล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'assessments' && subEntity === 'studentScores' && (
+            {isSectionVisible('studentScores') && (
+              <AdminAccordionSection
+                sectionId="studentScores"
+                title="ตารางคะแนนรายวิชาของนักศึกษา (Student Course Scores)"
+                subtitle="เพิ่ม แก้ไข หรือลบคะแนน Form A–E, OSCE, ข้อเขียน และวันลาขาดของนักศึกษาแต่ละคน"
+                countText={`${studentScores.length} รายการ`}
+                isExpanded={isSectionExpanded('studentScores')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<StudentCourseScore>
               title="ตารางคะแนนรายวิชาของนักศึกษา (Student Course Scores)"
               subtitle="เพิ่ม แก้ไข หรือลบคะแนน Form A–E, OSCE, ข้อเขียน และวันลาขาดของนักศึกษาแต่ละคน"
@@ -1541,9 +2482,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบรายการคะแนนนักศึกษาแล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'assessments' && subEntity === 'epas' && (
+            {isSectionVisible('epas') && (
+              <AdminAccordionSection
+                sectionId="epas"
+                title="สมรรถนะหลัก EPA (Entrustable Professional Activities)"
+                subtitle="เพิ่ม แก้ไข หรือลบหัวข้อสมรรถนะ EPA และระดับ Entrustment"
+                countText={`${epas.length} หัวข้อ`}
+                isExpanded={isSectionExpanded('epas')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<EpaMilestone>
               title="สมรรถนะหลัก EPA (Entrustable Professional Activities)"
               subtitle="เพิ่ม แก้ไข หรือลบหัวข้อสมรรถนะ EPA และระดับ Entrustment"
@@ -1594,9 +2544,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบรายการ EPA แล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'assessments' && subEntity === 'courseGrades' && (
+            {isSectionVisible('courseGrades') && (
+              <AdminAccordionSection
+                sectionId="courseGrades"
+                title="สรุปผลเกรดรายวิชา (Course Grade Transcript)"
+                subtitle="เพิ่ม แก้ไข หรือลบเกรดสรุปผลรายวิชาในพอร์ทัล"
+                countText={`${courseGrades.length} รายการ`}
+                isExpanded={isSectionExpanded('courseGrades')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<CourseGrade>
               title="สรุปผลเกรดรายวิชา (Course Grade Transcript)"
               subtitle="เพิ่ม แก้ไข หรือลบเกรดสรุปผลรายวิชาในพอร์ทัล"
@@ -1664,9 +2623,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบรายการเกรดรายวิชาแล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'assessments' && subEntity === 'preceptorFeedbacks' && (
+            {isSectionVisible('preceptorFeedbacks') && (
+              <AdminAccordionSection
+                sectionId="preceptorFeedbacks"
+                title="ผลประเมินอาจารย์แพทย์และบรรยากาศการสอน"
+                subtitle="ตรวจสอบ แก้ไข หรือลบข้อความประเมินอาจารย์แพทย์"
+                countText={`${preceptorFeedbacks.length} รายการ`}
+                isExpanded={isSectionExpanded('preceptorFeedbacks')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<PreceptorFeedback>
               title="ผลประเมินอาจารย์แพทย์และบรรยากาศการสอน"
               subtitle="ตรวจสอบ แก้ไข หรือลบข้อความประเมินอาจารย์แพทย์"
@@ -1726,10 +2694,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบบันทึกประเมินอาจารย์แล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {/* 2. CALENDAR & ANNOUNCEMENTS */}
-          {domain === 'calendar' && subEntity === 'conferences' && (
+            {isSectionVisible('conferences') && (
+              <AdminAccordionSection
+                sectionId="conferences"
+                title="ปฏิทินกิจกรรมวิชาการ (Morning Report / Grand Round / M&M)"
+                subtitle="เพิ่ม แก้ไข หรือลบกิจกรรมวิชาการประจำวันและปฏิทินการสอนของศูนย์แพทยฯ"
+                countText={`${conferences.length} รายการ`}
+                isExpanded={isSectionExpanded('conferences')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<ConferenceEvent>
               title="ปฏิทินกิจกรรมวิชาการ (Morning Report / Grand Round / M&M)"
               subtitle="เพิ่ม แก้ไข หรือลบกิจกรรมวิชาการประจำวันและปฏิทินการสอนของศูนย์แพทยฯ"
@@ -1787,10 +2763,31 @@ export function AdminBackOfficeModal({
                 onNotify('ลบกิจกรรมวิชาการออกจากปฏิทินแล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
+          </div>
+        )}
 
-          {/* 3. SHIFTS, LEAVE & ROOMS */}
-          {domain === 'shifts' && subEntity === 'shifts' && (
+        {/* ==================== GROUP 05: ROOMS, EQUIPMENT, SHIFTS & LEAVE ==================== */}
+        {isGroupVisible('group05') && (
+          <div id="admin-group-group05" className="scroll-mt-32 space-y-3.5">
+            <div className="border-b border-slate-200 pb-2">
+              <div className="text-xs font-semibold text-[#0284C7]">หมวด 05</div>
+              <h3 className="font-serif text-lg font-bold text-[#04183B]">
+                {ADMIN_GROUPS[4].label}
+              </h3>
+              <p className="text-xs text-slate-500">{ADMIN_GROUPS[4].subtitle}</p>
+            </div>
+
+            {isSectionVisible('shifts') && (
+              <AdminAccordionSection
+                sectionId="shifts"
+                title="ตารางเวรและการจัดสรรเวรปฏิบัติงาน (Duty Shifts)"
+                subtitle="สร้าง แก้ไข สับเปลี่ยนผู้ขึ้นเวร อนุมัติแลกเวร หรือลบกะเวรได้โดยตรง"
+                countText={`${shifts.length} กะเวร`}
+                isExpanded={isSectionExpanded('shifts')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<DutyShift>
               title="ตารางเวรและการจัดสรรเวรปฏิบัติงาน (Duty Shifts)"
               subtitle="สร้าง แก้ไข สับเปลี่ยนผู้ขึ้นเวร อนุมัติแลกเวร หรือลบกะเวรได้โดยตรง"
@@ -1908,9 +2905,18 @@ export function AdminBackOfficeModal({
               onBatchReplaceItems={onSaveShifts}
               onNotify={onNotify}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'shifts' && subEntity === 'leaveRequests' && (
+            {isSectionVisible('leaveRequests') && (
+              <AdminAccordionSection
+                sectionId="leaveRequests"
+                title="คำร้องขอลาปฏิบัติงานคลินิก (Leave Requests)"
+                subtitle="เพิ่ม แก้ไข อนุมัติ/ไม่อนุมัติ หรือลบใบลาของนักศึกษา"
+                countText={`${leaveRequests.length} ใบลา`}
+                isExpanded={isSectionExpanded('leaveRequests')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<LeaveRequest>
               title="คำร้องขอลาปฏิบัติงานคลินิก (Leave Requests)"
               subtitle="เพิ่ม แก้ไข อนุมัติ/ไม่อนุมัติ หรือลบใบลาของนักศึกษา"
@@ -1991,9 +2997,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบรายการใบลาแล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'shifts' && subEntity === 'roomBookings' && (
+            {isSectionVisible('roomBookings') && (
+              <AdminAccordionSection
+                sectionId="roomBookings"
+                title="การจองห้องประชุม ห้องติว และห้อง Simulation"
+                subtitle="เพิ่ม แก้ไข เปลี่ยนสถานะ จองต่อเนื่องหลายวัน ระบุเหตุผลการจอง หรือลบรายการจองห้องทั้งหมด"
+                countText={`${roomBookings.length} รายการ`}
+                isExpanded={isSectionExpanded('roomBookings')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<RoomBooking>
               title="การจองห้องประชุม ห้องติว และห้อง Simulation"
               subtitle="เพิ่ม แก้ไข เปลี่ยนสถานะ จองต่อเนื่องหลายวัน ระบุเหตุผลการจอง หรือลบรายการจองห้องทั้งหมดในระบบ"
@@ -2163,9 +3178,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบรายการจองห้องแล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'shifts' && subEntity === 'rooms' && (
+            {isSectionVisible('rooms') && (
+              <AdminAccordionSection
+                sectionId="rooms"
+                title="ข้อมูลห้องประชุมและห้องฝึกทักษะ (Clinical Rooms)"
+                subtitle="เพิ่ม แก้ไข หรือลบห้องที่เปิดให้จองในระบบจองทรัพยากร"
+                countText={`${rooms.length} ห้อง`}
+                isExpanded={isSectionExpanded('rooms')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<RoomResource>
               title="ข้อมูลห้องประชุมและห้องฝึกทักษะ (Clinical Rooms)"
               subtitle="เพิ่ม แก้ไข หรือลบห้องที่เปิดให้จองในระบบจองทรัพยากร"
@@ -2225,9 +3249,18 @@ export function AdminBackOfficeModal({
               onBatchReplaceItems={onSaveRooms}
               onNotify={onNotify}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'shifts' && subEntity === 'roomEquipment' && onSaveRoomEquipment && (
+            {isSectionVisible('roomEquipment') && onSaveRoomEquipment && (
+              <AdminAccordionSection
+                sectionId="roomEquipment"
+                title="รายการอุปกรณ์โสตทัศนูปกรณ์และชุดฝึกทักษะประจำห้อง"
+                subtitle="เพิ่ม แก้ไข จำนวนคงคลัง หรือลบรายการอุปกรณ์ที่เปิดให้จองร่วมกับห้องเรียน/ห้องประชุม"
+                countText={`${roomEquipment.length} รายการ`}
+                isExpanded={isSectionExpanded('roomEquipment')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<RoomEquipmentItem>
               title="รายการอุปกรณ์โสตทัศนูปกรณ์และชุดฝึกทักษะประจำห้อง"
               subtitle="เพิ่ม แก้ไข จำนวนคงคลัง หรือลบรายการอุปกรณ์ที่เปิดให้จองร่วมกับห้องเรียน/ห้องประชุม"
@@ -2285,10 +3318,31 @@ export function AdminBackOfficeModal({
               }}
               onNotify={onNotify}
             />
-          )}
+              </AdminAccordionSection>
+            )}
+          </div>
+        )}
 
-          {/* 4. COURSES, QUOTAS & SKILLS */}
-          {domain === 'courses' && subEntity === 'departments' && (
+        {/* ==================== GROUP 06: CURRICULUM, LOGBOOK, LIBRARY, RESEARCH & PERSONNEL ==================== */}
+        {isGroupVisible('group06') && (
+          <div id="admin-group-group06" className="scroll-mt-32 space-y-3.5">
+            <div className="border-b border-slate-200 pb-2">
+              <div className="text-xs font-semibold text-[#0284C7]">หมวด 06</div>
+              <h3 className="font-serif text-lg font-bold text-[#04183B]">
+                {ADMIN_GROUPS[5].label}
+              </h3>
+              <p className="text-xs text-slate-500">{ADMIN_GROUPS[5].subtitle}</p>
+            </div>
+
+            {isSectionVisible('departments') && (
+              <AdminAccordionSection
+                sectionId="departments"
+                title="รายละเอียดรายวิชาและกลุ่มงานคลินิก (Course & Department Syllabus)"
+                subtitle="เพิ่ม แก้ไข หรือลบโครงสร้างรายวิชา จำนวนสัปดาห์ หน่วยกิต อาจารย์ผู้รับผิดชอบ และเกณฑ์หัตถการ/EPA"
+                countText={`${departments.length} กลุ่มงาน`}
+                isExpanded={isSectionExpanded('departments')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<ClinicalDepartment>
               title="รายละเอียดรายวิชาและกลุ่มงานคลินิก (Course & Department Syllabus)"
               subtitle="เพิ่ม แก้ไข หรือลบโครงสร้างรายวิชา จำนวนสัปดาห์ หน่วยกิต อาจารย์ผู้รับผิดชอบ และเกณฑ์หัตถการ/EPA"
@@ -2375,9 +3429,18 @@ export function AdminBackOfficeModal({
               onBatchReplaceItems={onSaveDepartments}
               onNotify={onNotify}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'courses' && subEntity === 'quotas' && (
+            {isSectionVisible('quotas') && (
+              <AdminAccordionSection
+                sectionId="quotas"
+                title="เกณฑ์หัตถการบังคับก่อนสำเร็จการศึกษา (Procedure Quotas)"
+                subtitle="เพิ่ม แก้ไข จำนวนเป้าหมาย หรือลบรายการหัตถการบังคับ"
+                countText={`${quotas.length} รายการ`}
+                isExpanded={isSectionExpanded('quotas')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<ProcedureQuota>
               title="เกณฑ์หัตถการบังคับก่อนสำเร็จการศึกษา (Procedure Quotas)"
               subtitle="เพิ่ม แก้ไข จำนวนเป้าหมาย หรือลบรายการหัตถการบังคับ"
@@ -2437,9 +3500,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบเกณฑ์หัตถการบังคับแล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'courses' && subEntity === 'clinicalSkills' && (
+            {isSectionVisible('clinicalSkills') && (
+              <AdminAccordionSection
+                sectionId="clinicalSkills"
+                title="รายการทักษะทางคลินิก (Clinical Skills Mastery Checklist)"
+                subtitle="เพิ่ม แก้ไข หรือลบทักษะทางคลินิกและระดับความชำนาญตามเกณฑ์แพทยสภา"
+                countText={`${clinicalSkills.length} ทักษะ`}
+                isExpanded={isSectionExpanded('clinicalSkills')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<ClinicalSkillMasteryItem>
               title="รายการทักษะทางคลินิก (Clinical Skills Mastery Checklist)"
               subtitle="เพิ่ม แก้ไข หรือลบทักษะทางคลินิกและระดับความชำนาญตามเกณฑ์แพทยสภา"
@@ -2523,10 +3595,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบทักษะทางคลินิกแล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {/* 5. LOGBOOK, CPG, LIBRARY, RESEARCH & WELFARE */}
-          {domain === 'resources' && subEntity === 'logbookEntries' && (
+            {isSectionVisible('logbookEntries') && (
+              <AdminAccordionSection
+                sectionId="logbookEntries"
+                title="รายการบันทึกประสบการณ์ทางคลินิก (E-Logbook)"
+                subtitle="เพิ่ม แก้ไข อนุมัติ/ส่งกลับแก้ไข หรือลบรายการ E-Logbook ในระบบ"
+                countText={`${logbookEntries.length} เคส`}
+                isExpanded={isSectionExpanded('logbookEntries')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<LogbookEntry>
               title="รายการบันทึกประสบการณ์ทางคลินิก (E-Logbook)"
               subtitle="เพิ่ม แก้ไข อนุมัติ/ส่งกลับแก้ไข หรือลบรายการ E-Logbook ในระบบ"
@@ -2625,9 +3705,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบรายการ E-Logbook แล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'resources' && subEntity === 'cpgProtocols' && (
+            {isSectionVisible('cpgProtocols') && (
+              <AdminAccordionSection
+                sectionId="cpgProtocols"
+                title="แนวทางเวชปฏิบัติ รพ.สุรินทร์ (Surin CPG Protocols)"
+                subtitle="เพิ่ม แก้ไข หรือลบคู่มือ CPG ประจำศูนย์แพทยฯ"
+                countText={`${cpgProtocols.length} แนวทาง`}
+                isExpanded={isSectionExpanded('cpgProtocols')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<CpgProtocol>
               title="แนวทางเวชปฏิบัติ รพ.สุรินทร์ (Surin CPG Protocols)"
               subtitle="เพิ่ม แก้ไข หรือลบคู่มือ CPG ประจำศูนย์แพทยฯ"
@@ -2696,9 +3785,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบแนวทาง CPG แล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'resources' && subEntity === 'referenceMaterials' && (
+            {isSectionVisible('referenceMaterials') && (
+              <AdminAccordionSection
+                sectionId="referenceMaterials"
+                title="ตำราแพทย์ คู่มือ และอุปกรณ์ห้องสมุดศูนย์แพทยฯ"
+                subtitle="เพิ่ม แก้ไข จำนวนเล่ม/ชุด หรือลบสื่อการเรียนรู้"
+                countText={`${referenceMaterials.length} รายการ`}
+                isExpanded={isSectionExpanded('referenceMaterials')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<ClinicalReferenceMaterial>
               title="ตำราแพทย์ คู่มือ และอุปกรณ์ห้องสมุดศูนย์แพทยฯ"
               subtitle="เพิ่ม แก้ไข จำนวนเล่ม/ชุด หรือลบสื่อการเรียนรู้"
@@ -2770,9 +3868,18 @@ export function AdminBackOfficeModal({
               onBatchReplaceItems={onSaveReferenceMaterials}
               onNotify={onNotify}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'resources' && subEntity === 'researchProjects' && (
+            {isSectionVisible('researchProjects') && (
+              <AdminAccordionSection
+                sectionId="researchProjects"
+                title="โครงการวิจัยและงานวิชาการ (IRB & Research)"
+                subtitle="เพิ่ม แก้ไข ปรับสถานะ IRB หรือลบโครงการวิจัย"
+                countText={`${researchProjects.length} โครงการ`}
+                isExpanded={isSectionExpanded('researchProjects')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<ResearchProject>
               title="โครงการวิจัยและงานวิชาการ (IRB & Research)"
               subtitle="เพิ่ม แก้ไข ปรับสถานะ IRB หรือลบโครงการวิจัย"
@@ -2838,9 +3945,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบโครงการวิจัยแล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'resources' && subEntity === 'welfareRequests' && (
+            {isSectionVisible('welfareRequests') && (
+              <AdminAccordionSection
+                sectionId="welfareRequests"
+                title="คำร้องสวัสดิการ หอพัก และนัดพบอาจารย์ที่ปรึกษา"
+                subtitle="เพิ่ม แก้ไข ปรับสถานะ หรือลบคำร้องสวัสดิการ"
+                countText={`${welfareRequests.length} คำร้อง`}
+                isExpanded={isSectionExpanded('welfareRequests')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<WelfareRequest>
               title="คำร้องสวัสดิการ หอพัก และนัดพบอาจารย์ที่ปรึกษา"
               subtitle="เพิ่ม แก้ไข ปรับสถานะ หรือลบคำร้องสวัสดิการ"
@@ -2904,9 +4020,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบคำร้องสวัสดิการแล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'resources' && subEntity === 'bedsideCheckIns' && (
+            {isSectionVisible('bedsideCheckIns') && (
+              <AdminAccordionSection
+                sectionId="bedsideCheckIns"
+                title="ประวัติการสแกน QR ข้างเตียงและราวด์วอร์ด (Bedside Check-ins)"
+                subtitle="แก้ไขหรือลบบันทึกเคสข้างเตียงผู้ป่วยในระบบ"
+                countText={`${bedsideCheckIns.length} บันทึก`}
+                isExpanded={isSectionExpanded('bedsideCheckIns')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<BedsideCheckInRecord>
               title="ประวัติการสแกน QR ข้างเตียงและราวด์วอร์ด (Bedside Check-ins)"
               subtitle="แก้ไขหรือลบบันทึกเคสข้างเตียงผู้ป่วยในระบบ"
@@ -2988,10 +4113,18 @@ export function AdminBackOfficeModal({
                 onNotify('ลบบันทึกเคสข้างเตียงแล้ว');
               }}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {/* 5B. CLINICAL PERSONNEL & COHORT STUDENTS */}
-          {domain === 'personnel' && subEntity === 'clinicalPersonnel' && (
+            {isSectionVisible('clinicalPersonnel') && (
+              <AdminAccordionSection
+                sectionId="clinicalPersonnel"
+                title="ทำเนียบแพทย์ Intern · แพทย์พี่เลี้ยง · แพทย์ประจำบ้าน"
+                subtitle="เพิ่ม แก้ไข หรือลบรูปถ่ายและข้อมูลแพทย์แต่ละชั้นปี วอร์ดปัจจุบัน และเลขที่ใบประกอบวิชาชีพ"
+                countText={`${clinicalPersonnel.length} ท่าน`}
+                isExpanded={isSectionExpanded('clinicalPersonnel')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<ClinicalPersonnelRecord>
               title="ทำเนียบแพทย์ Intern · แพทย์พี่เลี้ยง · แพทย์ประจำบ้าน"
               subtitle="เพิ่ม แก้ไข หรือลบรูปถ่ายและข้อมูลแพทย์แต่ละชั้นปี วอร์ดปัจจุบัน เลขที่ใบประกอบวิชาชีพ และข้อมูลพื้นฐาน"
@@ -3123,9 +4256,18 @@ export function AdminBackOfficeModal({
               onBatchReplaceItems={onSaveClinicalPersonnel}
               onNotify={onNotify}
             />
-          )}
+              </AdminAccordionSection>
+            )}
 
-          {domain === 'personnel' && subEntity === 'cohortStudents' && (
+            {isSectionVisible('cohortStudents') && (
+              <AdminAccordionSection
+                sectionId="cohortStudents"
+                title="ทำเนียบรายชื่อนักศึกษาแพทย์ชั้นคลินิก (ชั้นปีที่ 4–6)"
+                subtitle="เพิ่ม แก้ไข หรือลบรูปถ่ายและรายชื่อนักศึกษาแพทย์แต่ละชั้นปี ยอดรวมบนหน้าหลักจะอัปเดตอัตโนมัติ"
+                countText={`${cohortStudents.length} คน`}
+                isExpanded={isSectionExpanded('cohortStudents')}
+                onToggle={toggleSection}
+              >
             <AdminEntityCrudList<CohortStudentRecord>
               title="ทำเนียบรายชื่อนักศึกษาแพทย์ชั้นคลินิก (ชั้นปีที่ 4–6)"
               subtitle="เพิ่ม แก้ไข หรือลบรูปถ่ายและรายชื่อนักศึกษาแพทย์แต่ละชั้นปี ยอดรวมบนแดชบอร์ดหน้าหลักจะอัปเดตอัตโนมัติ"
@@ -3232,396 +4374,26 @@ export function AdminBackOfficeModal({
               onBatchReplaceItems={onSaveCohortStudents}
               onNotify={onNotify}
             />
-          )}
-
-          {/* 6. SYSTEM, MEMBERS, QR & BACKUP */}
-          {domain === 'system' && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenAuthManage();
-                  }}
-                  className="p-5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-left space-y-2 cursor-pointer transition-colors"
-                >
-                  <div className="w-9 h-9 rounded-lg bg-[#091A32] text-[#2DD4BF] flex items-center justify-center">
-                    <UserCog className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <div className="text-sm font-semibold text-slate-900">
-                    จัดการสมาชิกและออกรหัสผ่าน (Member CRUD)
-                  </div>
-                  <p className="text-xs text-slate-600">
-                    เพิ่ม แก้ไข ลบ บัญชีนักศึกษา อาจารย์ นักวิชาการ และแอดมิน พร้อมออกรหัสผ่านเริ่มต้น
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenQrGenerator();
-                  }}
-                  className="p-5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-left space-y-2 cursor-pointer transition-colors"
-                >
-                  <div className="w-9 h-9 rounded-lg bg-[#0F766E] text-white flex items-center justify-center">
-                    <QrCode className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <div className="text-sm font-semibold text-slate-900">
-                    จัดการ QR Code หอผู้ป่วยและหัตถการ ({customQrStations.length})
-                  </div>
-                  <p className="text-xs text-slate-600">
-                    สร้าง พิมพ์ป้าย เปิด/ปิดใช้งานชั่วคราว และลบจุดเช็กอิน QR Code
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenSheetsSync();
-                  }}
-                  className="p-5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-left space-y-2 cursor-pointer transition-colors"
-                >
-                  <div className="w-9 h-9 rounded-lg bg-[#0F2A4A] text-white flex items-center justify-center">
-                    <Database className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <div className="text-sm font-semibold text-slate-900">
-                    ซิงค์ฐานข้อมูล Google Sheets (Cloud Sync)
-                  </div>
-                  <p className="text-xs text-slate-600">
-                    Push / Pull ข้อมูลทั้งหมดไปยัง Google Apps Script & Google Sheets ของศูนย์แพทยฯ
-                  </p>
-                </button>
-              </div>
-
-              {/* QR Stations inline quick toggle/delete */}
-              <AdminEntityCrudList<FacultyGeneratedQrStation>
-                title="รายการ QR Code เช็กอินทั้งหมดในระบบ"
-                subtitle="แอดมินสามารถแก้ไข ปิดใช้งานชั่วคราว หรือลบ QR Code หอผู้ป่วยและหัตถการได้โดยตรง"
-                items={customQrStations}
-                getId={(q) => q.id}
-                getBadge={(q) => `${q.code} · ${q.isActive ? 'เปิดใช้งาน' : 'ปิดชั่วคราว'}`}
-                getTitle={(q) => (q.kind === 'procedure' ? q.procedureName ?? q.wardOrUnit : q.wardOrUnit)}
-                getMeta={(q) => `${q.department} · ผู้กำกับ: ${q.supervisingStaff} · สแกนแล้ว ${q.checkInCount} ครั้ง`}
-                fields={[
-                  { key: 'code', label: 'รหัส QR', type: 'text', required: true, readOnlyOnEdit: true },
-                  {
-                    key: 'kind',
-                    label: 'ประเภท',
-                    type: 'select',
-                    options: [
-                      { value: 'ward', label: 'หอผู้ป่วย / เวร' },
-                      { value: 'procedure', label: 'หัตถการทางคลินิก' },
-                    ],
-                  },
-                  { key: 'department', label: 'กลุ่มงาน', type: 'text', required: true },
-                  { key: 'wardOrUnit', label: 'หอผู้ป่วย / จุดปฏิบัติงาน', type: 'text', required: true },
-                  { key: 'procedureName', label: 'ชื่อหัตถการ (กรณีเป็น QR หัตถการ)', type: 'text' },
-                  { key: 'supervisingStaff', label: 'อาจารย์ผู้กำกับ', type: 'text', required: true },
-                  { key: 'isActive', label: 'เปิดใช้งานให้สแกนได้ (Active)', type: 'checkbox' },
-                ]}
-                createDefaults={() => ({
-                  code: `ADMIN-${Date.now().toString().slice(-4)}`,
-                  kind: 'ward',
-                  department: departments[0]?.nameTh ?? 'กลุ่มงานอายุรศาสตร์',
-                  wardOrUnit: 'หอผู้ป่วยอายุรกรรมชาย 1',
-                  procedureName: '',
-                  supervisingStaff: currentUserName,
-                  isActive: true,
-                })}
-                toFormValues={(q) => ({
-                  code: q.code,
-                  kind: q.kind,
-                  department: q.department,
-                  wardOrUnit: q.wardOrUnit,
-                  procedureName: q.procedureName ?? '',
-                  supervisingStaff: q.supervisingStaff,
-                  isActive: q.isActive,
-                })}
-                fromFormValues={(v, existing) => ({
-                  id: existing?.id ?? `fq-${Date.now()}`,
-                  code: String(v.code).trim(),
-                  kind: v.kind as FacultyGeneratedQrStation['kind'],
-                  department: String(v.department).trim(),
-                  wardOrUnit: String(v.wardOrUnit).trim(),
-                  procedureName: String(v.procedureName ?? '').trim() || undefined,
-                  clinicalSetting: existing?.clinicalSetting ?? 'IPD',
-                  defaultRole: existing?.defaultRole ?? 'Perform',
-                  shiftType: existing?.shiftType ?? 'เวรปฏิบัติงานหอผู้ป่วย (QR Check-in)',
-                  supervisingStaff: String(v.supervisingStaff).trim(),
-                  createdBy: existing?.createdBy ?? currentUserName,
-                  createdAt: existing?.createdAt ?? '24 พ.ย. 2569',
-                  isActive: Boolean(v.isActive),
-                  checkInCount: existing?.checkInCount ?? 0,
-                })}
-                onCreate={(item) => {
-                  onSaveCustomQrStations([item, ...customQrStations]);
-                  onNotify(`สร้าง QR ${item.code} เรียบร้อยแล้ว`);
-                }}
-                onUpdate={(item) => {
-                  onSaveCustomQrStations(customQrStations.map((x) => (x.id === item.id ? item : x)));
-                  onNotify(`อัปเดตสถานะ QR ${item.code} เรียบร้อยแล้ว`);
-                }}
-                onDelete={(id) => {
-                  onSaveCustomQrStations(customQrStations.filter((x) => x.id !== id));
-                  onNotify('ลบรายการ QR Code แล้ว');
-                }}
-              />
-
-              {/* PDPA Data Subject Rights Requests Management */}
-              <div className="bg-white border border-sky-200 rounded-xl p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#04183B] flex items-center gap-2">
-                      <Shield className="w-4 h-4 text-[#0D9488]" aria-hidden="true" />
-                      <span>คำร้องขอใช้สิทธิเจ้าของข้อมูลส่วนบุคคล PDPA ({pdpaRequests.length})</span>
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      ตรวจสอบและบันทึกผลการดำเนินการคำร้องขอสำเนา แก้ไข หรือระงับใช้ข้อมูลของสมาชิก ศพค.
-                    </p>
-                  </div>
-                </div>
-
-                {pdpaRequests.length === 0 ? (
-                  <div className="text-xs text-slate-500 py-4 text-center bg-slate-50 rounded-lg border border-slate-200">
-                    ยังไม่มีคำร้องขอใช้สิทธิ PDPA ค้างพิจารณาในระบบ
-                  </div>
-                ) : (
-                  <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg overflow-hidden">
-                    {pdpaRequests.map((req) => {
-                      const noteDraft =
-                        pdpaNotesDraft[req.id] ?? req.resolutionNote ?? '';
-                      return (
-                        <div key={req.id} className="p-4 space-y-2.5 text-xs bg-white">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="font-semibold text-slate-900">
-                              {req.requesterName}{' '}
-                              <span className="font-mono text-slate-500">
-                                (@{req.requesterUsername} · {req.requesterRole})
-                              </span>
-                            </div>
-                            <span
-                              className={`px-2 py-0.5 text-[11px] font-semibold rounded-md border ${
-                                req.status === 'ดำเนินการแล้ว'
-                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                  : req.status === 'กำลังตรวจสอบ'
-                                    ? 'bg-sky-50 text-[#08347A] border-sky-200'
-                                    : req.status === 'ปฏิเสธคำร้อง'
-                                      ? 'bg-rose-50 text-rose-800 border-rose-200'
-                                      : 'bg-amber-50 text-amber-800 border-amber-200'
-                              }`}
-                            >
-                              {req.status}
-                            </span>
-                          </div>
-                          <div className="text-slate-700">{req.detail}</div>
-                          <div className="text-[11px] text-slate-500 tabular-nums">
-                            ประเภท: {req.requestType} · ยื่นเมื่อ {req.submittedAtLabel}
-                            {req.resolvedBy ? ` · ผู้ดำเนินการ: ${req.resolvedBy}` : ''}
-                          </div>
-                          {onResolvePdpaRequest && (
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
-                              <input
-                                type="text"
-                                value={noteDraft}
-                                onChange={(e) =>
-                                  setPdpaNotesDraft((prev) => ({
-                                    ...prev,
-                                    [req.id]: e.target.value,
-                                  }))
-                                }
-                                placeholder="หมายเหตุผลการตรวจสอบ / เลขที่เอกสารตอบกลับ..."
-                                className="flex-1 px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-md"
-                              />
-                              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                                {(
-                                  [
-                                    'กำลังตรวจสอบ',
-                                    'ดำเนินการแล้ว',
-                                    'ปฏิเสธคำร้อง',
-                                  ] as PdpaRightRequestStatus[]
-                                ).map((nextStatus) => (
-                                  <button
-                                    key={nextStatus}
-                                    type="button"
-                                    onClick={() =>
-                                      void onResolvePdpaRequest(req.id, nextStatus, noteDraft)
-                                    }
-                                    className={`px-2.5 py-1.5 text-[11px] font-medium rounded-md border cursor-pointer ${
-                                      nextStatus === 'ดำเนินการแล้ว'
-                                        ? 'bg-emerald-700 text-white border-emerald-700 hover:bg-emerald-800'
-                                        : nextStatus === 'ปฏิเสธคำร้อง'
-                                          ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                                          : 'bg-sky-50 text-[#08347A] border-sky-200 hover:bg-sky-100'
-                                    }`}
-                                  >
-                                    {nextStatus}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Backup / Restore / Factory Reset */}
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4">
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    สำรองข้อมูล กู้คืน และรีเซ็ตระบบ (Portal Backup & Restore)
-                  </h3>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    ส่งออกข้อมูลทั้งหมดในพอร์ทัลเป็นไฟล์ JSON เพื่อสำรองไว้ หรือนำเข้าไฟล์ JSON เพื่อกู้คืนข้อมูลทั้งระบบ
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={onExportFullBackup}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#091A32] hover:bg-[#0F2A4A] rounded-lg cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>ส่งออก Backup ทั้งระบบ (.json)</span>
-                  </button>
-
-                  <input
-                    ref={backupFileInputRef}
-                    type="file"
-                    accept="application/json,.json"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        onImportFullBackup(String(reader.result ?? ''));
-                      };
-                      reader.readAsText(file);
-                      e.target.value = '';
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => backupFileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer"
-                  >
-                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>นำเข้า Backup (.json)</span>
-                  </button>
-
-                  {!confirmFactoryReset ? (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmFactoryReset(true)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 rounded-lg cursor-pointer"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>รีเซ็ตข้อมูลกลับค่าเริ่มต้นทั้งหมด</span>
-                    </button>
-                  ) : (
-                    <div className="inline-flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5">
-                      <span className="text-xs font-medium text-rose-800">
-                        ยืนยันรีเซ็ตข้อมูลทั้งหมด?
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onResetFactoryDefaults();
-                          setConfirmFactoryReset(false);
-                        }}
-                        className="px-2.5 py-1 text-xs font-semibold text-white bg-rose-700 hover:bg-rose-800 rounded cursor-pointer"
-                      >
-                        ยืนยันรีเซ็ต
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmFactoryReset(false)}
-                        className="px-2.5 py-1 text-xs text-slate-700 bg-white border border-slate-300 rounded cursor-pointer"
-                      >
-                        ยกเลิก
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+              </AdminAccordionSection>
+            )}
+          </div>
+        )}
       </div>
+    </div>
+  );
 
-      <CsvImportModal
-        isOpen={csvWizardOpen}
-        onClose={() => setCsvWizardOpen(false)}
-        initialPresetKey={
-          (subEntity === 'cohortStudents' ||
-          subEntity === 'clinicalPersonnel' ||
-          subEntity === 'supportStaff' ||
-          subEntity === 'executives' ||
-          subEntity === 'departments' ||
-          subEntity === 'shifts' ||
-          subEntity === 'activityEvents' ||
-          subEntity === 'announcements' ||
-          subEntity === 'exams' ||
-          subEntity === 'rooms' ||
-          subEntity === 'referenceMaterials'
-            ? subEntity
-            : 'cohortStudents') as CsvImportPresetKey
-        }
-        datasets={{
-          cohortStudents: {
-            currentItems: cohortStudents,
-            onSave: (next) => onSaveCohortStudents(next as CohortStudentRecord[]),
-          },
-          clinicalPersonnel: {
-            currentItems: clinicalPersonnel,
-            onSave: (next) => onSaveClinicalPersonnel(next as ClinicalPersonnelRecord[]),
-          },
-          supportStaff: {
-            currentItems: supportStaff,
-            onSave: (next) => onSaveSupportStaff(next as SupportStaffRecord[]),
-          },
-          executives: {
-            currentItems: executives,
-            onSave: (next) => onSaveExecutives(next as ExecutiveLeaderRecord[]),
-          },
-          departments: {
-            currentItems: departments,
-            onSave: (next) => onSaveDepartments(next as ClinicalDepartment[]),
-          },
-          shifts: {
-            currentItems: shifts,
-            onSave: (next) => onSaveShifts(next as DutyShift[]),
-          },
-          activityEvents: {
-            currentItems: activityEvents,
-            onSave: (next) => onSaveActivityEvents(next as ActivityCalendarEvent[]),
-          },
-          announcements: {
-            currentItems: announcements,
-            onSave: (next) => onSaveAnnouncements(next as Announcement[]),
-          },
-          exams: {
-            currentItems: exams,
-            onSave: (next) => onSaveExams(next as OsceExam[]),
-          },
-          rooms: {
-            currentItems: rooms,
-            onSave: (next) => onSaveRooms(next as RoomResource[]),
-          },
-          referenceMaterials: {
-            currentItems: referenceMaterials,
-            onSave: (next) => onSaveReferenceMaterials(next as ClinicalReferenceMaterial[]),
-          },
-        }}
-        onNotify={onNotify}
-      />
+  if (isPageMode) {
+    return workspaceContent;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-2 sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-label="ศูนย์บริหารจัดการระบบแอดมินครบวงจร (All-in-One Admin Console)"
+    >
+      {workspaceContent}
     </div>
   );
 }

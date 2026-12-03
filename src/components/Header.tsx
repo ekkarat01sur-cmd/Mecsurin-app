@@ -25,6 +25,9 @@ interface HeaderProps {
   activeTab: ActiveTab;
   homeSubSection?: HomeSubSection;
   isAuthenticated?: boolean;
+  siteName?: string;
+  siteShortName?: string;
+  logoUrl?: string;
   onSelectTab: (tab: ActiveTab) => void;
   onSelectHomeSubSection?: (sub: HomeSubSection) => void;
   onOpenNewLogbook: () => void;
@@ -143,6 +146,9 @@ export function Header({
   activeTab,
   homeSubSection = 'all',
   isAuthenticated = true,
+  siteName = 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
+  siteShortName = 'ศพค. โรงพยาบาลสุรินทร์',
+  logoUrl,
   onSelectTab,
   onSelectHomeSubSection,
   onOpenNewLogbook,
@@ -187,19 +193,21 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] bg-gradient-to-r from-[#04193E]/95 via-[#08347A]/95 to-[#0B46A0]/95 backdrop-blur-xl border-b border-sky-300/20 shadow-[0_8px_28px_-10px_rgba(4,25,62,0.55)]">
+    <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] med-header-surface backdrop-blur-xl shadow-[0_8px_28px_-10px_rgba(4,25,62,0.55)]">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 sm:gap-8">
         {/* Zone 1: Institutional emblem & single-line wordmark */}
         <button
           type="button"
           onClick={() => handleNavClick('overview')}
-          className="inline-flex items-center gap-2.5 text-left font-serif text-base sm:text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer hover:text-[#7DD3FC] transition-colors group"
+          className="inline-flex items-center gap-2.5 text-left font-serif text-base sm:text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer hover:opacity-90 transition-opacity group max-w-[68vw] sm:max-w-[360px]"
         >
           <AgencyLogo
             size="sm"
+            logoUrl={logoUrl}
+            alt={`โลโก้ ${siteName}`}
             className="transition-transform duration-200 group-hover:scale-105"
           />
-          <span>ศพค. โรงพยาบาลสุรินทร์</span>
+          <span className="truncate">{siteShortName || siteName}</span>
         </button>
 
         {/* Zone 2: 5 concise single-line text nav links (with Overview categorized mega-menu) */}
@@ -227,7 +235,7 @@ export function Header({
                     <span>{item.label}</span>
                     {isActive && (
                       <span
-                        className="absolute inset-x-0 -bottom-[1px] h-[2.5px] bg-gradient-to-r from-[#38BDF8] via-[#7DD3FC] to-[#FBBF24] rounded-t-xs shadow-[0_0_10px_rgba(56,189,248,0.7)]"
+                        className="absolute inset-x-0 -bottom-[1px] h-[2.5px] med-nav-underline rounded-t-xs shadow-[0_0_10px_rgba(56,189,248,0.55)]"
                         aria-hidden="true"
                       />
                     )}
@@ -237,7 +245,7 @@ export function Header({
                     onClick={() => setOverviewDropdownOpen((prev) => !prev)}
                     aria-label="เปิดซับเมนูหน้าหลัก"
                     aria-expanded={overviewDropdownOpen}
-                    className="p-1 text-sky-200 hover:text-white cursor-pointer"
+                    className="p-1 text-white/75 hover:text-white cursor-pointer"
                   >
                     <ChevronDown
                       className={`w-3.5 h-3.5 transition-transform ${
@@ -249,25 +257,25 @@ export function Header({
 
                   {overviewDropdownOpen && (
                     <div className="absolute left-0 top-full pt-2 w-[720px] max-w-[92vw] z-50 animate-med-fade-up">
-                      <div className="bg-white rounded-2xl border border-sky-200 shadow-2xl overflow-hidden">
-                        <div className="px-5 py-3 bg-gradient-to-r from-[#04183B] to-[#08347A] text-white flex items-center justify-between gap-4">
-                          <div className="text-xs font-semibold text-[#7DD3FC]">
-                            ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์ · หมวดหมู่เมนูหน้าหลัก
+                      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+                        <div className="px-5 py-3 med-hero-surface text-white flex items-center justify-between gap-4">
+                          <div className="text-xs font-semibold med-text-accent-soft truncate">
+                            {siteName} · หมวดหมู่เมนูหน้าหลัก
                           </div>
                           <button
                             type="button"
                             onClick={() => handleNavClick('library')}
-                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/90 hover:text-[#7DD3FC] cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/90 hover:text-white cursor-pointer whitespace-nowrap shrink-0"
                           >
                             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>คลัง CPG & ตำราแพทย์</span>
                           </button>
                         </div>
 
-                        <div className="p-4 grid grid-cols-3 gap-4 max-h-[72vh] overflow-y-auto bg-sky-50/35">
+                        <div className="p-4 grid grid-cols-3 gap-4 max-h-[72vh] overflow-y-auto bg-slate-50/70">
                           {HOME_MEGA_MENU_GROUPS.map((group) => (
                             <div key={group.groupTitle} className="space-y-2">
-                              <div className="px-2 pb-1.5 border-b border-sky-200/80 text-[11px] font-bold text-[#08347A]">
+                              <div className="px-2 pb-1.5 border-b border-slate-200 text-[11px] font-bold med-text-primary">
                                 {group.groupTitle}
                               </div>
                               <div className="space-y-1">
@@ -282,13 +290,13 @@ export function Header({
                                       onClick={() => handleSubNavClick(sub.id)}
                                       className={`w-full text-left px-2.5 py-2 rounded-xl transition-colors cursor-pointer flex items-start gap-2.5 ${
                                         subActive
-                                          ? 'bg-[#08347A] text-white shadow-xs'
-                                          : 'bg-white/80 text-slate-700 border border-transparent hover:border-sky-200 hover:bg-white hover:text-[#08347A]'
+                                          ? 'med-submenu-active shadow-xs'
+                                          : 'bg-white/90 text-slate-700 border border-transparent hover:border-slate-200 hover:bg-white'
                                       }`}
                                     >
                                       <Icon
                                         className={`w-4 h-4 shrink-0 mt-0.5 ${
-                                          subActive ? 'text-[#38BDF8]' : 'text-[#0284C7]'
+                                          subActive ? 'med-text-accent-soft' : 'med-text-accent'
                                         }`}
                                         aria-hidden="true"
                                       />
@@ -333,7 +341,7 @@ export function Header({
                 )}
                 {isActive && (
                   <span
-                    className="absolute inset-x-0 -bottom-[1px] h-[2.5px] bg-gradient-to-r from-[#38BDF8] via-[#7DD3FC] to-[#FBBF24] rounded-t-xs shadow-[0_0_10px_rgba(56,189,248,0.7)]"
+                    className="absolute inset-x-0 -bottom-[1px] h-[2.5px] med-nav-underline rounded-t-xs shadow-[0_0_10px_rgba(56,189,248,0.55)]"
                     aria-hidden="true"
                   />
                 )}
@@ -348,7 +356,7 @@ export function Header({
             <button
               type="button"
               onClick={onOpenNewLogbook}
-              className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-all duration-200 shadow-[0_4px_16px_-4px_rgba(56,189,248,0.65)] whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold med-cta-primary rounded-lg transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer"
             >
               บันทึกหัตถการ
             </button>
@@ -356,7 +364,7 @@ export function Header({
             <button
               type="button"
               onClick={() => onOpenAuthLogin?.()}
-              className="inline-flex items-center justify-center px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-all duration-200 shadow-[0_4px_16px_-4px_rgba(56,189,248,0.65)] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold med-cta-primary rounded-lg transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer"
             >
               เข้าสู่ระบบ
             </button>
@@ -365,7 +373,7 @@ export function Header({
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="lg:hidden inline-flex items-center justify-center w-11 h-11 text-sky-100 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 text-white/85 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
             aria-label={mobileMenuOpen ? 'ปิดเมนูนำทาง' : 'เปิดเมนูนำทาง'}
             aria-expanded={mobileMenuOpen}
           >
@@ -376,7 +384,7 @@ export function Header({
 
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-sky-300/15 bg-[#051F4B] px-4 py-4 space-y-3 animate-med-fade-up max-h-[82vh] overflow-y-auto">
+        <div className="lg:hidden med-drawer-surface px-4 py-4 space-y-3 animate-med-fade-up max-h-[82vh] overflow-y-auto">
           <nav className="flex flex-col space-y-1.5" aria-label="เมนูหลักมือถือ">
             {NAV_ITEMS.map((item) => {
               const isActive = activeTab === item.id;
@@ -448,7 +456,7 @@ export function Header({
                   setMobileMenuOpen(false);
                   onOpenNewLogbook();
                 }}
-                className="w-full px-4 py-2.5 text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-colors cursor-pointer"
+                className="w-full px-4 py-2.5 text-sm font-semibold med-cta-primary rounded-lg transition-colors cursor-pointer"
               >
                 บันทึกหัตถการ
               </button>
@@ -459,7 +467,7 @@ export function Header({
                   setMobileMenuOpen(false);
                   onOpenAuthLogin?.();
                 }}
-                className="w-full px-4 py-2.5 text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-colors cursor-pointer"
+                className="w-full px-4 py-2.5 text-sm font-semibold med-cta-primary rounded-lg transition-colors cursor-pointer"
               >
                 เข้าสู่ระบบ (E-Logbook · แบบประเมิน)
               </button>

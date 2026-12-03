@@ -25,6 +25,7 @@ export interface CsvDatasetBinding {
 
 interface CsvImportModalProps {
   isOpen: boolean;
+  embedded?: boolean;
   onClose: () => void;
   initialPresetKey: CsvImportPresetKey;
   lockedPreset?: boolean;
@@ -48,6 +49,7 @@ const PRESET_ORDER: CsvImportPresetKey[] = [
 
 export function CsvImportModal({
   isOpen,
+  embedded = false,
   onClose,
   initialPresetKey,
   lockedPreset = false,
@@ -163,14 +165,8 @@ export function CsvImportModal({
     onClose();
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-3 sm:p-5"
-      role="dialog"
-      aria-modal="true"
-      aria-label="นำเข้าข้อมูลจากไฟล์ CSV"
-    >
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+  const cardContent = (
+      <div className={embedded ? 'bg-white border border-slate-200 rounded-xl w-full flex flex-col overflow-hidden' : 'bg-white border border-slate-200 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden'}>
         {/* Header */}
         <div className="px-5 sm:px-6 py-4 bg-[#04183B] text-white flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -187,14 +183,16 @@ export function CsvImportModal({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="ปิดหน้าต่าง"
-            className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-sky-200 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="ปิดหน้าต่าง"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-sky-200 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         {/* Dataset Switcher (when multi-dataset) */}
@@ -484,13 +482,15 @@ export function CsvImportModal({
             ข้อมูลจะถูกบันทึกลงระบบฐานข้อมูลและอัปเดตหน้าเว็บไซต์ทันทีหลังยืนยัน
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer"
-            >
-              ยกเลิก
-            </button>
+            {!embedded && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer"
+              >
+                ยกเลิก
+              </button>
+            )}
             <button
               type="button"
               disabled={!activeBinding || parsedResult.validItems.length === 0}
@@ -505,6 +505,20 @@ export function CsvImportModal({
           </div>
         </div>
       </div>
+  );
+
+  if (embedded) {
+    return cardContent;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-3 sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-label="นำเข้าข้อมูลจากไฟล์ CSV"
+    >
+      {cardContent}
     </div>
   );
 }

@@ -234,6 +234,18 @@ export function WorkspaceBar({
                   </button>
                 </div>
 
+                {/* Direct 1-Click All-in-One Admin Console Button */}
+                {isStrictAdmin && onOpenAdminBackOffice && (
+                  <button
+                    type="button"
+                    onClick={onOpenAdminBackOffice}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 min-h-[34px] text-xs font-semibold text-[#04183B] bg-[#F5C563] hover:bg-[#fbbf24] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                  >
+                    <Database className="w-3.5 h-3.5 text-[#04183B]" aria-hidden="true" />
+                    <span>จัดการแอดมิน (หน้าเดียว)</span>
+                  </button>
+                )}
+
                 {/* Group 2: Categorized Staff / Admin Management Dropdown */}
                 {hasManagementTools && (
                   <div className="relative" ref={manageMenuRef}>

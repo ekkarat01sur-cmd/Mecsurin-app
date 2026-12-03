@@ -2,15 +2,136 @@ import {
   ActivityCalendarEvent,
   ActivityGalleryItem,
   ExecutiveLeaderRecord,
+  HeroCoverSlide,
   HistoryMilestone,
   OrganizationProfileConfig,
   SupportStaffRecord,
 } from '../types/medicalSchool';
-import { IMAGE_ASSETS } from './initialMedicalData';
+import { IMAGE_ASSETS, LEGACY_AI_HERO_IMAGE_PATH } from './initialMedicalData';
 
 const ASSET_BASE = import.meta.env.BASE_URL || './';
 
+export type { HeroCoverSlide };
+
+const ALLOWED_HERO_OBJECT_POSITIONS = new Set([
+  'object-center',
+  'object-top',
+  'object-bottom',
+  'object-[center_22%]',
+  'object-[center_24%]',
+  'object-[center_26%]',
+  'object-[center_28%]',
+  'object-[center_42%]',
+]);
+
+export function normalizeHeroCoverSlides(
+  rawSlides: unknown,
+  fallbackSlides: HeroCoverSlide[]
+): HeroCoverSlide[] {
+  if (!Array.isArray(rawSlides) || rawSlides.length === 0) {
+    return fallbackSlides.map((s, idx) => ({
+      ...s,
+      isActive: s.isActive !== false,
+      orderIndex: s.orderIndex ?? idx + 1,
+    }));
+  }
+
+  const normalized: HeroCoverSlide[] = [];
+  rawSlides.forEach((entry, idx) => {
+    if (!entry || typeof entry !== 'object') return;
+    const item = entry as Partial<HeroCoverSlide>;
+    const rawUrl = typeof item.url === 'string' ? item.url.trim() : '';
+    if (!rawUrl) return;
+    const url = rawUrl.includes(LEGACY_AI_HERO_IMAGE_PATH)
+      ? IMAGE_ASSETS.heroSurinMec
+      : rawUrl;
+    const pos =
+      typeof item.objectPositionClass === 'string' &&
+      ALLOWED_HERO_OBJECT_POSITIONS.has(item.objectPositionClass)
+        ? item.objectPositionClass
+        : 'object-center';
+    normalized.push({
+      id:
+        typeof item.id === 'string' && item.id.trim()
+          ? item.id.trim()
+          : `cover-slide-${idx + 1}`,
+      title:
+        typeof item.title === 'string' && item.title.trim()
+          ? item.title.trim()
+          : `ภาพหน้าปกที่ ${idx + 1}`,
+      subtitle: typeof item.subtitle === 'string' ? item.subtitle.trim() : '',
+      category:
+        typeof item.category === 'string' && item.category.trim()
+          ? item.category.trim()
+          : 'ศพค. รพ.สุรินทร์',
+      url,
+      objectPositionClass: pos,
+      isArchitecturalCutout: Boolean(item.isArchitecturalCutout),
+      isActive: item.isActive !== false,
+      orderIndex:
+        typeof item.orderIndex === 'number' && Number.isFinite(item.orderIndex)
+          ? item.orderIndex
+          : idx + 1,
+    });
+  });
+
+  if (normalized.length === 0) {
+    return fallbackSlides.map((s, idx) => ({
+      ...s,
+      isActive: s.isActive !== false,
+      orderIndex: s.orderIndex ?? idx + 1,
+    }));
+  }
+
+  return normalized.sort((a, b) => (a.orderIndex ?? 999) - (b.orderIndex ?? 999));
+}
+
+export function normalizeOrgProfile(
+  raw: Partial<OrganizationProfileConfig> | null | undefined,
+  fallback: OrganizationProfileConfig
+): OrganizationProfileConfig {
+  if (!raw || typeof raw !== 'object') return fallback;
+  const rawHero = typeof raw.heroImageUrl === 'string' ? raw.heroImageUrl.trim() : '';
+  const shouldUpgradeHero =
+    !rawHero || rawHero.includes(LEGACY_AI_HERO_IMAGE_PATH);
+
+  const normalizedSlides = normalizeHeroCoverSlides(
+    raw.heroCoverSlides,
+    fallback.heroCoverSlides ?? HERO_COVER_SLIDES
+  );
+  const firstActiveUrl =
+    normalizedSlides.find((s) => s.isActive !== false)?.url ??
+    normalizedSlides[0]?.url ??
+    fallback.heroImageUrl;
+
+  return {
+    ...fallback,
+    ...raw,
+    institutionName:
+      typeof raw.institutionName === 'string' && raw.institutionName.trim()
+        ? raw.institutionName
+        : fallback.institutionName,
+    missions:
+      Array.isArray(raw.missions) && raw.missions.length > 0
+        ? raw.missions
+        : fallback.missions,
+    coreValues:
+      Array.isArray(raw.coreValues) && raw.coreValues.length > 0
+        ? raw.coreValues
+        : fallback.coreValues,
+    heroImageUrl: shouldUpgradeHero
+      ? firstActiveUrl
+      : rawHero,
+    heroCoverSlides: normalizedSlides,
+  };
+}
+
 export const INSTITUTIONAL_GALLERY_ASSETS = {
+  mecBuildingReal: `${ASSET_BASE}assets/aistudio/______________b7e300a8.png`,
+  simUltrasoundBedside: `${ASSET_BASE}assets/aistudio/5B4A4351_5f0d79a4.JPG`,
+  simUltrasoundScreen: `${ASSET_BASE}assets/aistudio/5B4A4468_b6759100.JPG`,
+  simTraumaTourniquet: `${ASSET_BASE}assets/aistudio/5B4A4241_2374924f.JPG`,
+  simTraumaChestLecture: `${ASSET_BASE}assets/aistudio/5B4A4214_52cbb116.JPG`,
   simulationPoster: `${ASSET_BASE}assets/aistudio/_____________________Simulation___________________82a0d832.png`,
   heroModernMec: IMAGE_ASSETS.heroSurinMec,
   heroEducation: `${ASSET_BASE}src/assets/images/hero_medical_education_1795501679957.jpg`,
@@ -20,14 +141,58 @@ export const INSTITUTIONAL_GALLERY_ASSETS = {
   libraryStudy: IMAGE_ASSETS.medicalLibraryStudy,
 } as const;
 
+export const HERO_COVER_SLIDES: HeroCoverSlide[] = [
+  {
+    id: 'cover-mec-building',
+    title: 'อาคารศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
+    subtitle: 'ศูนย์กลางการเรียนการสอนชั้นคลินิก ห้องสมุด 24 ชั่วโมง และศูนย์สอบมาตรฐาน OSCE',
+    category: 'อาคารศูนย์แพทยฯ',
+    url: INSTITUTIONAL_GALLERY_ASSETS.mecBuildingReal,
+    objectPositionClass: 'object-[center_42%]',
+    isArchitecturalCutout: true,
+  },
+  {
+    id: 'cover-sim-ultrasound-team',
+    title: 'การฝึกทักษะ Bedside Ultrasound (POCUS & eFAST)',
+    subtitle: 'อาจารย์แพทย์กลุ่มงานเวชศาสตร์ฉุกเฉินถ่ายทอดทักษะการตรวจวินิจฉัยข้างเตียงอย่างใกล้ชิด',
+    category: 'Simulation Center',
+    url: INSTITUTIONAL_GALLERY_ASSETS.simUltrasoundBedside,
+    objectPositionClass: 'object-[center_26%]',
+  },
+  {
+    id: 'cover-sim-interactive-screen',
+    title: 'การเรียนรู้ด้วยหุ่นจำลองสมรรถนะสูงและจอ Interactive',
+    subtitle: 'ประเมินผลภาพอัลตราซาวนด์แบบ Real-time เพื่อเตรียมความพร้อมก่อนขึ้นปฏิบัติงานจริงในหอผู้ป่วย',
+    category: 'Smart Sim Lab',
+    url: INSTITUTIONAL_GALLERY_ASSETS.simUltrasoundScreen,
+    objectPositionClass: 'object-[center_28%]',
+  },
+  {
+    id: 'cover-sim-trauma-bleeding',
+    title: 'ฝึกหัตถการห้ามเลือดและกู้ชีพผู้บาดเจ็บฉุกเฉิน (Trauma Skills)',
+    subtitle: 'ฝึกปฏิบัติการใช้สายรัดห้ามเลือด Tourniquet และการประเมินบาดแผลฉุกเฉินเป็นรายบุคคล',
+    category: 'Trauma Workshop',
+    url: INSTITUTIONAL_GALLERY_ASSETS.simTraumaTourniquet,
+    objectPositionClass: 'object-[center_22%]',
+  },
+  {
+    id: 'cover-sim-chest-procedure',
+    title: 'การสอนหัตถการกู้ชีพทางคลินิกจากกรณีศึกษาสถานการณ์จริง',
+    subtitle: 'เชื่อมโยงกรณีศึกษาอุบัติเหตุฉุกเฉินสู่การเตรียมเครื่องมือและการทำหัตถการอย่างเป็นระบบ',
+    category: 'Clinical Practice',
+    url: INSTITUTIONAL_GALLERY_ASSETS.simTraumaChestLecture,
+    objectPositionClass: 'object-[center_24%]',
+  },
+];
+
 export const PRESET_INSTITUTIONAL_IMAGES: Array<{ label: string; url: string }> = [
+  { label: 'อาคารศูนย์แพทยฯ สุรินทร์ (ภาพจริง)', url: INSTITUTIONAL_GALLERY_ASSETS.mecBuildingReal },
+  { label: 'สาธิต Ultrasound ข้างเตียง (EM)', url: INSTITUTIONAL_GALLERY_ASSETS.simUltrasoundBedside },
+  { label: 'หุ่นฝึก Ultrasound & จอ Interactive', url: INSTITUTIONAL_GALLERY_ASSETS.simUltrasoundScreen },
+  { label: 'ฝึกทักษะห้ามเลือด Trauma', url: INSTITUTIONAL_GALLERY_ASSETS.simTraumaTourniquet },
+  { label: 'การสอนหัตถการกู้ชีพในห้องฝึก', url: INSTITUTIONAL_GALLERY_ASSETS.simTraumaChestLecture },
   { label: 'โปสเตอร์อบรม Simulation', url: INSTITUTIONAL_GALLERY_ASSETS.simulationPoster },
-  { label: 'อาคารศูนย์แพทยฯ สุรินทร์', url: INSTITUTIONAL_GALLERY_ASSETS.heroModernMec },
-  { label: 'ศูนย์หุ่นจำลอง Simulation', url: INSTITUTIONAL_GALLERY_ASSETS.clinicalSim },
-  { label: 'การสอนข้างเตียง (Bedside)', url: INSTITUTIONAL_GALLERY_ASSETS.wardRound },
   { label: 'ห้องสมุดทางการแพทย์', url: INSTITUTIONAL_GALLERY_ASSETS.libraryStudy },
-  { label: 'การบรรยายวิชาการคลินิก', url: INSTITUTIONAL_GALLERY_ASSETS.heroEducation },
-  { label: 'ภูมิทัศน์ศูนย์แพทยฯ', url: INSTITUTIONAL_GALLERY_ASSETS.heroSurinCampus },
 ];
 
 export const INITIAL_ORG_PROFILE: OrganizationProfileConfig = {
@@ -84,6 +249,7 @@ export const INITIAL_ORG_PROFILE: OrganizationProfileConfig = {
     },
   ],
   heroImageUrl: INSTITUTIONAL_GALLERY_ASSETS.heroModernMec,
+  heroCoverSlides: HERO_COVER_SLIDES,
 };
 
 export const INITIAL_HISTORY_MILESTONES: HistoryMilestone[] = [
@@ -462,60 +628,64 @@ export const INITIAL_ACTIVITY_EVENTS: ActivityCalendarEvent[] = [
 export const INITIAL_ACTIVITY_GALLERY: ActivityGalleryItem[] = [
   {
     id: 'gal-1',
-    title: 'โครงการพัฒนาการเรียนการสอนด้วย Simulation (Sim Case) ณ ศพค. รพ.สุรินทร์',
+    title: 'โครงการพัฒนาการเรียนการสอนด้วย Simulation (POCUS & eFAST) ณ ศพค. รพ.สุรินทร์',
     category: 'อบรม Simulation',
     dateLabel: 'พ.ย. 2569',
     location: 'ศูนย์ Simulation ชั้น 3 อาคาร ศพค. รพ.สุรินทร์',
     caption:
-      'อาจารย์แพทย์ แพทย์พี่เลี้ยง และนักศึกษาแพทย์ร่วมฝึกปฏิบัติการจัดการสถานการณ์ฉุกเฉินทางการแพทย์ด้วยหุ่นจำลองสมรรถนะสูงและเครื่องอัลตราซาวนด์จำลอง',
-    imageUrl: INSTITUTIONAL_GALLERY_ASSETS.simulationPoster,
-    extraImageUrls: [INSTITUTIONAL_GALLERY_ASSETS.clinicalSim],
+      'อาจารย์แพทย์กลุ่มงานเวชศาสตร์ฉุกเฉินและนักศึกษาแพทย์ร่วมฝึกปฏิบัติการตรวจอัลตราซาวนด์ข้างเตียงและอ่านผลบนจอ Interactive Real-time',
+    imageUrl: INSTITUTIONAL_GALLERY_ASSETS.simUltrasoundBedside,
+    extraImageUrls: [
+      INSTITUTIONAL_GALLERY_ASSETS.simUltrasoundScreen,
+      INSTITUTIONAL_GALLERY_ASSETS.simulationPoster,
+    ],
     organizerUnit: 'ศูนย์ทักษะทางคลินิกและ Simulation รพ.สุรินทร์',
     featured: true,
   },
   {
     id: 'gal-2',
-    title: 'การฝึกปฏิบัติหัตถการกู้ชีพขั้นสูง (ACLS & Airway Management)',
+    title: 'การฝึกปฏิบัติหัตถการห้ามเลือดและกู้ชีพผู้บาดเจ็บฉุกเฉิน (Trauma & Tourniquet)',
     category: 'อบรม Simulation',
     dateLabel: '18 พ.ย. 2569',
-    location: 'ห้องฝึกทักษะ ACLS อาคาร ศพค.',
+    location: 'ห้องฝึกทักษะ Trauma อาคาร ศพค.',
     caption:
-      'นักศึกษาแพทย์ชั้นปีที่ 5–6 ฝึกซ้อมการทำงานเป็นทีมกู้ชีพและการใส่ท่อช่วยหายใจภายใต้การประเมินแบบ Real-time Debriefing',
-    imageUrl: INSTITUTIONAL_GALLERY_ASSETS.clinicalSim,
-    organizerUnit: 'กลุ่มงานเวชศาสตร์ฉุกเฉิน',
+      'นักศึกษาแพทย์ชั้นปีที่ 5–6 ฝึกซ้อมการประเมินผู้บาดเจ็บฉุกเฉิน การรัดห้ามเลือด และการจัดเตรียมชุดหัตถการทรวงอกภายใต้การดูแลของอาจารย์แพทย์',
+    imageUrl: INSTITUTIONAL_GALLERY_ASSETS.simTraumaTourniquet,
+    extraImageUrls: [INSTITUTIONAL_GALLERY_ASSETS.simTraumaChestLecture],
+    organizerUnit: 'กลุ่มงานเวชศาสตร์ฉุกเฉินและศัลยศาสตร์',
     featured: true,
   },
   {
     id: 'gal-3',
-    title: 'การสอนข้างเตียงผู้ป่วย (Bedside Teaching) หอผู้ป่วยอายุรกรรม',
+    title: 'การสอนหัตถการทรวงอกและการเชื่อมโยงกรณีศึกษาอุบัติเหตุฉุกเฉิน',
     category: 'กิจกรรมวิชาการ',
     dateLabel: '15 พ.ย. 2569',
-    location: 'หอผู้ป่วยอายุรกรรมชาย 1 อาคารเฉลิมพระเกียรติ',
+    location: 'ห้องประชุมปฏิบัติการชั้น 4 อาคาร ศพค.',
     caption:
-      'นพ.เอกรัตน์ วัฒนสุรินทร์ นำทีมแพทย์ประจำบ้านและนักศึกษาแพทย์ร่วมตรวจเยี่ยมผู้ป่วยและฝึกทักษะการวิเคราะห์โจทย์ทางคลินิกข้างเตียง',
-    imageUrl: INSTITUTIONAL_GALLERY_ASSETS.wardRound,
-    organizerUnit: 'กลุ่มงานอายุรศาสตร์',
+      'อาจารย์แพทย์นำวิเคราะห์กรณีศึกษาผู้ป่วยอุบัติเหตุบนจอภาพ พร้อมสาธิตการเตรียมเครื่องมือหัตถการบนหุ่นจำลองทรวงอกอย่างเป็นขั้นตอน',
+    imageUrl: INSTITUTIONAL_GALLERY_ASSETS.simTraumaChestLecture,
+    organizerUnit: 'กลุ่มงานศัลยศาสตร์และเวชศาสตร์ฉุกเฉิน',
   },
   {
     id: 'gal-4',
-    title: 'Journal Club & Evidence-Based Medicine ประจำสัปดาห์',
-    category: 'กิจกรรมวิชาการ',
+    title: 'การฝึกใช้เครื่องอัลตราซาวนด์จำลองและวิเคราะห์ภาพบนจอ Interactive',
+    category: 'อบรม Simulation',
     dateLabel: '12 พ.ย. 2569',
-    location: 'ห้องสมุดวิทยาศาสตร์การแพทย์ ชั้น 2 ศพค.',
+    location: 'ศูนย์ Simulation Center อาคาร ศพค.',
     caption:
-      'นักศึกษาแพทย์ค้นคว้างานวิจัยและแนวทางเวชปฏิบัติมาตรฐานเพื่อนำมาอภิปรายแลกเปลี่ยนความรู้ร่วมกับคณาจารย์',
-    imageUrl: INSTITUTIONAL_GALLERY_ASSETS.libraryStudy,
-    organizerUnit: 'ฝ่ายวิชาการและห้องสมุดการแพทย์',
+      'นักศึกษาแพทย์ฝึกปฏิบัติการสแกนอวัยวะภายในด้วยหุ่นจำลองร่วมกับการประเมินผลแบบ Real-time Debriefing กับอาจารย์ผู้สอน',
+    imageUrl: INSTITUTIONAL_GALLERY_ASSETS.simUltrasoundScreen,
+    organizerUnit: 'ศูนย์ทักษะทางคลินิกและ Simulation',
   },
   {
     id: 'gal-5',
-    title: 'ภาพบรรยากาศอาคารศูนย์แพทยศาสตรศึกษาชั้นคลินิกและหุ่นจำลองอัจฉริยะ',
+    title: 'อาคารศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
     category: 'ผลงานและรางวัล',
     dateLabel: '5 พ.ย. 2569',
     location: 'อาคารศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
     caption:
-      'ศูนย์แพทยฯ รพ.สุรินทร์ ได้รับรางวัลสถาบันสมทบผลิตแพทย์ดีเด่นด้านนวัตกรรมการเรียนรู้ดิจิทัลและการประกันคุณภาพมาตรฐาน WFME',
-    imageUrl: INSTITUTIONAL_GALLERY_ASSETS.heroModernMec,
+      'ศูนย์แพทยฯ รพ.สุรินทร์ สถาบันสมทบผลิตแพทย์เพิ่มเพื่อชาวชนบท (CPIRD) ครบวงจรทั้งอาคารเรียน หอพัก ห้องสมุด 24 ชั่วโมง และมาตรฐาน WFME',
+    imageUrl: INSTITUTIONAL_GALLERY_ASSETS.mecBuildingReal,
     organizerUnit: 'สำนักงานผู้อำนวยการ ศพค.',
     featured: true,
   },
@@ -532,13 +702,13 @@ export const INITIAL_ACTIVITY_GALLERY: ActivityGalleryItem[] = [
   },
   {
     id: 'gal-7',
-    title: 'ค่ายอาสาสร้างเสริมสุขภาพชุมชนอีสานใต้และโรงพยาบาลเครือข่าย',
-    category: 'บริการชุมชน/ปฐมนิเทศ',
+    title: 'Journal Club & คลังความรู้ทางคลินิกตลอด 24 ชั่วโมง',
+    category: 'กิจกรรมวิชาการ',
     dateLabel: '14 ต.ค. 2569',
-    location: 'อำเภอปราสาท และโรงพยาบาลชุมชนเครือข่าย จ.สุรินทร์',
+    location: 'ห้องสมุดวิทยาศาสตร์การแพทย์ ชั้น 2 ศพค.',
     caption:
-      'ทีมแพทย์พี่เลี้ยงและ Extern ออกหน่วยคัดกรองโรคเรื้อรังและให้คำปรึกษาสุขภาพแก่ประชาชนในพื้นที่ชนบทจังหวัดสุรินทร์',
-    imageUrl: INSTITUTIONAL_GALLERY_ASSETS.heroSurinCampus,
-    organizerUnit: 'กลุ่มงานเวชกรรมสังคม',
+      'นักศึกษาแพทย์ค้นคว้างานวิจัยและแนวทางเวชปฏิบัติมาตรฐานเพื่อนำมาอภิปรายแลกเปลี่ยนความรู้ร่วมกับคณาจารย์',
+    imageUrl: INSTITUTIONAL_GALLERY_ASSETS.libraryStudy,
+    organizerUnit: 'ฝ่ายวิชาการและห้องสมุดการแพทย์',
   },
 ];

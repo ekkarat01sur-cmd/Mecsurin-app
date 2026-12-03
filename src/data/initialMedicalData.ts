@@ -36,11 +36,13 @@ import { createDefaultEnabledItemsMap } from './evaluationFormsSchema';
 
 const ASSET_BASE = import.meta.env.BASE_URL || './';
 
+export const LEGACY_AI_HERO_IMAGE_PATH = 'hero_modern_mec_1795660880723.jpg';
+
 export const IMAGE_ASSETS = {
   agencyLogo: 'https://i.postimg.cc/DzpRR1vB/30-10-69-na-senx-trwc-pra-me-n-Intern-2569.png',
-  heroSurinMec: `${ASSET_BASE}src/assets/images/hero_modern_mec_1795660880723.jpg`,
-  clinicalSkillsSim: `${ASSET_BASE}src/assets/images/clinical_skills_sim_1795501680672.jpg`,
-  wardRoundTeaching: `${ASSET_BASE}src/assets/images/ward_round_teaching_1795501680286.jpg`,
+  heroSurinMec: `${ASSET_BASE}assets/aistudio/______________b7e300a8.png`,
+  clinicalSkillsSim: `${ASSET_BASE}assets/aistudio/5B4A4351_5f0d79a4.JPG`,
+  wardRoundTeaching: `${ASSET_BASE}assets/aistudio/5B4A4214_52cbb116.JPG`,
   medicalLibraryStudy: `${ASSET_BASE}src/assets/images/medical_library_study_1795501680676.jpg`,
   studentMaleExtern: `${ASSET_BASE}src/assets/images/student_male_extern_1795505450579.jpg`,
   studentFemaleMed1: `${ASSET_BASE}src/assets/images/student_female_med1_1795505449339.jpg`,

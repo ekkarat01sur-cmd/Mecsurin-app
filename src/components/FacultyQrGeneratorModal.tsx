@@ -29,6 +29,7 @@ import { generateUniqueQrCode, serializeFacultyStationQr } from '../utils/qrPayl
 
 interface FacultyQrGeneratorModalProps {
   isOpen: boolean;
+  embedded?: boolean;
   onClose: () => void;
   role: UserRole;
   currentUserName: string;
@@ -56,6 +57,7 @@ const SETTING_OPTIONS: ClinicalSetting[] = ['IPD', 'OPD', 'ER', 'OR', 'LR', 'Com
 
 export function FacultyQrGeneratorModal({
   isOpen,
+  embedded = false,
   onClose,
   role,
   currentUserName,
@@ -351,14 +353,8 @@ export function FacultyQrGeneratorModal({
     window.setTimeout(() => setCopiedId((prev) => (prev === station.id ? null : prev)), 2000);
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-5"
-      role="dialog"
-      aria-modal="true"
-      aria-label="เครื่องมือสร้าง QR Code สำหรับอาจารย์แพทย์"
-    >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+  const cardContent = (
+      <div className={embedded ? 'bg-white border border-slate-200 rounded-xl w-full flex flex-col overflow-hidden' : 'bg-white border border-slate-200 rounded-xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden'}>
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 bg-[#091A32] text-white">
           <div className="flex items-center gap-3 min-w-0">
@@ -375,14 +371,16 @@ export function FacultyQrGeneratorModal({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="ปิดหน้าต่าง"
-            className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 cursor-pointer shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="ปิดหน้าต่าง"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 cursor-pointer shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
@@ -870,6 +868,20 @@ export function FacultyQrGeneratorModal({
           </div>
         </div>
       </div>
+  );
+
+  if (embedded) {
+    return cardContent;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-label="เครื่องมือสร้าง QR Code สำหรับอาจารย์แพทย์"
+    >
+      {cardContent}
     </div>
   );
 }

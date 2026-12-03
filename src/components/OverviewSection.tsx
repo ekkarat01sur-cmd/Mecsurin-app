@@ -52,6 +52,7 @@ import {
   RoomBooking,
   RoomEquipmentItem,
   RoomResource,
+  SiteBrandingConfig,
   StudentCourseScore,
   StudentPhotoMap,
   SupportStaffRecord,
@@ -71,6 +72,7 @@ import { ClinicalCaseDiversityPanel } from './ClinicalCaseDiversityPanel';
 import { ClinicalKnowledgeCheckPanel } from './ClinicalKnowledgeCheckPanel';
 import { DailyMedicalDigestPanel } from './DailyMedicalDigestPanel';
 import { DepartmentFacultyDirectoryPanel } from './DepartmentFacultyDirectoryPanel';
+import { HeroCoverShowcase } from './HeroCoverShowcase';
 import { HomeInstitutionalSections } from './HomeInstitutionalSections';
 import { NotificationsPanel } from './NotificationsPanel';
 import { ResilientImage } from './ResilientImage';
@@ -99,6 +101,7 @@ interface OverviewSectionProps {
   studentPhotos: StudentPhotoMap;
   usageEvents: PortalUsageEvent[];
   orgProfile: OrganizationProfileConfig;
+  siteBranding?: SiteBrandingConfig;
   historyMilestones: HistoryMilestone[];
   executives: ExecutiveLeaderRecord[];
   supportStaff: SupportStaffRecord[];
@@ -185,6 +188,7 @@ export function OverviewSection({
   studentPhotos,
   usageEvents,
   orgProfile,
+  siteBranding,
   historyMilestones,
   executives,
   supportStaff,
@@ -478,25 +482,30 @@ export function OverviewSection({
       {/* Institutional Hero Split (Visible on All mode) */}
       {isAllMode && (
         <>
-          <section className="rounded-2xl overflow-hidden border border-[#0D58CF]/25 shadow-[0_22px_50px_-22px_rgba(4,24,59,0.55)] bg-white animate-med-fade-up">
-            <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch bg-[#04183B]">
-              <div className="lg:col-span-6 p-6 sm:p-10 lg:p-12 flex flex-col justify-between med-hero-surface text-white relative overflow-hidden">
+          <section className="rounded-2xl overflow-hidden border border-slate-300/60 shadow-[0_22px_50px_-22px_rgba(4,24,59,0.55)] bg-white animate-med-fade-up">
+            <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch med-hero-shell">
+              <div className="lg:col-span-5 p-6 sm:p-9 lg:p-10 flex flex-col justify-between med-hero-surface text-white relative overflow-hidden">
                 <div className="absolute inset-0 med-hex-grid opacity-55 pointer-events-none" aria-hidden="true" />
                 <div
-                  className="absolute inset-y-0 left-0 w-40 bg-gradient-to-r from-transparent via-[#38BDF8]/15 to-transparent pointer-events-none animate-med-scan"
+                  className="absolute inset-y-0 left-0 w-40 bg-gradient-to-r from-transparent via-white/15 to-transparent pointer-events-none animate-med-scan"
                   aria-hidden="true"
                 />
 
                 <div className="space-y-5 relative z-10">
                   <div className="flex flex-wrap items-center gap-3.5">
-                    <AgencyLogo size="lg" className="animate-med-float" />
+                    <AgencyLogo
+                      size="lg"
+                      logoUrl={siteBranding?.logoUrl}
+                      alt={`โลโก้ ${siteBranding?.siteName ?? orgProfile.institutionName}`}
+                      className="animate-med-float"
+                    />
                     <div className="space-y-1">
-                      <div className="text-xs font-semibold text-[#7DD3FC] tracking-wide">
-                        โครงการผลิตแพทย์เพิ่มเพื่อชาวชนบท (CPIRD) · โรงพยาบาลสุรินทร์
+                      <div className="text-xs font-semibold med-text-accent-soft tracking-wide">
+                        {siteBranding?.siteSubtitle || orgProfile.parentAffiliation}
                       </div>
                       <svg
                         viewBox="0 0 120 24"
-                        className="w-24 h-5 text-[#38BDF8]"
+                        className="w-24 h-5 med-text-accent-vivid"
                         fill="none"
                         aria-hidden="true"
                       >
@@ -512,11 +521,11 @@ export function OverviewSection({
                     </div>
                   </div>
 
-                  <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.65rem] font-bold leading-[1.2] text-white [text-wrap:balance] drop-shadow-[0_2px_12px_rgba(4,24,59,0.55)]">
-                    {orgProfile.institutionName}
+                  <h1 className="font-serif text-2xl sm:text-3xl lg:text-[2.25rem] font-bold leading-[1.22] text-white [text-wrap:balance] drop-shadow-[0_2px_12px_rgba(4,24,59,0.55)]">
+                    {siteBranding?.siteName || orgProfile.institutionName}
                   </h1>
 
-                  <p className="text-base text-sky-100/90 leading-relaxed max-w-xl">
+                  <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-xl">
                     “{orgProfile.vision}”
                   </p>
                 </div>
@@ -525,7 +534,7 @@ export function OverviewSection({
                   <button
                     type="button"
                     onClick={() => onSelectHomeSubSection('rooms')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#04183B] bg-gradient-to-r from-[#38BDF8] to-[#22D3EE] rounded-lg hover:from-[#7DD3FC] hover:to-[#67E8F9] transition-all duration-200 hover:-translate-y-0.5 shadow-[0_6px_20px_-4px_rgba(56,189,248,0.6)] cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold med-cta-primary rounded-lg transition-all duration-200 hover:-translate-y-0.5 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     จองห้องเรียน/ประชุมออนไลน์
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -534,32 +543,28 @@ export function OverviewSection({
                   <button
                     type="button"
                     onClick={isAuthenticated ? onOpenNewLogbook : () => onRequireLogin?.()}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-white/10 border border-sky-200/30 rounded-lg hover:bg-white/20 hover:border-sky-200/50 transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 hover:border-white/45 transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    {!isAuthenticated && <Lock className="w-4 h-4 text-[#7DD3FC]" aria-hidden="true" />}
+                    {!isAuthenticated && <Lock className="w-4 h-4 med-text-accent-soft" aria-hidden="true" />}
                     <span>
                       {isAuthenticated ? 'บันทึกเคส E-Logbook' : 'เข้าสู่ระบบ (E-Logbook · ประเมินผล)'}
                     </span>
                   </button>
+
+                  {isAuthenticated && role === 'admin' && onOpenAdminSection && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenAdminSection('institutional', 'heroCovers')}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#04183B] bg-[#F5C563] hover:bg-[#fbbf24] rounded-lg transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>จัดการภาพหน้าปก (เพิ่ม/ลบ/แก้ไข)</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
-              <div className="lg:col-span-6 relative min-h-[280px] lg:min-h-[430px] bg-[#072B66] overflow-hidden group">
-                <ResilientImage
-                  src={orgProfile.heroImageUrl || IMAGE_ASSETS.heroSurinMec}
-                  alt="อาคารศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์ และนักศึกษาแพทย์ขณะปฏิบัติงาน"
-                  className="w-full h-full lg:h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                />
-                <div
-                  className="hidden lg:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#0D58CF]/85 to-transparent pointer-events-none"
-                  aria-hidden="true"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#04183B]/95 via-[#04183B]/55 to-transparent p-6 text-white">
-                  <p className="text-xs text-sky-100">
-                    ศูนย์การเรียนรู้ทางคลินิกและหุ่นจำลองอัจฉริยะ · ก่อตั้ง {orgProfile.foundingYearBe} · โรงพยาบาลสุรินทร์
-                  </p>
-                </div>
-              </div>
+              <HeroCoverShowcase orgProfile={orgProfile} siteBranding={siteBranding} />
             </div>
 
             <div className="med-gold-hairline" aria-hidden="true" />

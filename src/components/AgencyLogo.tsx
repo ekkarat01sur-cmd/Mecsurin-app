@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { IMAGE_ASSETS } from '../data/initialMedicalData';
+import { sanitizeAvatarUrlInput } from '../utils/imageUtils';
 
 interface AgencyLogoProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
+  logoUrl?: string;
+  alt?: string;
 }
 
 const SIZE_CLASSES: Record<NonNullable<AgencyLogoProps['size']>, string> = {
@@ -14,19 +17,29 @@ const SIZE_CLASSES: Record<NonNullable<AgencyLogoProps['size']>, string> = {
   lg: 'w-14 h-14 sm:w-16 sm:h-16 p-1 rounded-2xl',
 };
 
-export function AgencyLogo({ size = 'sm', className = '' }: AgencyLogoProps) {
+export function AgencyLogo({
+  size = 'sm',
+  className = '',
+  logoUrl,
+  alt = 'โลโก้ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
+}: AgencyLogoProps) {
+  const safeSrc = sanitizeAvatarUrlInput(logoUrl) ?? IMAGE_ASSETS.agencyLogo;
   const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [safeSrc]);
 
   return (
     <div
-      className={`inline-flex items-center justify-center shrink-0 bg-white/95 border border-sky-200/70 shadow-[0_4px_14px_-2px_rgba(56,189,248,0.45)] overflow-hidden ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center shrink-0 bg-white/95 border border-sky-200/70 shadow-[0_4px_14px_-2px_rgba(56,189,248,0.35)] overflow-hidden ${SIZE_CLASSES[size]} ${className}`}
     >
       {hasError ? (
-        <ShieldCheck className="w-2/3 h-2/3 text-[#08347A]" aria-hidden="true" />
+        <ShieldCheck className="w-2/3 h-2/3 med-text-primary" aria-hidden="true" />
       ) : (
         <img
-          src={IMAGE_ASSETS.agencyLogo}
-          alt="โลโก้ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์"
+          src={safeSrc}
+          alt={alt}
           loading="eager"
           referrerPolicy="no-referrer"
           onError={() => setHasError(true)}
@@ -36,3 +49,4 @@ export function AgencyLogo({ size = 'sm', className = '' }: AgencyLogoProps) {
     </div>
   );
 }
+

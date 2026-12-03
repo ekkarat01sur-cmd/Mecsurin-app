@@ -27,7 +27,8 @@ export type ActiveTab =
   | 'curriculum'
   | 'logbook'
   | 'assessment'
-  | 'library';
+  | 'library'
+  | 'admin';
 
 export type HomeSubSection =
   | 'all'
@@ -798,6 +799,18 @@ export interface CoreValueItem {
   description: string;
 }
 
+export interface HeroCoverSlide {
+  id: string;
+  title: string;
+  subtitle: string;
+  category: string;
+  url: string;
+  objectPositionClass: string;
+  isArchitecturalCutout?: boolean;
+  isActive?: boolean;
+  orderIndex?: number;
+}
+
 export interface OrganizationProfileConfig {
   institutionName: string;
   institutionNameEn: string;
@@ -811,6 +824,7 @@ export interface OrganizationProfileConfig {
   cultureSummary: string;
   coreValues: CoreValueItem[];
   heroImageUrl: string;
+  heroCoverSlides?: HeroCoverSlide[];
 }
 
 export interface HistoryMilestone {
@@ -937,5 +951,22 @@ export interface PdpaDataRequest {
   resolutionNote?: string;
   resolvedBy?: string;
   resolvedAtLabel?: string;
+}
+
+export type PortalTemplateId =
+  | 'royal_navy'
+  | 'clinical_emerald'
+  | 'academic_crimson'
+  | 'warm_editorial'
+  | 'slate_modern';
+
+export interface SiteBrandingConfig {
+  templateId: PortalTemplateId;
+  siteName: string;
+  siteShortName: string;
+  siteSubtitle: string;
+  footerAddress: string;
+  logoUrl: string;
+  faviconUrl: string;
 }
 

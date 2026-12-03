@@ -185,6 +185,67 @@ function sanitizeServerAvatarUrl(raw: unknown): string | undefined {
   return undefined;
 }
 
+const VALID_PORTAL_TEMPLATES = new Set([
+  'royal_navy',
+  'clinical_emerald',
+  'academic_crimson',
+  'warm_editorial',
+  'slate_modern',
+]);
+
+function sanitizeServerFaviconUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.length > 500_000) return undefined;
+  if (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('./') ||
+    trimmed.startsWith('/') ||
+    /^data:image\/(png|jpeg|jpg|webp|gif|x-icon|vnd\.microsoft\.icon);base64,/i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  return undefined;
+}
+
+function sanitizeServerSiteBranding(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const src = raw as Record<string, unknown>;
+  const templateId =
+    typeof src.templateId === 'string' && VALID_PORTAL_TEMPLATES.has(src.templateId)
+      ? src.templateId
+      : 'royal_navy';
+  const siteName =
+    typeof src.siteName === 'string' && src.siteName.trim()
+      ? src.siteName.trim().slice(0, 140)
+      : 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์';
+  const siteShortName =
+    typeof src.siteShortName === 'string' && src.siteShortName.trim()
+      ? src.siteShortName.trim().slice(0, 64)
+      : 'ศพค. โรงพยาบาลสุรินทร์';
+  const siteSubtitle =
+    typeof src.siteSubtitle === 'string' && src.siteSubtitle.trim()
+      ? src.siteSubtitle.trim().slice(0, 160)
+      : 'โครงการผลิตแพทย์เพิ่มเพื่อชาวชนบท (CPIRD) · โรงพยาบาลสุรินทร์';
+  const footerAddress =
+    typeof src.footerAddress === 'string' && src.footerAddress.trim()
+      ? src.footerAddress.trim().slice(0, 220)
+      : 'เลขที่ 68 ถนนหลักเมือง ตำบลในเมือง อำเภอเมืองสุรินทร์ จังหวัดสุรินทร์ 32000 · โทรศัพท์ 044-511-006';
+  const logoUrl = sanitizeServerAvatarUrl(src.logoUrl) ?? '';
+  const faviconUrl = sanitizeServerFaviconUrl(src.faviconUrl) ?? '';
+  return {
+    templateId,
+    siteName,
+    siteShortName,
+    siteSubtitle,
+    footerAddress,
+    ...(logoUrl ? { logoUrl } : {}),
+    ...(faviconUrl ? { faviconUrl } : {}),
+  };
+}
+
 function normalizeMemberStatus(raw: unknown): MemberAccountStatus | undefined {
   if (raw === 'ใช้งานปกติ' || raw === 'ลาศึกษาต่อ/ประชุม' || raw === 'ระงับชั่วคราว') {
     return raw;
@@ -2262,6 +2323,8 @@ async function startServer(): Promise<void> {
   // ==========================================
 
   const ADMIN_ONLY_STATE_KEYS = new Set([
+    'siteBranding',
+    'orgProfile',
     'departments',
     'rooms',
     'roomEquipment',
@@ -2284,6 +2347,7 @@ async function startServer(): Promise<void> {
   ]);
 
   const PUBLIC_ALLOWLIST_STATE_KEYS = [
+    'siteBranding',
     'orgProfile',
     'historyMilestones',
     'executives',
@@ -2477,6 +2541,59 @@ async function startServer(): Promise<void> {
         actor.role !== 'course_officer'
       ) {
         rejectedKeys.push(key);
+        continue;
+      }
+      if (key === 'siteBranding') {
+        const sanitizedBranding = sanitizeServerSiteBranding(value);
+        if (sanitizedBranding) {
+          nextState[key] = sanitizedBranding;
+        }
+        continue;
+      }
+      if (key === 'orgProfile' && value && typeof value === 'object') {
+        const rawOrg = value as Record<string, unknown>;
+        const safeSlides = Array.isArray(rawOrg.heroCoverSlides)
+          ? rawOrg.heroCoverSlides
+              .slice(0, 24)
+              .map((slide, idx) => {
+                if (!slide || typeof slide !== 'object') return null;
+                const s = slide as Record<string, unknown>;
+                const url = typeof s.url === 'string' ? s.url.trim().slice(0, 400_000) : '';
+                if (!url) return null;
+                return {
+                  id:
+                    typeof s.id === 'string' && s.id.trim()
+                      ? s.id.trim().slice(0, 80)
+                      : `cover-${idx + 1}`,
+                  title:
+                    typeof s.title === 'string'
+                      ? s.title.trim().slice(0, 180)
+                      : `ภาพหน้าปก ${idx + 1}`,
+                  subtitle:
+                    typeof s.subtitle === 'string' ? s.subtitle.trim().slice(0, 280) : '',
+                  category:
+                    typeof s.category === 'string'
+                      ? s.category.trim().slice(0, 80)
+                      : 'ศพค. รพ.สุรินทร์',
+                  url,
+                  objectPositionClass:
+                    typeof s.objectPositionClass === 'string'
+                      ? s.objectPositionClass.slice(0, 40)
+                      : 'object-center',
+                  isArchitecturalCutout: Boolean(s.isArchitecturalCutout),
+                  isActive: s.isActive !== false,
+                  orderIndex:
+                    typeof s.orderIndex === 'number' && Number.isFinite(s.orderIndex)
+                      ? s.orderIndex
+                      : idx + 1,
+                };
+              })
+              .filter(Boolean)
+          : undefined;
+        nextState[key] = {
+          ...rawOrg,
+          ...(safeSlides ? { heroCoverSlides: safeSlides } : {}),
+        };
         continue;
       }
       nextState[key] = value;

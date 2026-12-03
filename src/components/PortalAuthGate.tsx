@@ -20,6 +20,8 @@ import { StudentAvatar } from './StudentAvatar';
 
 interface PortalAuthGateProps {
   gatedSection?: 'logbook' | 'assessment' | null;
+  siteName?: string;
+  logoUrl?: string;
   onAuthenticated: (token: string, user: AuthUserProfile) => void;
   onBackToPublic?: () => void;
 }
@@ -65,6 +67,8 @@ const ACCESS_TIERS: Array<{
 
 export function PortalAuthGate({
   gatedSection = null,
+  siteName = 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
+  logoUrl,
   onAuthenticated,
   onBackToPublic,
 }: PortalAuthGateProps) {
@@ -169,7 +173,7 @@ export function PortalAuthGate({
       ? 'E-Logbook สงวนสิทธิ์เฉพาะสมาชิกที่เข้าสู่ระบบ (PDPA)'
       : gatedSection === 'assessment'
       ? 'ระบบประเมินผล OSCE / EPA สงวนสิทธิ์เฉพาะสมาชิก (PDPA)'
-      : 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์';
+      : siteName;
 
   const gatedDescription =
     gatedSection === 'logbook'
@@ -181,26 +185,26 @@ export function PortalAuthGate({
   return (
     <div className="space-y-8 animate-med-fade-up">
       {/* Institutional Auth Banner */}
-      <section className="rounded-2xl overflow-hidden border border-[#0D58CF]/25 shadow-[0_22px_50px_-22px_rgba(4,24,59,0.55)]">
+      <section className="rounded-2xl overflow-hidden border border-slate-300/60 shadow-[0_22px_50px_-22px_rgba(4,24,59,0.55)]">
         <div className="med-hero-surface text-white p-6 sm:p-8 relative overflow-hidden">
           <div className="absolute inset-0 med-hex-grid opacity-55 pointer-events-none" aria-hidden="true" />
           <div
-            className="absolute inset-y-0 left-0 w-36 bg-gradient-to-r from-transparent via-[#38BDF8]/15 to-transparent pointer-events-none animate-med-scan"
+            className="absolute inset-y-0 left-0 w-36 bg-gradient-to-r from-transparent via-white/15 to-transparent pointer-events-none animate-med-scan"
             aria-hidden="true"
           />
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
             <div className="flex items-start gap-4 sm:gap-5 max-w-2xl">
-              <AgencyLogo size="lg" className="mt-0.5 animate-med-float" />
+              <AgencyLogo size="lg" logoUrl={logoUrl} alt={`โลโก้ ${siteName}`} className="mt-0.5 animate-med-float" />
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center gap-3">
-                  <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-[#7DD3FC]">
+                  <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide med-text-accent-soft">
                     <Lock className="w-4 h-4" aria-hidden="true" />
-                    <span>การเข้าถึงข้อมูลแบบจำกัดสิทธิ์และคุ้มครองข้อมูล PDPA</span>
+                    <span>{siteName} · คุ้มครองข้อมูล PDPA</span>
                   </div>
                   <svg
                     viewBox="0 0 120 24"
-                    className="w-20 h-4 text-[#38BDF8] shrink-0"
+                    className="w-20 h-4 med-text-accent-vivid shrink-0"
                     fill="none"
                     aria-hidden="true"
                   >
@@ -217,7 +221,7 @@ export function PortalAuthGate({
                 <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
                   {gatedTitle}
                 </h1>
-                <p className="text-sm text-sky-100/90 leading-relaxed">
+                <p className="text-sm text-white/90 leading-relaxed">
                   {gatedDescription}
                 </p>
                 {onBackToPublic && (
@@ -225,7 +229,7 @@ export function PortalAuthGate({
                     <button
                       type="button"
                       onClick={onBackToPublic}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-sky-200/30 rounded-lg transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg transition-colors cursor-pointer"
                     >
                       ← กลับไปชมหน้าหลัก / หลักสูตรและเวร / คลังความรู้ (ไม่ต้องล็อกอิน)
                     </button>

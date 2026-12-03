@@ -5,27 +5,33 @@ import { PWAInstallButton } from './PWAInstallButton';
 
 interface FooterProps {
   isAuthenticated?: boolean;
+  siteName?: string;
+  footerAddress?: string;
+  logoUrl?: string;
   onSelectTab: (tab: ActiveTab) => void;
   onOpenPdpaCenter?: () => void;
 }
 
 export function Footer({
   isAuthenticated = true,
+  siteName = 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
+  footerAddress = 'เลขที่ 68 ถนนหลักเมือง ตำบลในเมือง อำเภอเมืองสุรินทร์ จังหวัดสุรินทร์ 32000 · โทรศัพท์ 044-511-006',
+  logoUrl,
   onSelectTab,
   onOpenPdpaCenter,
 }: FooterProps) {
   return (
-    <footer className="mt-16 bg-gradient-to-r from-[#04183B] via-[#073070] to-[#08347A] text-sky-100/85 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <footer className="mt-16 med-footer-surface text-white/85 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="med-gold-hairline w-full" aria-hidden="true" />
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-3.5">
-          <AgencyLogo size="md" />
+          <AgencyLogo size="md" logoUrl={logoUrl} alt={`โลโก้ ${siteName}`} />
           <div className="space-y-1">
             <div className="font-serif text-base font-bold text-white">
-              ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์
+              {siteName}
             </div>
-            <p className="text-xs text-sky-200/75">
-              เลขที่ 68 ถนนหลักเมือง ตำบลในเมือง อำเภอเมืองสุรินทร์ จังหวัดสุรินทร์ 32000 · โทรศัพท์ 044-511-006
+            <p className="text-xs text-white/75">
+              {footerAddress}
             </p>
           </div>
         </div>

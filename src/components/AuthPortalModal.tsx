@@ -58,10 +58,13 @@ import { StudentAvatar } from './StudentAvatar';
 
 interface AuthPortalModalProps {
   isOpen: boolean;
+  embedded?: boolean;
   initialTab?: 'login' | 'manage' | 'password' | 'forgot';
   onClose: () => void;
   authToken: string | null;
   authUser: AuthUserProfile | null;
+  siteShortName?: string;
+  logoUrl?: string;
   studentPhotos?: StudentPhotoMap;
   onSyncStudentPhoto?: (studentId: string, photoUrl: string) => void;
   onAuthenticated: (token: string, user: AuthUserProfile) => void;
@@ -220,10 +223,13 @@ function MemberPhotoEditor({
 
 export function AuthPortalModal({
   isOpen,
+  embedded = false,
   initialTab = 'login',
   onClose,
   authToken,
   authUser,
+  siteShortName = 'ศพค. รพ.สุรินทร์',
+  logoUrl,
   studentPhotos = {},
   onSyncStudentPhoto,
   onAuthenticated,
@@ -911,23 +917,23 @@ export function AuthPortalModal({
 
   if (!isOpen) return null;
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-5"
-      role="dialog"
-      aria-modal="true"
-      aria-label="ระบบเข้าสู่ระบบและจัดการบัญชีผู้ใช้ ศพค. รพ.สุรินทร์"
-    >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+  const cardBody = (
+      <div className={embedded ? 'bg-white border border-slate-200 rounded-xl w-full flex flex-col overflow-hidden' : 'bg-white border border-slate-200 rounded-xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden'}>
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 bg-slate-50">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-[#0F2A4A] text-white flex items-center justify-center shrink-0">
-              <KeyRound className="w-5 h-5" aria-hidden="true" />
+            <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden p-0.5">
+              {logoUrl ? (
+                <img src={logoUrl} alt={siteShortName} className="w-full h-full object-contain" />
+              ) : (
+                <div className="w-full h-full rounded-md med-bg-deep text-white flex items-center justify-center">
+                  <KeyRound className="w-5 h-5" aria-hidden="true" />
+                </div>
+              )}
             </div>
             <div className="min-w-0">
               <h2 className="text-lg font-semibold text-slate-900 truncate">
-                ระบบบัญชีผู้ใช้งานรายบุคคล (Username / Password) ศพค. รพ.สุรินทร์
+                ระบบบัญชีผู้ใช้งานรายบุคคล (Username / Password) · {siteShortName}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 {authUser
@@ -937,14 +943,16 @@ export function AuthPortalModal({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="ปิดหน้าต่าง"
-            className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 cursor-pointer shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="ปิดหน้าต่าง"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 cursor-pointer shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         {/* Sub-nav tabs */}
@@ -2120,6 +2128,20 @@ export function AuthPortalModal({
           )}
         </div>
       </div>
+  );
+
+  if (embedded) {
+    return cardBody;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-label="ระบบเข้าสู่ระบบและจัดการบัญชีผู้ใช้ ศพค. รพ.สุรินทร์"
+    >
+      {cardBody}
     </div>
   );
 }
