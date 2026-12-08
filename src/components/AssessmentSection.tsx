@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, ClipboardCheck, Download, GraduationCap, XCircle } from 'lucide-react';
 import {
+  AlertCircle,
+  CheckCircle2,
+  ClipboardCheck,
+  Download,
+  GraduationCap,
+  QrCode,
+  XCircle,
+} from 'lucide-react';
+import {
+  AcademicAdvisingNote,
   AuditLogEntry,
   BedsideCheckInRecord,
+  CohortStudentRecord,
   ConferenceEvent,
   CourseGrade,
   CourseGradeSignOff,
@@ -10,6 +20,7 @@ import {
   DutyShift,
   EpaMilestone,
   FacultyFormSubmission,
+  LeaveRequest,
   LogbookEntry,
   OsceEvaluationRecord,
   OsceExam,
@@ -23,6 +34,7 @@ import { exportStudentPortfolioPdf } from '../utils/officialReportExports';
 import { COHORT_STUDENTS } from '../data/initialMedicalData';
 import { AuditAndSignOffPanel } from './AuditAndSignOffPanel';
 import { CourseEvaluationConfigPanel } from './CourseEvaluationConfigPanel';
+import { EarlyWarningAdvisingPanel } from './EarlyWarningAdvisingPanel';
 import { FacultyEvaluationForms } from './FacultyEvaluationForms';
 import { evaluateStudentGrade, MplGradingStudio } from './MplGradingStudio';
 import { PreceptorFeedbackPanel } from './PreceptorFeedbackPanel';
@@ -61,6 +73,14 @@ interface AssessmentSectionProps {
   shifts?: DutyShift[];
   conferences?: ConferenceEvent[];
   bedsideCheckIns?: BedsideCheckInRecord[];
+  leaveRequests?: LeaveRequest[];
+  cohortStudents?: CohortStudentRecord[];
+  advisingNotes?: AcademicAdvisingNote[];
+  onAddAdvisingNote?: (
+    note: Omit<AcademicAdvisingNote, 'id' | 'createdAtIso' | 'createdAtLabel'>
+  ) => void;
+  onUpdateAdvisingStatus?: (id: string, status: AcademicAdvisingNote['status']) => void;
+  onOpenVerifyCertificate?: () => void;
   onNotify?: (msg: string) => void;
 }
 
@@ -85,6 +105,7 @@ type AssessmentSubTab =
   | 'forms'
   | 'course_blueprint'
   | 'mpl_grading'
+  | 'advising'
   | 'osce_epa'
   | 'preceptor_feedback'
   | 'audit_signoff';
@@ -120,6 +141,12 @@ export function AssessmentSection({
   shifts = [],
   conferences = [],
   bedsideCheckIns = [],
+  leaveRequests = [],
+  cohortStudents = COHORT_STUDENTS,
+  advisingNotes = [],
+  onAddAdvisingNote,
+  onUpdateAdvisingStatus,
+  onOpenVerifyCertificate,
   onNotify,
 }: AssessmentSectionProps) {
   const activeStudent =
@@ -135,6 +162,7 @@ export function AssessmentSection({
       setSubTab((prev) =>
         prev === 'forms' ||
         prev === 'mpl_grading' ||
+        prev === 'advising' ||
         prev === 'course_blueprint' ||
         prev === 'audit_signoff'
           ? 'my_grades'
@@ -223,6 +251,7 @@ export function AssessmentSection({
                   ? ([{ id: 'course_blueprint', label: 'ตั้งค่าแบบฟอร์ม & หัวข้อรายวิชา' }] as const)
                   : []),
                 { id: 'mpl_grading', label: 'ตัดเกรด % และเกณฑ์ MPL' },
+                { id: 'advising', label: 'Early Warning & ที่ปรึกษา' },
                 { id: 'audit_signoff', label: 'รับรองเกรด & Audit Log' },
                 { id: 'osce_epa', label: 'OSCE / EPA และผลการเรียน' },
                 { id: 'preceptor_feedback', label: 'ผลประเมินการสอน (QA)' },
@@ -272,32 +301,44 @@ export function AssessmentSection({
                 <div className="text-xs text-slate-500">เกรดเฉลี่ยสะสม (GPAX)</div>
                 <div className="text-2xl font-bold text-[#0F2A4A] tabular-nums">{gpax}</div>
               </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  await exportStudentPortfolioPdf({
-                    studentId: currentStudentId,
-                    studentName: resolvedStudentName,
-                    yearLevel: Number(activeStudent.yearLevel),
-                    groupLabel: activeStudent.group,
-                    courseGrades: grades,
-                    studentScores,
-                    gradingConfigs,
-                    evaluations,
-                    quotas,
-                    logbookEntries,
-                    shifts,
-                    conferences,
-                    bedsideCheckIns,
-                    generatedBy: authenticatedDisplayName || resolvedStudentName,
-                  });
-                  onNotify?.(`ส่งออกแฟ้มสะสมผลงานและ Transcript PDF (${currentStudentId}) แล้ว`);
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>ส่งออก Portfolio / Transcript (.pdf)</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await exportStudentPortfolioPdf({
+                      studentId: currentStudentId,
+                      studentName: resolvedStudentName,
+                      yearLevel: Number(activeStudent.yearLevel),
+                      groupLabel: activeStudent.group,
+                      courseGrades: grades,
+                      studentScores,
+                      gradingConfigs,
+                      evaluations,
+                      quotas,
+                      logbookEntries,
+                      shifts,
+                      conferences,
+                      bedsideCheckIns,
+                      generatedBy: authenticatedDisplayName || resolvedStudentName,
+                    });
+                    onNotify?.(`ส่งออกแฟ้มสะสมผลงานและ Transcript PDF (${currentStudentId}) แล้ว`);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>ส่งออก Portfolio / Transcript (.pdf)</span>
+                </button>
+                {onOpenVerifyCertificate && (
+                  <button
+                    type="button"
+                    onClick={onOpenVerifyCertificate}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>ออกใบรับรอง QR Verify</span>
+                  </button>
+                )}
+              </div>
             </div>
           </section>
 
@@ -938,6 +979,36 @@ export function AssessmentSection({
         </div>
       </section>
         </div>
+      )}
+
+      {subTab === 'my_grades' && (
+        <EarlyWarningAdvisingPanel
+          role={role}
+          currentStudentId={currentStudentId}
+          currentUserName={resolvedStudentName}
+          cohortStudents={cohortStudents}
+          studentScores={studentScores}
+          gradingConfigs={gradingConfigs}
+          logbookEntries={logbookEntries}
+          leaveRequests={leaveRequests}
+          advisingNotes={advisingNotes}
+        />
+      )}
+
+      {subTab === 'advising' && role !== 'student' && (
+        <EarlyWarningAdvisingPanel
+          role={role}
+          currentStudentId={currentStudentId}
+          currentUserName={authenticatedDisplayName ?? 'อาจารย์ที่ปรึกษา ศพค. รพ.สุรินทร์'}
+          cohortStudents={cohortStudents}
+          studentScores={studentScores}
+          gradingConfigs={gradingConfigs}
+          logbookEntries={logbookEntries}
+          leaveRequests={leaveRequests}
+          advisingNotes={advisingNotes}
+          onAddAdvisingNote={onAddAdvisingNote}
+          onUpdateAdvisingStatus={onUpdateAdvisingStatus}
+        />
       )}
 
       {subTab === 'audit_signoff' && role !== 'student' && (

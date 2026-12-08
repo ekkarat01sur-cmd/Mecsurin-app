@@ -57,6 +57,9 @@ interface WorkspaceBarProps {
   firebaseCloudEmail?: string | null;
   onFirebaseGoogleConnect?: () => void;
   onFirebaseSyncNow?: () => void;
+  idleTimeoutMinutes?: number;
+  onChangeIdleTimeout?: (minutes: number) => void;
+  onLockScreen?: () => void;
 }
 
 export function WorkspaceBar({
@@ -85,6 +88,9 @@ export function WorkspaceBar({
   firebaseCloudEmail = null,
   onFirebaseGoogleConnect,
   onFirebaseSyncNow,
+  idleTimeoutMinutes = 10,
+  onChangeIdleTimeout,
+  onLockScreen,
 }: WorkspaceBarProps) {
   const [showMatrix, setShowMatrix] = useState(false);
   const [manageMenuOpen, setManageMenuOpen] = useState(false);
@@ -427,6 +433,44 @@ export function WorkspaceBar({
                         <KeyRound className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
                         <span>เปลี่ยนรหัสผ่าน</span>
                       </button>
+
+                      {onChangeIdleTimeout && (
+                        <div className="px-3.5 py-2 border-t border-slate-100 space-y-1.5">
+                          <div className="text-[11px] font-medium text-slate-500">
+                            ล็อกหน้าจออัตโนมัติ (Ward Security)
+                          </div>
+                          <div className="grid grid-cols-4 gap-1">
+                            {[5, 10, 15, 0].map((mins) => (
+                              <button
+                                key={mins}
+                                type="button"
+                                onClick={() => onChangeIdleTimeout(mins)}
+                                className={`py-1 text-[11px] font-medium rounded border cursor-pointer ${
+                                  idleTimeoutMinutes === mins
+                                    ? 'bg-[#08347A] text-white border-[#08347A]'
+                                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                                }`}
+                              >
+                                {mins === 0 ? 'ปิด' : `${mins}น.`}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {onLockScreen && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            onLockScreen();
+                          }}
+                          className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-[#08347A] hover:bg-sky-50 flex items-center gap-2.5 cursor-pointer"
+                        >
+                          <Lock className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                          <span>ล็อกหน้าจอชั่วคราวทันที</span>
+                        </button>
+                      )}
 
                       <div className="my-1 border-t border-slate-100" />
 

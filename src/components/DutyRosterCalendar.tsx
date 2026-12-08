@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   Calendar as CalendarIcon,
+  CalendarPlus,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -10,6 +11,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { DutyShift, StudentPhotoMap, UserRole } from '../types/medicalSchool';
+import { exportDutyShiftsToIcs } from '../utils/icsCalendar';
 import { exportDutyRosterPdf } from '../utils/officialReportExports';
 import { StudentAvatar } from './StudentAvatar';
 
@@ -335,6 +337,14 @@ export function DutyRosterCalendar({
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>พิมพ์ตารางเวรเดือนนี้ (PDF)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => exportDutyShiftsToIcs(monthShifts)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F766E] bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>ส่งออกปฏิทิน (.ics)</span>
           </button>
         </div>
 

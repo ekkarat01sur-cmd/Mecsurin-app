@@ -1,5 +1,5 @@
-import { Lock, ShieldCheck } from 'lucide-react';
-import { ActiveTab } from '../types/medicalSchool';
+import { Lock, QrCode, ShieldCheck } from 'lucide-react';
+import { ActiveTab, HomeSubSection } from '../types/medicalSchool';
 import { AgencyLogo } from './AgencyLogo';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -9,7 +9,9 @@ interface FooterProps {
   footerAddress?: string;
   logoUrl?: string;
   onSelectTab: (tab: ActiveTab) => void;
+  onSelectHomeSubSection?: (sub: HomeSubSection) => void;
   onOpenPdpaCenter?: () => void;
+  onOpenDocumentVerify?: () => void;
 }
 
 export function Footer({
@@ -18,7 +20,9 @@ export function Footer({
   footerAddress = 'เลขที่ 68 ถนนหลักเมือง ตำบลในเมือง อำเภอเมืองสุรินทร์ จังหวัดสุรินทร์ 32000 · โทรศัพท์ 044-511-006',
   logoUrl,
   onSelectTab,
+  onSelectHomeSubSection,
   onOpenPdpaCenter,
+  onOpenDocumentVerify,
 }: FooterProps) {
   return (
     <footer className="mt-16 med-footer-surface text-white/85 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
@@ -36,7 +40,7 @@ export function Footer({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-sky-100/85">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-sky-100/85">
           <button
             type="button"
             onClick={() => onSelectTab('overview')}
@@ -74,6 +78,40 @@ export function Footer({
           >
             คลังแนวทางเวชปฏิบัติ (CPG)
           </button>
+          {onSelectHomeSubSection && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectTab('overview');
+                  onSelectHomeSubSection('documents');
+                }}
+                className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                เอกสารและแบบฟอร์ม
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectTab('overview');
+                  onSelectHomeSubSection('contact');
+                }}
+                className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                ติดต่อและแผนที่
+              </button>
+            </>
+          )}
+          {onOpenDocumentVerify && (
+            <button
+              type="button"
+              onClick={onOpenDocumentVerify}
+              className="hover:text-[#7DD3FC] transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
+            >
+              <QrCode className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+              <span>ตรวจสอบใบรับรอง (QR Verify)</span>
+            </button>
+          )}
           {onOpenPdpaCenter && (
             <button
               type="button"
@@ -90,3 +128,4 @@ export function Footer({
     </footer>
   );
 }
+

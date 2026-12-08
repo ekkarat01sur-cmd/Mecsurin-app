@@ -30,6 +30,7 @@ import {
   ActivityGalleryItem,
   ActivityGalleryLink,
   Announcement,
+  AuditLogEntry,
   AuthUserProfile,
   BedsideCheckInRecord,
   ClinicalDepartment,
@@ -58,9 +59,12 @@ import {
   PdpaDataRequest,
   PdpaRightRequestStatus,
   PersonnelYearTag,
+  PortalSnapshotSummary,
   PreceptorFeedback,
   ProcedureQuota,
   ProcedureRole,
+  PublicDocumentCategory,
+  PublicOfficialDocument,
   ResearchProject,
   RoomBooking,
   RoomBookingDurationMode,
@@ -80,12 +84,19 @@ import { createDefaultEnabledItemsMap } from '../data/evaluationFormsSchema';
 import { sanitizeAttachmentUrl } from '../utils/attachmentUtils';
 import { sanitizeAvatarUrlInput, sanitizeExternalLinkUrl } from '../utils/imageUtils';
 import { CsvImportPresetKey } from '../utils/csvImportUtils';
+import {
+  createPortalSnapshot,
+  fetchPortalSnapshots,
+  restorePortalSnapshot,
+} from '../utils/portalSyncClient';
 import { DURATION_MODE_LABELS, formatBookingDateSpan } from '../utils/roomBookingUtils';
 import { AuthPortalModal } from './AuthPortalModal';
 import { FacultyQrGeneratorModal } from './FacultyQrGeneratorModal';
 import { GoogleSheetsSyncModal, PortalSyncPayload } from './GoogleSheetsSyncModal';
+import { AdminAuditTrailPanel } from './admin/AdminAuditTrailPanel';
 import { AdminEntityCrudList } from './admin/AdminEntityCrudList';
 import { AdminHeroCoverEditor } from './admin/AdminHeroCoverEditor';
+import { AdminNotificationLogPanel } from './admin/AdminNotificationLogPanel';
 import { AdminOrgProfileEditor } from './admin/AdminOrgProfileEditor';
 import { AdminSiteBrandingEditor } from './admin/AdminSiteBrandingEditor';
 import { CsvImportModal } from './admin/CsvImportModal';
@@ -176,13 +187,16 @@ const ADMIN_SECTION_CATALOG: AdminSectionCatalogEntry[] = [
   { id: 'cloudSync', group: 'group02', title: 'ซิงค์ฐานข้อมูล Cloud Firestore & Google Sheets', keywords: 'cloud firestore firebase google sheets sync ซิงค์' },
   { id: 'csvImport', group: 'group02', title: 'นำเข้าข้อมูลจำนวนมากด้วยไฟล์ CSV', keywords: 'csv import excel นำเข้า' },
   { id: 'pdpaRequests', group: 'group02', title: 'คำร้องขอใช้สิทธิเจ้าของข้อมูลส่วนบุคคล (PDPA)', keywords: 'pdpa privacy rights สิทธิ ความเป็นส่วนตัว' },
-  { id: 'backupRestore', group: 'group02', title: 'สำรองข้อมูล กู้คืน (.json) และรีเซ็ตระบบ', keywords: 'backup restore reset json สำรอง กู้คืน รีเซ็ต' },
+  { id: 'backupRestore', group: 'group02', title: 'สำรองข้อมูล กู้คืน (.json) Point-in-Time Snapshot และรีเซ็ตระบบ', keywords: 'backup restore snapshot point-in-time reset json สำรอง กู้คืน รีเซ็ต' },
+  { id: 'auditTrail', group: 'group02', title: 'สมุดบันทึก Audit Trail และประวัติการแก้ไข', keywords: 'audit log security trail ประวัติ แก้ไข ตรวจสอบ' },
+  { id: 'notificationDeliveries', group: 'group02', title: 'ประวัติการส่งแจ้งเตือน Email และ LINE', keywords: 'email line webhook delivery notification แจ้งเตือน ส่งซ้ำ' },
   { id: 'historyMilestones', group: 'group03', title: 'ไทม์ไลน์ประวัติความเป็นมาหน่วยงาน', keywords: 'milestones timeline ประวัติ พ.ศ.' },
   { id: 'executives', group: 'group03', title: 'ผังทำเนียบผู้บริหาร ศพค.', keywords: 'executives director ผู้อำนวยการ ผู้บริหาร' },
   { id: 'supportStaff', group: 'group03', title: 'ทำเนียบเจ้าหน้าที่ศูนย์แพทยฯ', keywords: 'staff เจ้าหน้าที่' },
   { id: 'activityEvents', group: 'group03', title: 'ปฏิทินกิจกรรมหน่วยงาน', keywords: 'calendar events กิจกรรม ปฏิทิน' },
   { id: 'activityGallery', group: 'group03', title: 'คลังภาพกิจกรรมต่างๆ', keywords: 'gallery photos ภาพกิจกรรม อัลบั้ม' },
-  { id: 'announcements', group: 'group03', title: 'ข่าวประชาสัมพันธ์และประกาศศูนย์ฯ', keywords: 'announcements news ข่าว ประกาศ' },
+  { id: 'announcements', group: 'group03', title: 'ข่าวประชาสัมพันธ์และประกาศศูนย์ฯ', keywords: 'announcements news pin ข่าว ประกาศ ปักหมุด' },
+  { id: 'publicDocuments', group: 'group03', title: 'ศูนย์รวมเอกสารราชการและแบบฟอร์ม (.pdf)', keywords: 'documents forms pdf handbook คู่มือ เอกสาร แบบฟอร์ม' },
   { id: 'gradingConfigs', group: 'group04', title: 'โครงสร้างแบบประเมินรายวิชาและเกณฑ์ตัดเกรด (MPL)', keywords: 'grading mpl form น้ำหนัก เกรด' },
   { id: 'exams', group: 'group04', title: 'กำหนดการสอบ OSCE / MEQ / MCQ / Long Case', keywords: 'exams osce ตารางสอบ' },
   { id: 'evaluations', group: 'group04', title: 'บันทึกผลคะแนนประเมิน OSCE / Mini-CEX', keywords: 'evaluations ผลคะแนน osce' },
@@ -393,6 +407,10 @@ interface AdminBackOfficeModalProps {
   onOpenAuthManage: () => void;
   onOpenQrGenerator: () => void;
   onOpenSheetsSync: () => void;
+  publicDocuments?: PublicOfficialDocument[];
+  onSavePublicDocuments?: (next: PublicOfficialDocument[]) => void;
+  auditLogs?: AuditLogEntry[];
+  onRestoredServerSnapshot?: (state: Record<string, unknown>, restoredFrom?: string) => void;
   onExportFullBackup: () => void;
   onImportFullBackup: (rawJson: string) => void;
   onResetFactoryDefaults: () => void;
@@ -507,6 +525,10 @@ export function AdminBackOfficeModal({
   onOpenAuthManage,
   onOpenQrGenerator,
   onOpenSheetsSync,
+  publicDocuments = [],
+  onSavePublicDocuments,
+  auditLogs = [],
+  onRestoredServerSnapshot,
   onExportFullBackup,
   onImportFullBackup,
   onResetFactoryDefaults,
@@ -520,7 +542,22 @@ export function AdminBackOfficeModal({
   const [csvTargetPreset, setCsvTargetPreset] = useState<CsvImportPresetKey>('cohortStudents');
   const [confirmFactoryReset, setConfirmFactoryReset] = useState(false);
   const [pdpaNotesDraft, setPdpaNotesDraft] = useState<Record<string, string>>({});
+  const [snapshots, setSnapshots] = useState<PortalSnapshotSummary[]>([]);
+  const [snapshotReason, setSnapshotReason] = useState('สำรองข้อมูลก่อนปรับปรุงข้อมูลประจำวัน');
+  const [snapshotBusy, setSnapshotBusy] = useState(false);
+  const [confirmRestoreSnapshotId, setConfirmRestoreSnapshotId] = useState<string | null>(null);
   const backupFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !authToken) return;
+    let cancelled = false;
+    void fetchPortalSnapshots(authToken).then((list) => {
+      if (!cancelled && list) setSnapshots(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, authToken]);
 
   useEffect(() => {
     if (!isOpen || !initialTarget) return;
@@ -1445,7 +1482,160 @@ export function AdminBackOfficeModal({
                       </div>
                     )}
                   </div>
+
+                  {/* Server Point-in-Time Snapshots */}
+                  <div className="pt-4 border-t border-slate-200 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-sm font-semibold text-[#04183B]">
+                          Point-in-Time Snapshot บนเซิร์ฟเวอร์ (กู้คืนย้อนหลัง 1 คลิก)
+                        </h4>
+                        <p className="text-xs text-slate-500">
+                          สร้างจุดสำรองสถานะข้อมูลทั้งหมดไว้บนเซิร์ฟเวอร์เพื่อกู้คืนได้ทันทีหากเกิดความผิดพลาด
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!authToken) return;
+                          setSnapshotBusy(true);
+                          void fetchPortalSnapshots(authToken).then((list) => {
+                            if (list) setSnapshots(list);
+                            setSnapshotBusy(false);
+                          });
+                        }}
+                        disabled={snapshotBusy || !authToken}
+                        className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-md cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
+                      >
+                        รีเฟรชรายการ
+                      </button>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={snapshotReason}
+                        onChange={(e) => setSnapshotReason(e.target.value)}
+                        placeholder="ระบุเหตุผลหรือชื่อจุดสำรอง เช่น ก่อนนำเข้าเกรดภาคเรียนที่ 2..."
+                        className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600/20 focus:border-sky-700"
+                      />
+                      <button
+                        type="button"
+                        disabled={snapshotBusy}
+                        onClick={() => {
+                          setSnapshotBusy(true);
+                          void createPortalSnapshot(
+                            authToken,
+                            snapshotReason.trim() || 'จุดสำรองข้อมูลด้วยตนเอง'
+                          ).then((res) => {
+                            setSnapshotBusy(false);
+                            if (res.ok && res.snapshot) {
+                              setSnapshots((prev) => [res.snapshot!, ...prev].slice(0, 20));
+                              onNotify(`สร้างจุดสำรอง ${res.snapshot.createdAtLabel} เรียบร้อยแล้ว`);
+                            } else {
+                              onNotify(res.error ?? 'ไม่สามารถสร้าง Snapshot บนเซิร์ฟเวอร์ได้');
+                            }
+                          });
+                        }}
+                        className="px-3.5 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
+                      >
+                        สร้าง Snapshot บนเซิร์ฟเวอร์
+                      </button>
+                    </div>
+
+                    {snapshots.length === 0 ? (
+                      <div className="text-xs text-slate-500 py-3 px-4 bg-slate-50 border border-slate-200 rounded-lg">
+                        ยังไม่มีประวัติ Point-in-Time Snapshot บนเซิร์ฟเวอร์ (หรือกำลังใช้งานโหมดออฟไลน์)
+                      </div>
+                    ) : (
+                      <div className="border border-slate-200 rounded-lg overflow-hidden divide-y divide-slate-200">
+                        {snapshots.map((snap) => (
+                          <div
+                            key={snap.id}
+                            className="px-3.5 py-2.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <div className="font-semibold text-slate-900">
+                                {snap.reason}
+                              </div>
+                              <div className="text-[11px] text-slate-500 tabular-nums mt-0.5">
+                                {snap.createdAtLabel} · โดย {snap.createdBy} · {snap.keyCount} หมวดข้อมูล ({snap.sizeKb} KB)
+                              </div>
+                            </div>
+
+                            {confirmRestoreSnapshotId === snap.id ? (
+                              <div className="inline-flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  disabled={snapshotBusy}
+                                  onClick={() => {
+                                    setSnapshotBusy(true);
+                                    void restorePortalSnapshot(authToken, snap.id).then((res) => {
+                                      setSnapshotBusy(false);
+                                      setConfirmRestoreSnapshotId(null);
+                                      if (res.ok && res.state) {
+                                        onRestoredServerSnapshot?.(res.state, res.restoredFrom);
+                                        onNotify(
+                                          `กู้คืนข้อมูลจากจุดสำรอง (${res.restoredFrom ?? snap.createdAtLabel}) สำเร็จ`
+                                        );
+                                      } else {
+                                        onNotify(res.error ?? 'ไม่สามารถกู้คืน Snapshot ได้');
+                                      }
+                                    });
+                                  }}
+                                  className="px-2.5 py-1 text-[11px] font-semibold text-white bg-amber-700 hover:bg-amber-800 rounded cursor-pointer whitespace-nowrap shrink-0"
+                                >
+                                  ยืนยันกู้คืนจุดนี้
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmRestoreSnapshotId(null)}
+                                  className="px-2 py-1 text-[11px] text-slate-600 bg-slate-100 rounded cursor-pointer whitespace-nowrap shrink-0"
+                                >
+                                  ยกเลิก
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmRestoreSnapshotId(snap.id)}
+                                className="px-2.5 py-1.5 text-[11px] font-medium text-[#08347A] bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                              >
+                                กู้คืนจุดนี้
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
+              </AdminAccordionSection>
+            )}
+
+            {isSectionVisible('auditTrail') && (
+              <AdminAccordionSection
+                sectionId="auditTrail"
+                title="สมุดบันทึก Audit Trail และประวัติการแก้ไข"
+                subtitle="ตรวจสอบร่องรอยการเปลี่ยนเกรด การอนุมัติ Logbook การจองห้อง และการตั้งค่าแอดมิน"
+                countText={`${auditLogs.length} รายการล่าสุด`}
+                isExpanded={isSectionExpanded('auditTrail')}
+                onToggle={toggleSection}
+              >
+                <AdminAuditTrailPanel authToken={authToken} localAuditLogs={auditLogs} />
+              </AdminAccordionSection>
+            )}
+
+            {isSectionVisible('notificationDeliveries') && (
+              <AdminAccordionSection
+                sectionId="notificationDeliveries"
+                title="ประวัติการส่งแจ้งเตือน Email และ LINE"
+                subtitle="ติดตามสถานะการจัดส่งอีเมลแจ้งผลอนุมัติห้องประชุมและข้อความแจ้งเตือน LINE Notify"
+                countText="Email · LINE Log"
+                isExpanded={isSectionExpanded('notificationDeliveries')}
+                onToggle={toggleSection}
+              >
+                <AdminNotificationLogPanel authToken={authToken} />
               </AdminAccordionSection>
             )}
           </div>
@@ -1967,9 +2157,11 @@ export function AdminBackOfficeModal({
               getId={(a) => a.id}
               getAvatarUrl={(a) => a.imageUrl}
               getAvatarName={(a) => a.title}
-              getBadge={(a) => `${a.category} · ${a.date}${a.urgent ? ' · ด่วน' : ''}`}
+              getBadge={(a) =>
+                `${a.category} · ${a.date}${a.isPinned ? ' · ปักหมุด' : ''}${a.urgent ? ' · ด่วน' : ''}`
+              }
               getTitle={(a) => a.title}
-              getMeta={(a) => `${a.author} — ${a.summary}`}
+              getMeta={(a) => `${a.author}${a.targetAudience ? ` · ${a.targetAudience}` : ''} — ${a.summary}`}
               fields={[
                 { key: 'imageUrl', label: 'ภาพปกข่าวประชาสัมพันธ์ (ไม่บังคับ)', type: 'image', imageVariant: 'cover', colSpan: 2 },
                 { key: 'title', label: 'หัวข้อข่าว / ประกาศ', type: 'text', required: true, colSpan: 2 },
@@ -1985,8 +2177,21 @@ export function AdminBackOfficeModal({
                 },
                 { key: 'date', label: 'วันที่ประกาศ', type: 'text', required: true },
                 { key: 'author', label: 'หน่วยงาน / ผู้ประกาศ', type: 'text', required: true },
+                {
+                  key: 'targetAudience',
+                  label: 'กลุ่มเป้าหมาย (เช่น นศพ. ปี 4–6, คณาจารย์)',
+                  type: 'text',
+                  placeholder: 'บุคลากรและนักศึกษาแพทย์ ศพค.',
+                },
                 { key: 'urgent', label: 'ทำเครื่องหมายเป็นประกาศด่วน (Urgent)', type: 'checkbox' },
-                { key: 'summary', label: 'เนื้อหาข่าวประชาสัมพันธ์', type: 'textarea', required: true, colSpan: 2 },
+                { key: 'isPinned', label: 'ปักหมุดไว้บนสุดของข่าวประชาสัมพันธ์ (Pin)', type: 'checkbox' },
+                { key: 'summary', label: 'คำสรุปข่าวประชาสัมพันธ์ (แสดงในการ์ดหน้าแรก)', type: 'textarea', required: true, colSpan: 2 },
+                {
+                  key: 'fullContent',
+                  label: 'รายละเอียดข่าวฉบับเต็ม (แสดงเมื่อคลิกอ่านข่าว)',
+                  type: 'textarea',
+                  colSpan: 2,
+                },
                 {
                   key: 'attachmentUrl',
                   label: 'เอกสารแนบ PDF (ไม่บังคับ)',
@@ -2008,20 +2213,28 @@ export function AdminBackOfficeModal({
                 category: 'วิชาการ',
                 date: '24 พ.ย. 2569',
                 author: 'ฝ่ายวิชาการ ศพค. รพ.สุรินทร์',
+                targetAudience: 'นักศึกษาแพทย์และคณาจารย์',
                 urgent: false,
+                isPinned: false,
                 summary: '',
+                fullContent: '',
                 attachmentUrl: '',
                 attachmentName: '',
               })}
               toFormValues={(a) => ({
                 ...a,
                 imageUrl: a.imageUrl ?? '',
+                targetAudience: a.targetAudience ?? '',
                 urgent: Boolean(a.urgent),
+                isPinned: Boolean(a.isPinned),
+                fullContent: a.fullContent ?? '',
                 attachmentUrl: a.attachmentUrl ?? '',
                 attachmentName: a.attachmentName ?? '',
               })}
               fromFormValues={(v, existing) => {
                 const safeAttachmentUrl = sanitizeAttachmentUrl(String(v.attachmentUrl ?? ''));
+                const targetAud = String(v.targetAudience ?? '').trim();
+                const fullText = String(v.fullContent ?? '').trim();
                 return {
                   id: existing?.id ?? `ann-${Date.now()}`,
                   imageUrl: sanitizeAvatarUrlInput(String(v.imageUrl ?? '')) ?? undefined,
@@ -2029,8 +2242,11 @@ export function AdminBackOfficeModal({
                   category: v.category as Announcement['category'],
                   date: String(v.date).trim(),
                   author: String(v.author).trim(),
+                  targetAudience: targetAud || undefined,
                   summary: String(v.summary).trim(),
+                  fullContent: fullText || undefined,
                   urgent: Boolean(v.urgent),
+                  isPinned: Boolean(v.isPinned),
                   attachmentUrl: safeAttachmentUrl,
                   attachmentName: safeAttachmentUrl
                     ? String(v.attachmentName ?? '').trim() || 'เอกสารแนบประกาศ.pdf'
@@ -2053,6 +2269,104 @@ export function AdminBackOfficeModal({
               onBatchReplaceItems={onSaveAnnouncements}
               onNotify={onNotify}
             />
+              </AdminAccordionSection>
+            )}
+
+            {isSectionVisible('publicDocuments') && (
+              <AdminAccordionSection
+                sectionId="publicDocuments"
+                title="ศูนย์รวมเอกสารราชการและแบบฟอร์มสาธารณะ (.pdf)"
+                subtitle="เพิ่ม แก้ไข หรือถอดถอนคู่มือนักศึกษา แบบฟอร์มคำร้อง และระเบียบข้อบังคับ ศพค."
+                countText={`${publicDocuments.length} เอกสาร`}
+                isExpanded={isSectionExpanded('publicDocuments')}
+                onToggle={toggleSection}
+              >
+                <AdminEntityCrudList<PublicOfficialDocument>
+                  title="ศูนย์รวมเอกสารราชการและแบบฟอร์ม (.pdf)"
+                  subtitle="เผยแพร่เอกสาร PDF หรือลิงก์แบบฟอร์มให้นักศึกษาแพทย์และบุคลากรดาวน์โหลดจากหน้าแรก"
+                  items={publicDocuments}
+                  getId={(d) => d.id}
+                  getBadge={(d) =>
+                    `${d.code ? `${d.code} · ` : ''}${d.category} · ${d.updatedAtLabel}`
+                  }
+                  getTitle={(d) => d.title}
+                  getMeta={(d) =>
+                    `${d.issuerUnit} (${d.yearLabel}) — ${d.description}`
+                  }
+                  fields={[
+                    { key: 'title', label: 'ชื่อเอกสาร / แบบฟอร์ม', type: 'text', required: true, colSpan: 2 },
+                    {
+                      key: 'category',
+                      label: 'หมวดหมู่เอกสาร',
+                      type: 'select',
+                      options: [
+                        { value: 'คู่มือนักศึกษาแพทย์', label: 'คู่มือนักศึกษาแพทย์' },
+                        { value: 'ปฏิทินการศึกษา', label: 'ปฏิทินการศึกษา' },
+                        { value: 'ระเบียบหอพักและสวัสดิการ', label: 'ระเบียบหอพักและสวัสดิการ' },
+                        { value: 'แบบฟอร์มคำร้องราชการ', label: 'แบบฟอร์มคำร้องราชการ' },
+                      ],
+                    },
+                    { key: 'code', label: 'เลขที่เอกสาร / รหัสแบบฟอร์ม', type: 'text', required: true, placeholder: 'เช่น MEC-DOC-05' },
+                    { key: 'yearLabel', label: 'ปีการศึกษา / ฉบับปรับปรุง', type: 'text', required: true, placeholder: 'เช่น 2569' },
+                    { key: 'issuerUnit', label: 'หน่วยงานผู้ออกเอกสาร', type: 'text', required: true },
+                    { key: 'updatedAtLabel', label: 'วันที่ปรับปรุงล่าสุด', type: 'text', required: true },
+                    { key: 'fileName', label: 'ชื่อไฟล์ดาวน์โหลด (.pdf)', type: 'text', required: true, placeholder: 'เช่น คู่มือนศพ_2569.pdf' },
+                    {
+                      key: 'fileUrl',
+                      label: 'ไฟล์เอกสาร PDF หรือ URL ลิงก์เอกสาร',
+                      type: 'pdf',
+                      attachmentNameKey: 'fileName',
+                      colSpan: 2,
+                    },
+                    { key: 'description', label: 'คำอธิบายประกอบเอกสาร', type: 'textarea', required: true, colSpan: 2 },
+                  ]}
+                  createDefaults={() => ({
+                    title: '',
+                    category: 'คู่มือนักศึกษาแพทย์',
+                    code: `MEC-DOC-${String(publicDocuments.length + 1).padStart(2, '0')}`,
+                    yearLabel: '2569',
+                    issuerUnit: 'ฝ่ายวิชาการ ศพค. รพ.สุรินทร์',
+                    updatedAtLabel: 'พ.ย. 2569',
+                    fileName: 'official-document.pdf',
+                    fileUrl: '',
+                    description: '',
+                  })}
+                  toFormValues={(d) => ({
+                    ...d,
+                    code: d.code ?? '',
+                    yearLabel: d.yearLabel ?? '2569',
+                    fileName: d.fileName ?? 'official-document.pdf',
+                    fileUrl: d.fileUrl ?? '',
+                  })}
+                  fromFormValues={(v, existing) => ({
+                    id: existing?.id ?? `pubdoc-${Date.now()}`,
+                    code: String(v.code ?? '').trim() || `MEC-DOC-${publicDocuments.length + 1}`,
+                    title: String(v.title).trim(),
+                    category: v.category as PublicDocumentCategory,
+                    yearLabel: String(v.yearLabel ?? '').trim() || '2569',
+                    issuerUnit: String(v.issuerUnit).trim(),
+                    description: String(v.description).trim(),
+                    fileUrl: sanitizeAttachmentUrl(String(v.fileUrl ?? '')) ?? './assets/aistudio/document.pdf',
+                    fileName: String(v.fileName ?? '').trim() || 'official-document.pdf',
+                    updatedAtLabel: String(v.updatedAtLabel).trim(),
+                    downloadCount: existing?.downloadCount ?? 0,
+                  })}
+                  onCreate={(item) => {
+                    onSavePublicDocuments?.([item, ...publicDocuments]);
+                    onNotify('เผยแพร่เอกสารราชการใหม่เรียบร้อยแล้ว');
+                  }}
+                  onUpdate={(item) => {
+                    onSavePublicDocuments?.(
+                      publicDocuments.map((x) => (x.id === item.id ? item : x))
+                    );
+                    onNotify('อัปเดตเอกสารราชการเรียบร้อยแล้ว');
+                  }}
+                  onDelete={(id) => {
+                    onSavePublicDocuments?.(publicDocuments.filter((x) => x.id !== id));
+                    onNotify('ลบเอกสารราชการออกจากศูนย์รวมแล้ว');
+                  }}
+                  onNotify={onNotify}
+                />
               </AdminAccordionSection>
             )}
           </div>

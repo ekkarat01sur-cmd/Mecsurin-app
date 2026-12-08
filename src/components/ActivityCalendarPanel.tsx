@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   CalendarDays,
+  CalendarPlus,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -14,6 +15,7 @@ import {
   OsceExam,
   UserRole,
 } from '../types/medicalSchool';
+import { exportAcademicActivitiesToIcs } from '../utils/icsCalendar';
 
 interface ActivityCalendarPanelProps {
   role: UserRole;
@@ -205,6 +207,15 @@ export function ActivityCalendarPanel({
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => exportAcademicActivitiesToIcs(events, [], exams)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F766E] bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>ส่งออกปฏิทิน (.ics)</span>
+          </button>
 
           {role === 'admin' && onOpenAdminCalendar && (
             <button

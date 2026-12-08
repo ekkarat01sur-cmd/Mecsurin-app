@@ -30,6 +30,8 @@ export type ActiveTab =
   | 'library'
   | 'admin';
 
+export type PortalLanguage = 'th' | 'en';
+
 export type HomeSubSection =
   | 'all'
   | 'history'
@@ -38,11 +40,13 @@ export type HomeSubSection =
   | 'faculty'
   | 'staff'
   | 'news'
+  | 'documents'
   | 'calendar'
   | 'rooms'
   | 'gallery'
   | 'directory'
-  | 'usage';
+  | 'usage'
+  | 'contact';
 
 export type AcademicYearLevel = '4' | '5' | '6';
 
@@ -71,10 +75,33 @@ export interface Announcement {
   date: string;
   author: string;
   summary: string;
+  fullContent?: string;
+  targetAudience?: string;
   urgent?: boolean;
+  isPinned?: boolean;
   imageUrl?: string;
   attachmentUrl?: string;
   attachmentName?: string;
+}
+
+export type PublicDocumentCategory =
+  | 'คู่มือนักศึกษาแพทย์'
+  | 'ปฏิทินการศึกษา'
+  | 'ระเบียบหอพักและสวัสดิการ'
+  | 'แบบฟอร์มคำร้องราชการ';
+
+export interface PublicOfficialDocument {
+  id: string;
+  code: string;
+  title: string;
+  category: PublicDocumentCategory;
+  yearLabel: string;
+  issuerUnit: string;
+  description: string;
+  fileUrl: string;
+  fileName: string;
+  updatedAtLabel: string;
+  downloadCount: number;
 }
 
 export interface ClinicalDepartment {
@@ -968,5 +995,56 @@ export interface SiteBrandingConfig {
   footerAddress: string;
   logoUrl: string;
   faviconUrl: string;
+}
+
+export interface AcademicAdvisingNote {
+  id: string;
+  studentId: string;
+  studentName: string;
+  advisorName: string;
+  riskReasons: string[];
+  actionPlan: string;
+  followUpDate: string;
+  status: 'ติดตามต่อเนื่อง' | 'นัดพบด่วน' | 'ดีขึ้นแล้ว';
+  createdAtIso: string;
+  createdAtLabel: string;
+}
+
+export interface NotificationDeliveryRecord {
+  id: string;
+  bookingId?: string;
+  channel: 'email' | 'line' | 'webhook';
+  recipient: string;
+  subject: string;
+  message: string;
+  status: 'sent' | 'queued_relay' | 'unconfigured' | 'failed';
+  timestampIso: string;
+  timestampLabel: string;
+  actorName: string;
+  detail?: string;
+}
+
+export interface PortalSnapshotSummary {
+  id: string;
+  createdAtIso: string;
+  createdAtLabel: string;
+  createdBy: string;
+  reason: string;
+  keyCount: number;
+  sizeKb: number;
+}
+
+export interface VerifiableDocumentRecord {
+  code: string;
+  studentId: string;
+  studentName: string;
+  yearLevel: AcademicYearLevel;
+  issuedBy: string;
+  issuedAtLabel: string;
+  issuedAtIso: string;
+  approvedLogbookCount: number;
+  gpaLabel: string;
+  quotaPercent: number;
+  checksum: string;
 }
 

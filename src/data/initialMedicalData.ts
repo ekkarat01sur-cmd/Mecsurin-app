@@ -1,4 +1,5 @@
 import {
+  AcademicAdvisingNote,
   AcademicYearLevel,
   Announcement,
   BedsideCheckInRecord,
@@ -21,6 +22,7 @@ import {
   PeerReviewEntry,
   PreceptorFeedback,
   ProcedureQuota,
+  PublicOfficialDocument,
   ReferenceCheckoutRecord,
   ResearchProject,
   RolePermissionProfile,
@@ -108,9 +110,14 @@ export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
     category: 'ตารางสอบ',
     date: '24 พ.ย. 2569',
     author: 'งานประเมินผลและมาตรฐานการศึกษา ศพค. รพ.สุรินทร์',
+    targetAudience: 'นศพ. ชั้นปีที่ 5–6 และอาจารย์ผู้ประเมิน',
     summary:
       'ขอให้นักศึกษาแพทย์ชั้นปีที่ 5 และชั้นปีที่ 6 ตรวจสอบรายชื่อผู้มีสิทธิ์สอบ หมายเลขห้องสอบ และข้อปฏิบัติก่อนเข้าห้องสอบ ณ ศูนย์ทักษะทางคลินิก ชั้น 3 อาคารศูนย์แพทยฯ',
+    fullContent:
+      'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์ ขอประกาศกำหนดการสอบประเมินทักษะทางคลินิก (OSCE) รอบที่ 2 ประจำปีการศึกษา 2569 ณ ศูนย์ทักษะทางคลินิก (Simulation Center) ชั้น 3 อาคารศูนย์แพทยศาสตรศึกษาฯ\n\nข้อปฏิบัติสำหรับผู้เข้าสอบ:\n1. ลงทะเบียนรายงานตัวก่อนเวลาสอบอย่างน้อย 30 นาที พร้อมบัตรประจำตัวนักศึกษาแพทย์และเสื้อกาวน์สั้นถูกต้องตามระเบียบ\n2. ไม่อนุญาตให้นำโทรศัพท์มือถือ นาฬิกาอัจฉริยะ หรืออุปกรณ์สื่อสารทุกชนิดเข้าบริเวณพื้นที่กักตัว (Holding Area)\n3. กรณีเจ็บป่วยหรือมีเหตุสุดวิสัย ให้แจ้งฝ่ายวิชาการและอาจารย์ประจำรายวิชาล่วงหน้าเพื่อดำเนินการตามเกณฑ์ MPL',
     urgent: true,
+    isPinned: true,
+    imageUrl: IMAGE_ASSETS.clinicalSkillsSim,
   },
   {
     id: 'ann-2',
@@ -118,8 +125,13 @@ export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
     category: 'วิชาการ',
     date: '21 พ.ย. 2569',
     author: 'หน่วยวิจัยและนวัตกรรมทางการแพทย์ รพ.สุรินทร์',
+    targetAudience: 'นศพ. ชั้นปีที่ 4–6, แพทย์เพิ่มพูนทักษะ และอาจารย์ที่ปรึกษาวิจัย',
     summary:
       'นักศึกษาแพทย์ที่มีความประสงค์ขอรับทุนสนับสนุนการวิจัยทางคลินิกและเวชศาสตร์ชุมชนอีสานใต้ สามารถยื่นแบบเสนอโครงการเพื่อขอรับการพิจารณาจริยธรรมการวิจัย (IRB) ได้ถึง 15 ธ.ค. 2569',
+    fullContent:
+      'หน่วยวิจัยและนวัตกรรมทางการแพทย์ ศพค. รพ.สุรินทร์ เปิดรับข้อเสนอโครงการวิจัย R2R และงานวิจัยทางคลินิกเพื่อพัฒนาคุณภาพการดูแลผู้ป่วยในจังหวัดสุรินทร์และพื้นที่อีสานใต้\n\nขั้นตอนการยื่นเสนอ:\n- จัดเตรียมโครงร่างการวิจัย (Proposal) ร่วมกับอาจารย์ที่ปรึกษากลุ่มงาน\n- ยื่นผ่านระบบจริยธรรมการวิจัยในมนุษย์ (IRB) โรงพยาบาลสุรินทร์\n- โครงการที่ผ่านการอนุมัติจะได้รับทุนสนับสนุนและสิทธิ์นำเสนอผลงานวิชาการประจำปี',
+    isPinned: true,
+    imageUrl: IMAGE_ASSETS.wardRoundTeaching,
   },
   {
     id: 'ann-3',
@@ -127,8 +139,11 @@ export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
     category: 'หอพักและสวัสดิการ',
     date: '19 พ.ย. 2569',
     author: 'งานกิจการนักศึกษาและสวัสดิการ',
+    targetAudience: 'นักศึกษาแพทย์ผู้พักอาศัยหอพักอาคาร B ชั้น 4–6',
     summary:
       'ทีมช่างโรงพยาบาลสุรินทร์จะเข้าทำความสะอาดและตรวจเช็กเครื่องปรับอากาศในวันเสาร์ที่ 28 พ.ย. 2569 เวลา 09:00–12:00 น.',
+    fullContent:
+      'งานกิจการนักศึกษาและสวัสดิการขอแจ้งกำหนดการล้างและตรวจเช็กเครื่องปรับอากาศประจำภาคการศึกษา ณ หอพักนักศึกษาแพทย์ อาคาร B ชั้น 4–6 ในวันเสาร์ที่ 28 พฤศจิกายน 2569 เวลา 09:00–12:00 น.\n\nขอความร่วมมือนักศึกษาแพทย์จัดเก็บเอกสารและทรัพย์สินมีค่าให้เรียบร้อย หากไม่สะดวกในช่วงเวลาดังกล่าวสามารถแจ้งเปลี่ยนรอบได้ผ่านเมนูแจ้งซ่อมและนัดพบอาจารย์ที่ปรึกษา',
   },
 ];
 
@@ -2949,5 +2964,147 @@ export const INITIAL_CLINICAL_PERSONNEL: ClinicalPersonnelRecord[] = [
     status: 'ลาศึกษาต่อ/ประชุม',
   },
 ];
+
+export const WFME_ACCREDITATION_METRICS: Array<{
+  id: string;
+  labelTh: string;
+  labelEn: string;
+  value: string;
+  unitTh: string;
+  unitEn: string;
+  benchmarkNoteTh: string;
+  benchmarkNoteEn: string;
+}> = [
+  {
+    id: 'nl-pass',
+    labelTh: 'อัตราการสอบผ่านใบประกอบฯ (NL 1–3)',
+    labelEn: 'National Medical License Pass Rate',
+    value: '98.4%',
+    unitTh: 'รุ่นปี 2568–2569',
+    unitEn: 'Cohort 2025–2026',
+    benchmarkNoteTh: 'สูงกว่าเกณฑ์มาตรฐานสถาบันร่วมผลิตแพทย์ สพท.',
+    benchmarkNoteEn: 'Exceeds CPIRD national benchmark threshold',
+  },
+  {
+    id: 'faculty-ratio',
+    labelTh: 'สัดส่วนอาจารย์แพทย์ต่อ นศพ.',
+    labelEn: 'Clinical Preceptor-to-Student Ratio',
+    value: '1 : 2.4',
+    unitTh: 'อาจารย์ประจำ 42 ท่าน',
+    unitEn: '42 Attending Staff',
+    benchmarkNoteTh: 'กำกับดูแลข้างเตียงใกล้ชิดทุกกลุ่มงานหลัก',
+    benchmarkNoteEn: 'Close bedside supervision across core rotations',
+  },
+  {
+    id: 'training-wards',
+    labelTh: 'หอผู้ป่วยและศูนย์ทักษะรับรองมาตรฐาน',
+    labelEn: 'Accredited Training Wards & Sim Labs',
+    value: '16',
+    unitTh: 'หน่วยงานฝึกปฏิบัติจริง',
+    unitEn: 'Active Clinical Units',
+    benchmarkNoteTh: 'ครบทั้ง IPD, OPD, ER, ICU, OR, LR และ รพ.ชุมชน',
+    benchmarkNoteEn: 'Full spectrum IPD, OPD, ER, ICU, OR, LR & Community',
+  },
+  {
+    id: 'student-satisfaction',
+    labelTh: 'ความพึงพอใจบรรยากาศการเรียนรู้ทางคลินิก',
+    labelEn: 'WFME Clinical Environment Satisfaction',
+    value: '4.78 / 5.0',
+    unitTh: 'แบบประเมิน Two-Way QA',
+    unitEn: 'Two-Way QA Survey',
+    benchmarkNoteTh: 'ประเมินโดย นศพ. ชั้นปีที่ 4–6 หลังจบทุก Rotation',
+    benchmarkNoteEn: 'Evaluated after every clinical block completion',
+  },
+];
+
+export const INITIAL_PUBLIC_DOCUMENTS: PublicOfficialDocument[] = [
+  {
+    id: 'pub-doc-1',
+    code: 'MEC-SRN-FORM-A',
+    title: 'แบบประเมินการปฏิบัติงานคลินิก OPD & Bedside Teaching (Form A)',
+    category: 'แบบฟอร์มคำร้องราชการ',
+    yearLabel: 'ปีการศึกษา 2569',
+    issuerUnit: 'ฝ่ายวิชาการและหลักสูตร ศพค. รพ.สุรินทร์',
+    description:
+      'แบบประเมินมาตรฐานสำหรับการตรวจเยี่ยมผู้ป่วยนอก (OPD) และการสอนข้างเตียง (Bedside Teaching) พร้อมเกณฑ์ประเมินเชิงพฤติกรรม',
+    fileUrl: `${ASSET_BASE}assets/aistudio/FORM__-_A_________________________________________OPD_BST__1259df93.pdf`,
+    fileName: 'FORM-A-OPD-BST-SurinMEC.pdf',
+    updatedAtLabel: 'พ.ย. 2569',
+    downloadCount: 142,
+  },
+  {
+    id: 'pub-doc-2',
+    code: 'MEC-SRN-FORM-B',
+    title: 'แบบประเมินการปฏิบัติงานหอผู้ป่วยในและหัตถการ (Form B)',
+    category: 'แบบฟอร์มคำร้องราชการ',
+    yearLabel: 'ปีการศึกษา 2569',
+    issuerUnit: 'ฝ่ายวิชาการและหลักสูตร ศพค. รพ.สุรินทร์',
+    description:
+      'แบบฟอร์มประเมินความรับผิดชอบบนหอผู้ป่วยใน การเขียนรายงานผู้ป่วย และทักษะการสื่อสารกับทีมสหวิชาชีพ',
+    fileUrl: `${ASSET_BASE}assets/aistudio/____________________________B__0606b545.pdf`,
+    fileName: 'FORM-B-Ward-Performance-SurinMEC.pdf',
+    updatedAtLabel: 'พ.ย. 2569',
+    downloadCount: 118,
+  },
+  {
+    id: 'pub-doc-3',
+    code: 'MEC-SRN-FORM-C',
+    title: 'แบบประเมินเจตคติ จริยธรรม และพฤติกรรมทางวิชาชีพ (Form C)',
+    category: 'แบบฟอร์มคำร้องราชการ',
+    yearLabel: 'ปีการศึกษา 2569',
+    issuerUnit: 'คณะกรรมการมาตรฐานวิชาชีพ ศพค. รพ.สุรินทร์',
+    description:
+      'แบบประเมิน Attitude & Professionalism Gate สำหรับนักศึกษาแพทย์ชั้นปีที่ 4–6 ตามเกณฑ์แพทยสภา',
+    fileUrl: `${ASSET_BASE}assets/aistudio/FORM__-_C___________________________________________db07d798.pdf`,
+    fileName: 'FORM-C-Professionalism-SurinMEC.pdf',
+    updatedAtLabel: 'พ.ย. 2569',
+    downloadCount: 96,
+  },
+  {
+    id: 'pub-doc-4',
+    code: 'MEC-SRN-FORM-E',
+    title: 'แบบประเมินการนำเสนอกรณีศึกษาทางคลินิก (Form E / Case Presentation)',
+    category: 'คู่มือนักศึกษาแพทย์',
+    yearLabel: 'ปีการศึกษา 2569',
+    issuerUnit: 'งานประเมินผลและมาตรฐานการศึกษา ศพค.',
+    description:
+      'เกณฑ์ให้คะแนน Morning Report, Journal Club และการวิเคราะห์ปัญหาผู้ป่วยอย่างเป็นระบบ',
+    fileUrl: `${ASSET_BASE}assets/aistudio/FORM__-_E_______________________________________________________________89a07d0e.pdf`,
+    fileName: 'FORM-E-Case-Presentation-SurinMEC.pdf',
+    updatedAtLabel: 'พ.ย. 2569',
+    downloadCount: 84,
+  },
+  {
+    id: 'pub-doc-5',
+    code: 'MEC-SRN-WELLBABY',
+    title: 'แบบประเมินคลินิกสุขภาพเด็กดี (Well Baby Clinic Assessment)',
+    category: 'คู่มือนักศึกษาแพทย์',
+    yearLabel: 'ปีการศึกษา 2569',
+    issuerUnit: 'กลุ่มงานกุมารเวชกรรม ศพค. รพ.สุรินทร์',
+    description:
+      'เอกสารแนวทางและแบบประเมินพัฒนาการเด็ก วัคซีน และการให้คำปรึกษาผู้ปกครองในคลินิกสุขภาพเด็กดี',
+    fileUrl: `${ASSET_BASE}assets/aistudio/___________Well_Baby__________________________________f15720fc.pdf`,
+    fileName: 'Well-Baby-Assessment-SurinMEC.pdf',
+    updatedAtLabel: 'พ.ย. 2569',
+    downloadCount: 73,
+  },
+];
+
+export const INITIAL_ADVISING_NOTES: AcademicAdvisingNote[] = [
+  {
+    id: 'adv-1',
+    studentId: '65104109',
+    studentName: 'นศพ. ปวริศรา วงศ์ชัย',
+    advisorName: 'พญ.ศิริพร วงศ์สุวรรณ',
+    riskReasons: ['คะแนน OSCE เฉลี่ยต่ำกว่าเกณฑ์เฝ้าระวัง (62%)', 'รายการ E-Logbook รอรับรอง/แก้ไข 2 เคส'],
+    actionPlan:
+      'นัดฝึกซ้อมทักษะการตรวจร่างกายและ Case Reasoning ที่ศูนย์ Simulation ชั้น 3 สัปดาห์ละ 2 ครั้ง ร่วมกับแพทย์ประจำบ้าน R2',
+    followUpDate: '2026-12-18',
+    status: 'ติดตามต่อเนื่อง',
+    createdAtIso: '2026-12-01T09:30:00.000Z',
+    createdAtLabel: '01 ธ.ค. 2569 · 09:30 น.',
+  },
+];
+
 
 

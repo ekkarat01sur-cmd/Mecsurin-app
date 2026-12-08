@@ -41,6 +41,7 @@ import {
 } from '../types/medicalSchool';
 import { sanitizeAttachmentUrl, validatePdfFileAndReadDataUrl } from '../utils/attachmentUtils';
 import { RoomBookingDispatchResult } from '../utils/portalSyncClient';
+import { buildIcsCalendarText, downloadIcsFile } from '../utils/icsCalendar';
 import {
   addDaysIso,
   buildGoogleCalendarUrl,
@@ -1133,6 +1134,36 @@ export function ResourceBookingPanel({
                     ทั้งหมด ({bookings.length})
                   </button>
                 </div>
+
+                {activeBookings.some((b) => b.status === 'ยืนยันการจอง') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const confirmed = activeBookings.filter((b) => b.status === 'ยืนยันการจอง');
+                      const events = confirmed.flatMap((b) => {
+                        const r = rooms.find((item) => item.id === b.roomId);
+                        const dates = getBookingCoveredDates(b);
+                        const slots = getBookingCoveredSlots(b, timeSlots);
+                        const startT = slots[0]?.split('-')[0]?.trim() || '08:00';
+                        const endT = slots[slots.length - 1]?.split('-')[1]?.trim() || '16:00';
+                        return dates.map((d, idx) => ({
+                          uid: `room-${b.id}-${idx + 1}`,
+                          title: `[ศพค.] ${b.title}`,
+                          dateIso: d,
+                          timeRange: `${startT} - ${endT}`,
+                          location: r ? `${r.name} (${r.location})` : b.roomId,
+                          description: `ผู้จอง: ${b.bookedBy} · เหตุผล: ${b.bookingReason || b.purpose}`,
+                        }));
+                      });
+                      const ics = buildIcsCalendarText('ตารางจองห้องประชุม ศพค. รพ.สุรินทร์', events);
+                      downloadIcsFile('surin-mec-confirmed-rooms.ics', ics);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-[#0F766E] bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>ส่งออกทั้งหมด (.ics)</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1353,6 +1384,25 @@ export function ResourceBookingPanel({
                             </button>
                           </>
                         )}
+
+                        {!canReview &&
+                          canManageAllBookings &&
+                          onReviewBooking &&
+                          (booking.status === 'ยืนยันการจอง' || booking.status === 'ไม่อนุมัติ') && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openReviewModal(
+                                  booking,
+                                  booking.status === 'ไม่อนุมัติ' ? 'ไม่อนุมัติ' : 'ยืนยันการจอง'
+                                )
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              <Send className="w-3 h-3" aria-hidden="true" />
+                              <span>ส่งแจ้งเตือนซ้ำ Email/LINE</span>
+                            </button>
+                          )}
 
                         {canCancel && (
                           <button

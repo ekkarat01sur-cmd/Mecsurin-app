@@ -205,9 +205,18 @@ export function applySiteBrandingToDocument(branding: SiteBrandingConfig): void 
     'apple-mobile-web-app-title',
     safe.siteShortName
   );
+  upsertHeadMeta('meta[property="og:site_name"]', 'property', 'og:site_name', safe.siteName);
   upsertHeadMeta('meta[property="og:title"]', 'property', 'og:title', safe.siteName);
+  upsertHeadMeta('meta[property="og:description"]', 'property', 'og:description', safe.siteSubtitle);
+  upsertHeadMeta('meta[name="twitter:title"]', 'name', 'twitter:title', safe.siteName);
+  upsertHeadMeta('meta[name="twitter:description"]', 'name', 'twitter:description', safe.siteSubtitle);
   upsertHeadMeta('meta[name="theme-color"]', 'name', 'theme-color', meta.themeColor);
-  upsertHeadMeta('meta[property="og:image"]', 'property', 'og:image', safe.logoUrl);
+  const resolvedOgImage =
+    safe.logoUrl && safe.logoUrl !== DEFAULT_SITE_BRANDING.logoUrl
+      ? safe.logoUrl
+      : IMAGE_ASSETS.heroSurinMec;
+  upsertHeadMeta('meta[property="og:image"]', 'property', 'og:image', resolvedOgImage);
+  upsertHeadMeta('meta[name="twitter:image"]', 'name', 'twitter:image', resolvedOgImage);
 
   // 3. Apply Browser Favicon (icon, shortcut icon, apple-touch-icon)
   const href = safe.faviconUrl || DEFAULT_SITE_BRANDING.faviconUrl;

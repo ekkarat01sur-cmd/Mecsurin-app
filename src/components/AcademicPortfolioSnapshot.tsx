@@ -8,6 +8,7 @@ import {
   Clock,
   Download,
   GraduationCap,
+  QrCode,
   Target,
 } from 'lucide-react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
@@ -43,6 +44,7 @@ interface AcademicPortfolioSnapshotProps {
   quotas?: ProcedureQuota[];
   logbookEntries?: LogbookEntry[];
   onNavigateTab: (tab: ActiveTab) => void;
+  onOpenVerifyCertificate?: () => void;
 }
 
 type SnapshotChartMode = 'hours' | 'courses' | 'osce';
@@ -105,6 +107,7 @@ export function AcademicPortfolioSnapshot({
   quotas = [],
   logbookEntries = [],
   onNavigateTab,
+  onOpenVerifyCertificate,
 }: AcademicPortfolioSnapshotProps) {
   const [chartMode, setChartMode] = useState<SnapshotChartMode>('hours');
 
@@ -820,6 +823,16 @@ export function AcademicPortfolioSnapshot({
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span>ส่งออก Portfolio / Transcript (.pdf)</span>
             </button>
+            {onOpenVerifyCertificate && (
+              <button
+                type="button"
+                onClick={onOpenVerifyCertificate}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-semibold text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>ออกใบรับรอง QR Verify</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigateTab('assessment')}

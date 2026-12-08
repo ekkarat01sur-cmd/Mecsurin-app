@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
+  AcademicAdvisingNote,
   AcademicYearLevel,
   ActiveTab,
   ActivityCalendarEvent,
@@ -42,11 +43,13 @@ import {
   PeerReviewComment,
   PeerReviewEntry,
   PeerReviewFeedbackInput,
+  PortalLanguage,
   PortalNotificationItem,
   PortalUsageCategory,
   PortalUsageEvent,
   PreceptorFeedback,
   ProcedureQuota,
+  PublicOfficialDocument,
   QuizCompletionRecord,
   ReferenceCheckoutRecord,
   ResearchProject,
@@ -66,6 +69,7 @@ import {
   CLINICAL_DEPARTMENTS,
   CLINICAL_ROOMS,
   COHORT_STUDENTS,
+  INITIAL_ADVISING_NOTES,
   INITIAL_ANNOUNCEMENTS,
   INITIAL_APPROVED_PEER_REVIEW_DOMAINS,
   INITIAL_BEDSIDE_CHECKINS,
@@ -84,6 +88,7 @@ import {
   INITIAL_PEER_REVIEW_ENTRIES,
   INITIAL_PRECEPTOR_FEEDBACKS,
   INITIAL_PROCEDURE_QUOTAS,
+  INITIAL_PUBLIC_DOCUMENTS,
   INITIAL_REFERENCE_CHECKOUTS,
   INITIAL_REFERENCE_MATERIALS,
   INITIAL_RESEARCH_PROJECTS,
@@ -192,6 +197,8 @@ import {
   upsertRoomBookingFirestore,
 } from './utils/firestorePortalSync';
 import { PdpaConsentModal, PDPA_POLICY_VERSION } from './components/PdpaConsentModal';
+import { DocumentVerifyModal } from './components/DocumentVerifyModal';
+import { IdleAutoLockOverlay } from './components/IdleAutoLockOverlay';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -209,6 +216,8 @@ import {
 
 const STAFF_QR_ROLES: readonly UserRole[] = ['faculty', 'course_officer', 'admin'];
 const ADMIN_ONLY_ROLES: readonly UserRole[] = ['admin'];
+const LANG_STORAGE_KEY = 'surin_mec_lang_v1';
+const IDLE_MINS_STORAGE_KEY = 'surin_mec_idle_mins_v1';
 
 const INITIAL_FACULTY_QR_STATIONS: FacultyGeneratedQrStation[] = [
   {
@@ -402,6 +411,52 @@ export default function App() {
   const [qrGeneratorKind, setQrGeneratorKind] = useState<'ward' | 'procedure'>('ward');
   const [externalScanPayload, setExternalScanPayload] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [language, setLanguage] = useState<PortalLanguage>(() => {
+    try {
+      return localStorage.getItem(LANG_STORAGE_KEY) === 'en' ? 'en' : 'th';
+    } catch {
+      return 'th';
+    }
+  });
+  const [idleTimeoutMinutes, setIdleTimeoutMinutes] = useState<number>(() => {
+    try {
+      const raw = Number(localStorage.getItem(IDLE_MINS_STORAGE_KEY));
+      return Number.isFinite(raw) && [0, 5, 10, 15].includes(raw) ? raw : 10;
+    } catch {
+      return 10;
+    }
+  });
+  const [isScreenLocked, setIsScreenLocked] = useState(false);
+  const [lockReason, setLockReason] = useState<'idle' | 'manual'>('idle');
+  const [verifyModalOpen, setVerifyModalOpen] = useState(false);
+  const [verifyModalCode, setVerifyModalCode] = useState<string | null>(null);
+  const [verifyModalMode, setVerifyModalMode] = useState<'issue' | 'verify'>('verify');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, language);
+    } catch {
+      // ignore storage errors
+    }
+  }, [language]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(IDLE_MINS_STORAGE_KEY, String(idleTimeoutMinutes));
+    } catch {
+      // ignore storage errors
+    }
+  }, [idleTimeoutMinutes]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const codeParam = new URLSearchParams(window.location.search).get('verify');
+    if (codeParam && codeParam.trim().length > 0) {
+      setVerifyModalCode(codeParam.trim());
+      setVerifyModalMode('verify');
+      setVerifyModalOpen(true);
+    }
+  }, []);
 
   const [siteBranding, setSiteBranding] = useState<SiteBrandingConfig>(() =>
     sanitizeSiteBrandingConfig(
@@ -540,6 +595,20 @@ export default function App() {
   const [announcements, setAnnouncements] = useState<Announcement[]>(() =>
     loadSavedState('announcements', INITIAL_ANNOUNCEMENTS)
   );
+  const [publicDocuments, setPublicDocuments] = useState<PublicOfficialDocument[]>(() => {
+    const saved = loadSavedState<PublicOfficialDocument[]>(
+      'publicDocuments',
+      INITIAL_PUBLIC_DOCUMENTS
+    );
+    return Array.isArray(saved) && saved.length > 0 ? saved : INITIAL_PUBLIC_DOCUMENTS;
+  });
+  const [advisingNotes, setAdvisingNotes] = useState<AcademicAdvisingNote[]>(() => {
+    const saved = loadSavedState<AcademicAdvisingNote[]>(
+      'advisingNotes',
+      INITIAL_ADVISING_NOTES
+    );
+    return Array.isArray(saved) ? saved : INITIAL_ADVISING_NOTES;
+  });
   const [shifts, setShifts] = useState<DutyShift[]>(() => {
     const saved = loadSavedState<DutyShift[]>('shifts', INITIAL_DUTY_SHIFTS);
     const hasIsoDates = saved.some((s) => Boolean(s.isoDate));
@@ -754,6 +823,8 @@ export default function App() {
         JSON.stringify({
           conferences,
           announcements,
+          publicDocuments,
+          advisingNotes,
           shifts,
           logbookEntries,
           quotas,
@@ -806,6 +877,8 @@ export default function App() {
   }, [
     conferences,
     announcements,
+    publicDocuments,
+    advisingNotes,
     shifts,
     logbookEntries,
     quotas,
@@ -858,6 +931,8 @@ export default function App() {
       void pushServerPortalPatch(authToken, {
         conferences,
         announcements,
+        publicDocuments,
+        advisingNotes,
         shifts,
         logbookEntries,
         quotas,
@@ -906,6 +981,8 @@ export default function App() {
     serverSyncMode,
     conferences,
     announcements,
+    publicDocuments,
+    advisingNotes,
     shifts,
     logbookEntries,
     quotas,
@@ -972,6 +1049,9 @@ export default function App() {
       }
       if (Array.isArray(s.announcements) && s.announcements.length > 0) {
         setAnnouncements(s.announcements as Announcement[]);
+      }
+      if (Array.isArray(s.publicDocuments) && s.publicDocuments.length > 0) {
+        setPublicDocuments(s.publicDocuments as PublicOfficialDocument[]);
       }
       if (Array.isArray(s.activityEvents) && s.activityEvents.length > 0) {
         setActivityEvents(s.activityEvents as ActivityCalendarEvent[]);
@@ -1059,6 +1139,9 @@ export default function App() {
       }
       if (Array.isArray(publicSlices.announcements) && publicSlices.announcements.length > 0) {
         setAnnouncements(publicSlices.announcements as Announcement[]);
+      }
+      if (Array.isArray(publicSlices.publicDocuments) && publicSlices.publicDocuments.length > 0) {
+        setPublicDocuments(publicSlices.publicDocuments as PublicOfficialDocument[]);
       }
       if (Array.isArray(publicSlices.activityEvents) && publicSlices.activityEvents.length > 0) {
         setActivityEvents(publicSlices.activityEvents as ActivityCalendarEvent[]);
@@ -1151,6 +1234,7 @@ export default function App() {
         executives,
         supportStaff,
         announcements,
+        publicDocuments,
         activityEvents,
         activityGallery,
         conferences,
@@ -1176,6 +1260,7 @@ export default function App() {
     executives,
     supportStaff,
     announcements,
+    publicDocuments,
     activityEvents,
     activityGallery,
     conferences,
@@ -1427,6 +1512,8 @@ export default function App() {
       if (Array.isArray(s.courseGrades) && s.courseGrades.length > 0) setCourseGrades(s.courseGrades as CourseGrade[]);
       if (Array.isArray(s.conferences) && s.conferences.length > 0) setConferences(s.conferences as ConferenceEvent[]);
       if (Array.isArray(s.announcements) && s.announcements.length > 0) setAnnouncements(s.announcements as Announcement[]);
+      if (Array.isArray(s.publicDocuments) && s.publicDocuments.length > 0) setPublicDocuments(s.publicDocuments as PublicOfficialDocument[]);
+      if (Array.isArray(s.advisingNotes) && s.advisingNotes.length > 0) setAdvisingNotes(s.advisingNotes as AcademicAdvisingNote[]);
       if (Array.isArray(s.shifts) && s.shifts.length > 0) setShifts(s.shifts as DutyShift[]);
       if (Array.isArray(s.leaveRequests) && s.leaveRequests.length > 0) setLeaveRequests(s.leaveRequests as LeaveRequest[]);
       if (Array.isArray(s.roomBookings) && s.roomBookings.length > 0) setRoomBookings(s.roomBookings as RoomBooking[]);
@@ -1541,6 +1628,8 @@ export default function App() {
     setQuickSearchOpen(false);
     setSheetsSyncModalOpen(false);
     setQrGeneratorOpen(false);
+    setAuthModalOpen(false);
+    setIsScreenLocked(false);
     setAdminInitialTarget(null);
     setExternalScanPayload(null);
     setActiveTab('overview');
@@ -3101,6 +3190,7 @@ export default function App() {
         executives,
         supportStaff,
         announcements,
+        publicDocuments,
         activityEvents,
         activityGallery,
         conferences,
@@ -3141,6 +3231,7 @@ export default function App() {
       executives,
       supportStaff,
       announcements,
+      publicDocuments,
       activityEvents,
       activityGallery,
       conferences,
@@ -3309,6 +3400,156 @@ export default function App() {
     return record;
   };
 
+  // Idle auto-lock protection for shared ward terminals
+  useEffect(() => {
+    if (!authUser || isScreenLocked || idleTimeoutMinutes <= 0) return;
+    const totalMs = idleTimeoutMinutes * 60_000;
+    let warnTimer: number | undefined;
+    let lockTimer: number | undefined;
+
+    const resetTimers = () => {
+      if (warnTimer) window.clearTimeout(warnTimer);
+      if (lockTimer) window.clearTimeout(lockTimer);
+      if (totalMs > 60_000) {
+        warnTimer = window.setTimeout(() => {
+          showToast('ไม่มีการเคลื่อนไหวบนหน้าจอ ระบบจะล็อกอัตโนมัติใน 1 นาทีเพื่อความปลอดภัย');
+        }, totalMs - 60_000);
+      }
+      lockTimer = window.setTimeout(() => {
+        setLockReason('idle');
+        setIsScreenLocked(true);
+      }, totalMs);
+    };
+
+    resetTimers();
+    const events: Array<keyof WindowEventMap> = ['mousemove', 'keydown', 'click', 'touchstart'];
+    events.forEach((ev) => window.addEventListener(ev, resetTimers, { passive: true }));
+
+    return () => {
+      if (warnTimer) window.clearTimeout(warnTimer);
+      if (lockTimer) window.clearTimeout(lockTimer);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimers));
+    };
+  }, [authUser, isScreenLocked, idleTimeoutMinutes]);
+
+  const handleIncrementDocumentDownload = (docId: string) => {
+    setPublicDocuments((prev) =>
+      prev.map((d) =>
+        d.id === docId ? { ...d, downloadCount: (d.downloadCount ?? 0) + 1 } : d
+      )
+    );
+  };
+
+  const handleAddAdvisingNote = (
+    input: Omit<AcademicAdvisingNote, 'id' | 'createdAtIso' | 'createdAtLabel'>
+  ) => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) {
+      showToast('จำกัดสิทธิ์: เฉพาะอาจารย์ นักวิชาการ หรือแอดมินเท่านั้นที่บันทึกการให้คำปรึกษาได้');
+      return;
+    }
+    const now = new Date();
+    const createdAtLabel = new Intl.DateTimeFormat('th-TH', {
+      timeZone: 'Asia/Bangkok',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(now);
+    const entry: AcademicAdvisingNote = {
+      ...input,
+      id: `adv-${Date.now()}`,
+      createdAtIso: now.toISOString(),
+      createdAtLabel,
+    };
+    setAdvisingNotes((prev) => [entry, ...prev]);
+    appendAuditEntry(
+      'grading',
+      'บันทึกการให้คำปรึกษาทางวิชาการ',
+      `${entry.studentId} ${entry.studentName}`,
+      `${entry.riskReasons.join(', ') || 'ติดตามทั่วไป'} · ${entry.status}`
+    );
+    showToast(`บันทึกแผนการติดตาม ${entry.studentName} เรียบร้อยแล้ว`);
+  };
+
+  const handleUpdateAdvisingStatus = (
+    id: string,
+    status: AcademicAdvisingNote['status']
+  ) => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) {
+      showToast('จำกัดสิทธิ์เฉพาะคณาจารย์และเจ้าหน้าที่เท่านั้น');
+      return;
+    }
+    setAdvisingNotes((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, status } : n))
+    );
+    appendAuditEntry('grading', 'อัปเดตสถานะการติดตามที่ปรึกษา', id, `เปลี่ยนสถานะเป็น ${status}`);
+    showToast(`อัปเดตสถานะการติดตามเป็น "${status}" แล้ว`);
+  };
+
+  const handleApplyServerSnapshotState = (
+    data: Record<string, unknown>,
+    restoredFromLabel?: string
+  ) => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, ADMIN_ONLY_ROLES)) return;
+    const applyArray = <T,>(key: string, setter: (val: T[]) => void) => {
+      if (Array.isArray(data[key])) setter(data[key] as T[]);
+    };
+    applyArray('departments', setDepartments);
+    applyArray('gradingConfigs', setGradingConfigs);
+    applyArray('exams', setExams);
+    applyArray('evaluations', setEvaluations);
+    applyArray('studentScores', setStudentScores);
+    applyArray('epas', setEpas);
+    applyArray('courseGrades', setCourseGrades);
+    applyArray('conferences', setConferences);
+    applyArray('announcements', setAnnouncements);
+    applyArray('publicDocuments', setPublicDocuments);
+    applyArray('advisingNotes', setAdvisingNotes);
+    applyArray('shifts', setShifts);
+    applyArray('leaveRequests', setLeaveRequests);
+    applyArray('roomBookings', setRoomBookings);
+    applyArray('rooms', setRooms);
+    applyArray('roomEquipment', setRoomEquipment);
+    applyArray('quotas', setQuotas);
+    applyArray('clinicalSkills', setClinicalSkills);
+    applyArray('logbookEntries', setLogbookEntries);
+    applyArray('cpgProtocols', setCpgProtocols);
+    applyArray('referenceMaterials', setReferenceMaterials);
+    applyArray('referenceCheckouts', setReferenceCheckouts);
+    applyArray('researchProjects', setResearchProjects);
+    applyArray('welfareRequests', setWelfareRequests);
+    applyArray('preceptorFeedbacks', setPreceptorFeedbacks);
+    applyArray('bedsideCheckIns', setBedsideCheckIns);
+    applyArray('customQrStations', setCustomQrStations);
+    applyArray('clinicalPersonnel', setClinicalPersonnel);
+    applyArray('cohortStudents', setCohortStudents);
+    applyArray('facultySubmissions', setFacultySubmissions);
+    applyArray('approvedPeerReviewDomains', setApprovedPeerReviewDomains);
+    applyArray('peerReviewEntries', setPeerReviewEntries);
+    applyArray('historyMilestones', setHistoryMilestones);
+    applyArray('executives', setExecutives);
+    applyArray('supportStaff', setSupportStaff);
+    applyArray('activityEvents', setActivityEvents);
+    applyArray('activityGallery', setActivityGallery);
+    applyArray('rotationBlocks', setRotationBlocks);
+    applyArray('gradeSignOffs', setGradeSignOffs);
+    if (data.siteBranding && typeof data.siteBranding === 'object') {
+      setSiteBranding(sanitizeSiteBrandingConfig(data.siteBranding));
+    }
+    if (data.orgProfile && typeof data.orgProfile === 'object') {
+      setOrgProfile(
+        normalizeOrgProfile(data.orgProfile as OrganizationProfileConfig, INITIAL_ORG_PROFILE)
+      );
+    }
+    appendAuditEntry(
+      'admin_crud',
+      'กู้คืนข้อมูลจาก Point-in-Time Snapshot',
+      restoredFromLabel ?? 'Server Snapshot',
+      'Admin กู้คืนสถานะข้อมูลจากจุดสำรองบนเซิร์ฟเวอร์'
+    );
+  };
+
   const activeStudentBadges = useMemo(
     () =>
       computeActiveStudentBadges({
@@ -3472,6 +3713,8 @@ export default function App() {
         courseGrades,
         conferences,
         announcements,
+        publicDocuments,
+        advisingNotes,
         shifts,
         leaveRequests,
         roomBookings,
@@ -3549,6 +3792,8 @@ export default function App() {
       restoreArray('courseGrades', setCourseGrades);
       restoreArray('conferences', setConferences);
       restoreArray('announcements', setAnnouncements);
+      restoreArray('publicDocuments', setPublicDocuments);
+      restoreArray('advisingNotes', setAdvisingNotes);
       restoreArray('shifts', setShifts);
       restoreArray('leaveRequests', setLeaveRequests);
       restoreArray('roomBookings', setRoomBookings);
@@ -3619,6 +3864,8 @@ export default function App() {
     setCourseGrades(INITIAL_COURSE_GRADES);
     setConferences(INITIAL_CONFERENCES);
     setAnnouncements(INITIAL_ANNOUNCEMENTS);
+    setPublicDocuments(INITIAL_PUBLIC_DOCUMENTS);
+    setAdvisingNotes(INITIAL_ADVISING_NOTES);
     setShifts(INITIAL_DUTY_SHIFTS);
     setLeaveRequests(INITIAL_LEAVE_REQUESTS);
     setRoomBookings(INITIAL_ROOM_BOOKINGS);
@@ -3839,6 +4086,19 @@ export default function App() {
         firebaseCloudEmail={firebaseCloudEmail}
         onFirebaseGoogleConnect={() => void handleFirebaseGoogleConnect()}
         onFirebaseSyncNow={() => void handleFirebaseSyncNow()}
+        idleTimeoutMinutes={idleTimeoutMinutes}
+        onChangeIdleTimeout={(mins) => {
+          setIdleTimeoutMinutes(mins);
+          showToast(
+            mins === 0
+              ? 'ปิดการล็อกหน้าจออัตโนมัติชั่วคราวแล้ว'
+              : `ตั้งเวลาล็อกหน้าจออัตโนมัติเป็น ${mins} นาทีแล้ว`
+          );
+        }}
+        onLockScreen={() => {
+          setLockReason('manual');
+          setIsScreenLocked(true);
+        }}
       />
 
       {(isAuthenticated || (activeTab !== 'logbook' && activeTab !== 'assessment' && activeTab !== 'admin')) && (
@@ -3851,6 +4111,8 @@ export default function App() {
             isAuthenticated && activeRole === 'admin' ? handleOpenAdminSection : undefined
           }
           isAdmin={isAuthenticated && activeRole === 'admin'}
+          language={language}
+          onChangeLanguage={setLanguage}
         />
       )}
 
@@ -3961,6 +4223,14 @@ export default function App() {
                 onSubmitLogbookToDoctor={handleSubmitLogbookToDoctor}
                 onRequireLogin={() => handleOpenAuthModal('login')}
                 onNotify={showToast}
+                language={language}
+                publicDocuments={publicDocuments}
+                onIncrementDocumentDownload={handleIncrementDocumentDownload}
+                onOpenPortfolioVerifyModal={() => {
+                  setVerifyModalCode(null);
+                  setVerifyModalMode(isAuthenticated ? 'issue' : 'verify');
+                  setVerifyModalOpen(true);
+                }}
               />
             )}
 
@@ -4112,6 +4382,16 @@ export default function App() {
                 shifts={shifts}
                 conferences={conferences}
                 bedsideCheckIns={scopedBedsideCheckIns}
+                leaveRequests={scopedLeaveRequests}
+                cohortStudents={cohortStudents}
+                advisingNotes={advisingNotes}
+                onAddAdvisingNote={handleAddAdvisingNote}
+                onUpdateAdvisingStatus={handleUpdateAdvisingStatus}
+                onOpenVerifyCertificate={() => {
+                  setVerifyModalCode(null);
+                  setVerifyModalMode('issue');
+                  setVerifyModalOpen(true);
+                }}
                 onNotify={showToast}
               />
             )}
@@ -4269,6 +4549,10 @@ export default function App() {
                 onOpenAuthManage={() => handleOpenAuthModal('manage')}
                 onOpenQrGenerator={() => handleOpenFacultyQrGenerator('ward')}
                 onOpenSheetsSync={() => setSheetsSyncModalOpen(true)}
+                publicDocuments={publicDocuments}
+                onSavePublicDocuments={runAdminOnly('จัดการศูนย์รวมเอกสารราชการ', setPublicDocuments)}
+                auditLogs={auditLogs}
+                onRestoredServerSnapshot={handleApplyServerSnapshotState}
                 onExportFullBackup={handleExportFullBackup}
                 onImportFullBackup={handleImportFullBackup}
                 onResetFactoryDefaults={handleResetFactoryDefaults}
@@ -4285,7 +4569,13 @@ export default function App() {
         footerAddress={siteBranding.footerAddress}
         logoUrl={siteBranding.logoUrl}
         onSelectTab={handleSelectTab}
+        onSelectHomeSubSection={handleSelectHomeSubSection}
         onOpenPdpaCenter={() => setPdpaModalOpen(true)}
+        onOpenDocumentVerify={() => {
+          setVerifyModalCode(null);
+          setVerifyModalMode(isAuthenticated ? 'issue' : 'verify');
+          setVerifyModalOpen(true);
+        }}
       />
 
       {isAuthenticated && (
@@ -4602,6 +4892,44 @@ export default function App() {
           </div>
         </aside>
       )}
+
+      <DocumentVerifyModal
+        isOpen={verifyModalOpen}
+        onClose={() => {
+          setVerifyModalOpen(false);
+          setVerifyModalCode(null);
+        }}
+        initialCode={verifyModalCode}
+        initialMode={verifyModalMode}
+        isAuthenticated={isAuthenticated}
+        role={activeRole}
+        authToken={authToken}
+        currentStudentId={activeStudentId}
+        currentStudentName={activeStudentName}
+        cohortStudents={cohortStudents}
+        logbookEntries={logbookEntries}
+        quotas={quotas}
+        studentScores={scopedStudentScores}
+        gradingConfigs={gradingConfigs}
+        siteShortName={siteBranding.siteShortName}
+        onNotify={showToast}
+      />
+
+      <IdleAutoLockOverlay
+        isLocked={isScreenLocked}
+        lockReason={lockReason}
+        timeoutMinutes={idleTimeoutMinutes}
+        authUser={authUser}
+        siteName={siteBranding.siteName}
+        onUnlock={() => {
+          setIsScreenLocked(false);
+          showToast('ยืนยันตัวตนและปลดล็อกหน้าจอสำเร็จ');
+        }}
+        onLogout={() => {
+          setIsScreenLocked(false);
+          void handleLogout();
+        }}
+      />
 
       <OfflineBanner />
 

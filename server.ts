@@ -626,6 +626,45 @@ interface ServerPdpaDataRequest {
   resolvedAtLabel?: string;
 }
 
+interface ServerNotificationDelivery {
+  id: string;
+  bookingId?: string;
+  channel: 'email' | 'line' | 'webhook';
+  recipient: string;
+  subject: string;
+  message: string;
+  status: 'sent' | 'queued_relay' | 'unconfigured' | 'failed';
+  timestampIso: string;
+  timestampLabel: string;
+  actorName: string;
+  detail?: string;
+}
+
+interface ServerPortalSnapshot {
+  id: string;
+  createdAtIso: string;
+  createdAtLabel: string;
+  createdBy: string;
+  reason: string;
+  keyCount: number;
+  sizeKb: number;
+  state: Record<string, unknown>;
+}
+
+interface ServerVerifiedDocument {
+  code: string;
+  studentId: string;
+  studentName: string;
+  yearLevel: '4' | '5' | '6';
+  issuedBy: string;
+  issuedAtLabel: string;
+  issuedAtIso: string;
+  approvedLogbookCount: number;
+  gpaLabel: string;
+  quotaPercent: number;
+  checksum: string;
+}
+
 let pdpaRequestStore: ServerPdpaDataRequest[] = Array.isArray(
   (portalStateStore as Record<string, unknown>).__pdpaRequests
 )
@@ -633,11 +672,35 @@ let pdpaRequestStore: ServerPdpaDataRequest[] = Array.isArray(
       .__pdpaRequests as ServerPdpaDataRequest[])
   : [];
 
+let notificationDeliveryStore: ServerNotificationDelivery[] = Array.isArray(
+  (portalStateStore as Record<string, unknown>).__notificationDeliveries
+)
+  ? ((portalStateStore as Record<string, unknown>)
+      .__notificationDeliveries as ServerNotificationDelivery[])
+  : [];
+
+let portalSnapshotStore: ServerPortalSnapshot[] = Array.isArray(
+  (portalStateStore as Record<string, unknown>).__portalSnapshots
+)
+  ? ((portalStateStore as Record<string, unknown>)
+      .__portalSnapshots as ServerPortalSnapshot[])
+  : [];
+
+let verifiedDocStore: ServerVerifiedDocument[] = Array.isArray(
+  (portalStateStore as Record<string, unknown>).__verifiedDocuments
+)
+  ? ((portalStateStore as Record<string, unknown>)
+      .__verifiedDocuments as ServerVerifiedDocument[])
+  : [];
+
 function savePersistedDb(): void {
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     portalStateStore.__passwordResetRequests = passwordResetRequestStore.slice(0, 100);
     portalStateStore.__pdpaRequests = pdpaRequestStore.slice(0, 300);
+    portalStateStore.__notificationDeliveries = notificationDeliveryStore.slice(0, 200);
+    portalStateStore.__portalSnapshots = portalSnapshotStore.slice(0, 12);
+    portalStateStore.__verifiedDocuments = verifiedDocStore.slice(0, 300);
     const payload: PersistedDbPayload = {
       version: 1,
       updatedAt: portalUpdatedAt,
@@ -2325,6 +2388,7 @@ async function startServer(): Promise<void> {
   const ADMIN_ONLY_STATE_KEYS = new Set([
     'siteBranding',
     'orgProfile',
+    'publicDocuments',
     'departments',
     'rooms',
     'roomEquipment',
@@ -2344,6 +2408,7 @@ async function startServer(): Promise<void> {
     'approvedPeerReviewDomains',
     'quotas',
     'notificationSettings',
+    'advisingNotes',
   ]);
 
   const PUBLIC_ALLOWLIST_STATE_KEYS = [
@@ -2353,6 +2418,7 @@ async function startServer(): Promise<void> {
     'executives',
     'supportStaff',
     'announcements',
+    'publicDocuments',
     'activityEvents',
     'activityGallery',
     'conferences',
@@ -3159,6 +3225,46 @@ async function startServer(): Promise<void> {
       }
     }
 
+    const nowIso = new Date().toISOString();
+    const nowLabel = formatBangkokNowLabel();
+    if (sendEmail) {
+      notificationDeliveryStore = [
+        {
+          id: `deliv-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+          bookingId,
+          channel: 'email' as const,
+          recipient:
+            recipientEmails.length > 0 ? recipientEmails.join(', ') : 'ไม่ได้ระบุอีเมลผู้รับ',
+          subject: mailtoSubject,
+          message: formattedLineText,
+          status: emailStatus === 'skipped' ? 'unconfigured' : emailStatus,
+          timestampIso: nowIso,
+          timestampLabel: nowLabel,
+          actorName: actor.displayName,
+          detail: `สถานะคำขอจอง: ${decision}`,
+        },
+        ...notificationDeliveryStore,
+      ].slice(0, 200);
+    }
+    if (sendLine) {
+      notificationDeliveryStore = [
+        {
+          id: `deliv-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+          bookingId,
+          channel: 'line' as const,
+          recipient: requesterLineId || 'LINE Official / Notify Relay',
+          subject: mailtoSubject,
+          message: formattedLineText,
+          status: lineStatus === 'skipped' ? 'unconfigured' : lineStatus,
+          timestampIso: nowIso,
+          timestampLabel: nowLabel,
+          actorName: actor.displayName,
+          detail: `สถานะคำขอจอง: ${decision}`,
+        },
+        ...notificationDeliveryStore,
+      ].slice(0, 200);
+    }
+
     appendServerAuditLog({
       actorName: actor.displayName,
       actorUsername: actor.username,
@@ -3196,6 +3302,226 @@ async function startServer(): Promise<void> {
       mailtoSubject,
       mailtoBody: formattedLineText,
       recipientEmails,
+    });
+  });
+
+  app.get('/api/notifications/deliveries', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor || actor.role === 'student') {
+      res.status(403).json({ error: 'สงวนสิทธิ์เฉพาะอาจารย์ นักวิชาการ หรือแอดมิน' });
+      return;
+    }
+    res.json({ deliveries: notificationDeliveryStore.slice(0, 120) });
+  });
+
+  app.get('/api/portal/snapshots', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor || actor.role !== 'admin') {
+      res.status(403).json({ error: 'สงวนสิทธิ์เฉพาะแอดมิน (ระดับ 3B)' });
+      return;
+    }
+    res.json({
+      snapshots: portalSnapshotStore.map((snap) => ({
+        id: snap.id,
+        createdAtIso: snap.createdAtIso,
+        createdAtLabel: snap.createdAtLabel,
+        createdBy: snap.createdBy,
+        reason: snap.reason,
+        keyCount: snap.keyCount,
+        sizeKb: snap.sizeKb,
+      })),
+    });
+  });
+
+  app.post('/api/portal/snapshots', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor || actor.role !== 'admin') {
+      res.status(403).json({ error: 'สงวนสิทธิ์เฉพาะแอดมิน (ระดับ 3B)' });
+      return;
+    }
+    const body = req.body as { reason?: unknown };
+    const reason =
+      typeof body.reason === 'string' && body.reason.trim()
+        ? body.reason.trim().slice(0, 140)
+        : 'สำรองข้อมูลระบบตามคำสั่งแอดมิน';
+    const cleanState: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(portalStateStore)) {
+      if (!k.startsWith('__')) {
+        cleanState[k] = v;
+      }
+    }
+    const serialized = JSON.stringify(cleanState);
+    const snap: ServerPortalSnapshot = {
+      id: `snap-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      createdAtIso: new Date().toISOString(),
+      createdAtLabel: formatBangkokNowLabel(),
+      createdBy: actor.displayName,
+      reason,
+      keyCount: Object.keys(cleanState).length,
+      sizeKb: Math.max(1, Math.round(Buffer.byteLength(serialized, 'utf8') / 1024)),
+      state: JSON.parse(serialized) as Record<string, unknown>,
+    };
+    portalSnapshotStore = [snap, ...portalSnapshotStore].slice(0, 12);
+    appendServerAuditLog({
+      actorName: actor.displayName,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+      category: 'admin_crud',
+      action: 'สร้างจุดสำรองข้อมูล (Snapshot)',
+      targetLabel: snap.id,
+      detail: `${snap.reason} (${snap.keyCount} หมวด · ${snap.sizeKb} KB)`,
+    });
+    savePersistedDb();
+    res.status(201).json({
+      snapshot: {
+        id: snap.id,
+        createdAtIso: snap.createdAtIso,
+        createdAtLabel: snap.createdAtLabel,
+        createdBy: snap.createdBy,
+        reason: snap.reason,
+        keyCount: snap.keyCount,
+        sizeKb: snap.sizeKb,
+      },
+    });
+  });
+
+  app.post('/api/portal/snapshots/:id/restore', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor || actor.role !== 'admin') {
+      res.status(403).json({ error: 'สงวนสิทธิ์เฉพาะแอดมิน (ระดับ 3B)' });
+      return;
+    }
+    const id = String(req.params.id || '').trim();
+    const match = portalSnapshotStore.find((s) => s.id === id);
+    if (!match) {
+      res.status(404).json({ error: 'ไม่พบจุดสำรองข้อมูล (Snapshot) ที่เลือก' });
+      return;
+    }
+    portalStateStore = {
+      ...(JSON.parse(JSON.stringify(match.state)) as Record<string, unknown>),
+    };
+    portalUpdatedAt = new Date().toISOString();
+    portalUpdatedBy = actor.displayName;
+    appendServerAuditLog({
+      actorName: actor.displayName,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+      category: 'admin_crud',
+      action: 'กู้คืนข้อมูลจาก Snapshot',
+      targetLabel: match.id,
+      detail: `กู้คืนสถานะจาก ${match.createdAtLabel} (${match.reason})`,
+    });
+    savePersistedDb();
+    res.json({
+      ok: true,
+      state: portalStateStore,
+      updatedAt: portalUpdatedAt,
+      restoredFrom: match.createdAtLabel,
+    });
+  });
+
+  app.post('/api/documents/issue', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor) {
+      res.status(401).json({ error: 'กรุณาเข้าสู่ระบบก่อนออกเอกสารรับรอง' });
+      return;
+    }
+    const body = req.body as {
+      studentId?: unknown;
+      studentName?: unknown;
+      yearLevel?: unknown;
+      approvedLogbookCount?: unknown;
+      gpaLabel?: unknown;
+      quotaPercent?: unknown;
+    };
+    const studentId =
+      typeof body.studentId === 'string' && body.studentId.trim()
+        ? body.studentId.trim().slice(0, 32)
+        : actor.studentId || actor.username;
+    const studentName =
+      typeof body.studentName === 'string' && body.studentName.trim()
+        ? body.studentName.trim().slice(0, 120)
+        : actor.displayName;
+    const yearLevel =
+      body.yearLevel === '4' || body.yearLevel === '5' || body.yearLevel === '6'
+        ? body.yearLevel
+        : '6';
+    const approvedLogbookCount = Math.max(0, Math.min(5000, Number(body.approvedLogbookCount) || 0));
+    const gpaLabel =
+      typeof body.gpaLabel === 'string' && body.gpaLabel.trim()
+        ? body.gpaLabel.trim().slice(0, 16)
+        : '-';
+    const quotaPercent = Math.max(0, Math.min(100, Number(body.quotaPercent) || 0));
+
+    const issuedAtIso = new Date().toISOString();
+    const issuedAtLabel = formatBangkokNowLabel();
+    const rawSig = crypto
+      .createHmac('sha256', SESSION_SECRET)
+      .update(`${studentId}|${studentName}|${approvedLogbookCount}|${gpaLabel}|${issuedAtIso}`)
+      .digest('hex')
+      .slice(0, 8)
+      .toUpperCase();
+    const code = `MEC-SRN-${studentId.replace(/[^a-zA-Z0-9]/g, '').slice(-6) || 'PORTAL'}-${rawSig}`;
+    const record: ServerVerifiedDocument = {
+      code,
+      studentId,
+      studentName,
+      yearLevel,
+      issuedBy: actor.displayName,
+      issuedAtLabel,
+      issuedAtIso,
+      approvedLogbookCount,
+      gpaLabel,
+      quotaPercent,
+      checksum: rawSig,
+    };
+    verifiedDocStore = [record, ...verifiedDocStore.filter((d) => d.code !== code)].slice(0, 300);
+    appendServerAuditLog({
+      actorName: actor.displayName,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+      category: 'admin_crud',
+      action: 'ออกเอกสารรับรอง e-Portfolio พร้อม QR Verify',
+      targetLabel: code,
+      detail: `${studentId} ${studentName} (อนุมัติ ${approvedLogbookCount} เคส · เฉลี่ย ${gpaLabel})`,
+    });
+    savePersistedDb();
+    res.status(201).json({ document: record });
+  });
+
+  app.get('/api/documents/verify/:code', (req: Request, res: Response) => {
+    const code = String(req.params.code || '').trim().toUpperCase().slice(0, 64);
+    if (!code) {
+      res.status(400).json({ verified: false, error: 'กรุณาระบุรหัสอ้างอิงเอกสาร' });
+      return;
+    }
+    const found = verifiedDocStore.find((d) => d.code.toUpperCase() === code);
+    if (!found) {
+      res.status(404).json({
+        verified: false,
+        code,
+        error: 'ไม่พบรหัสเอกสารรับรองนี้ในทะเบียนกลาง ศพค. รพ.สุรินทร์',
+      });
+      return;
+    }
+    const maskedId =
+      found.studentId.length > 4
+        ? `${found.studentId.slice(0, 3)}***${found.studentId.slice(-2)}`
+        : found.studentId;
+    res.json({
+      verified: true,
+      document: {
+        code: found.code,
+        maskedStudentId: maskedId,
+        studentName: found.studentName,
+        yearLevel: found.yearLevel,
+        issuedBy: found.issuedBy,
+        issuedAtLabel: found.issuedAtLabel,
+        approvedLogbookCount: found.approvedLogbookCount,
+        gpaLabel: found.gpaLabel,
+        quotaPercent: found.quotaPercent,
+        checksum: found.checksum,
+      },
     });
   });
 

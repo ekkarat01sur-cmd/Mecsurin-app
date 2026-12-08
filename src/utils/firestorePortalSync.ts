@@ -47,6 +47,7 @@ export function sanitizePublicSlicesForFirestore(raw: {
   executives?: unknown;
   supportStaff?: unknown;
   announcements?: unknown;
+  publicDocuments?: unknown;
   activityEvents?: unknown;
   activityGallery?: unknown;
   conferences?: unknown;
@@ -76,6 +77,7 @@ export function sanitizePublicSlicesForFirestore(raw: {
     executives: compactLargeDataUrisForCloud(raw.executives),
     supportStaff: compactLargeDataUrisForCloud(raw.supportStaff),
     announcements: compactLargeDataUrisForCloud(safeAnnouncements),
+    publicDocuments: compactLargeDataUrisForCloud(raw.publicDocuments),
     activityEvents: compactLargeDataUrisForCloud(raw.activityEvents),
     activityGallery: compactLargeDataUrisForCloud(raw.activityGallery),
     conferences: compactLargeDataUrisForCloud(raw.conferences),

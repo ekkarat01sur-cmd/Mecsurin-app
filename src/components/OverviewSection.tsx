@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,17 +9,16 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
-  Download,
   LayoutGrid,
   Lock,
   Megaphone,
   Paperclip,
+  Pin,
   Plus,
   Search,
   Settings2,
   Upload,
   Users,
-  X,
 } from 'lucide-react';
 import {
   ActiveTab,
@@ -45,8 +44,10 @@ import {
   OrganizationProfileConfig,
   OsceEvaluationRecord,
   OsceExam,
+  PortalLanguage,
   PortalUsageEvent,
   ProcedureQuota,
+  PublicOfficialDocument,
   QuizCompletionRecord,
   ReferenceCheckoutRecord,
   RoomBooking,
@@ -64,6 +65,7 @@ import { AcademicPortfolioSnapshot } from './AcademicPortfolioSnapshot';
 import { ActivityCalendarPanel } from './ActivityCalendarPanel';
 import { ActivityGalleryPanel } from './ActivityGalleryPanel';
 import { AgencyLogo } from './AgencyLogo';
+import { CampusContactSection } from './CampusContactSection';
 import { CsvImportPresetKey } from '../utils/csvImportUtils';
 import { DirectoryCategoryTab } from './ClinicalPersonnelDirectoryPanel';
 import { BadgeGlyph } from './ClinicalMilestoneBadgesPanel';
@@ -75,6 +77,8 @@ import { DepartmentFacultyDirectoryPanel } from './DepartmentFacultyDirectoryPan
 import { HeroCoverShowcase } from './HeroCoverShowcase';
 import { HomeInstitutionalSections } from './HomeInstitutionalSections';
 import { NotificationsPanel } from './NotificationsPanel';
+import { PublicDocumentCenter } from './PublicDocumentCenter';
+import { PublicNewsDetailModal } from './PublicNewsDetailModal';
 import { ResilientImage } from './ResilientImage';
 import {
   NewRoomBookingInput,
@@ -157,6 +161,10 @@ interface OverviewSectionProps {
   onSubmitLogbookToDoctor?: (doctor: ClinicalPersonnelRecord) => void;
   onRequireLogin?: () => void;
   onNotify?: (msg: string) => void;
+  language?: PortalLanguage;
+  publicDocuments?: PublicOfficialDocument[];
+  onIncrementDocumentDownload?: (docId: string) => void;
+  onOpenPortfolioVerifyModal?: () => void;
 }
 
 const HOME_SUBSECTION_TITLES: Record<HomeSubSection, string> = {
@@ -167,11 +175,13 @@ const HOME_SUBSECTION_TITLES: Record<HomeSubSection, string> = {
   faculty: 'ทำเนียบอาจารย์แพทย์แต่ละสาขา แยกตามกลุ่มงาน',
   staff: 'เจ้าหน้าที่ศูนย์แพทยศาสตรศึกษาชั้นคลินิก',
   news: 'ข่าวประชาสัมพันธ์และประกาศศูนย์แพทยฯ',
+  documents: 'ศูนย์รวมเอกสารราชการและแบบฟอร์ม ศพค.',
   calendar: 'ปฏิทินกิจกรรมและตารางเวรวิชาการ',
   rooms: 'ระบบจองห้องเรียนและห้องประชุมออนไลน์',
   gallery: 'ภาพกิจกรรมต่างๆ ศูนย์แพทยฯ',
   directory: 'รายชื่อ นศพ. / แพทย์ Intern / พี่เลี้ยง / ประจำบ้าน',
   usage: 'แดชบอร์ดสถิติการเข้าใช้งานระบบ',
+  contact: 'แผนที่อาคาร ศพค. และช่องทางติดต่อแยกฝ่าย',
 };
 
 export function OverviewSection({
@@ -236,29 +246,57 @@ export function OverviewSection({
   onSubmitLogbookToDoctor,
   onRequireLogin,
   onNotify,
+  language = 'th',
+  publicDocuments = [],
+  onIncrementDocumentDownload,
+  onOpenPortfolioVerifyModal,
 }: OverviewSectionProps) {
   const [annFilter, setAnnFilter] = useState<'ทั้งหมด' | Announcement['category']>('ทั้งหมด');
   const [annSearch, setAnnSearch] = useState('');
   const [selectedNews, setSelectedNews] = useState<Announcement | null>(null);
+  const [deepLinkChecked, setDeepLinkChecked] = useState(false);
   const [showNewAnnForm, setShowNewAnnForm] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newCat, setNewCat] = useState<Announcement['category']>('วิชาการ');
   const [newSummary, setNewSummary] = useState('');
+  const [newFullContent, setNewFullContent] = useState('');
+  const [newTargetAudience, setNewTargetAudience] = useState('นักศึกษาแพทย์ ปี 4–6 และอาจารย์แพทย์');
+  const [newIsPinned, setNewIsPinned] = useState(false);
   const [newAnnAttachmentUrl, setNewAnnAttachmentUrl] = useState('');
   const [newAnnAttachmentName, setNewAnnAttachmentName] = useState('');
   const [newAnnPdfError, setNewAnnPdfError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (deepLinkChecked || announcements.length === 0) return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const newsId = params.get('news');
+      if (newsId) {
+        const matched = announcements.find((a) => a.id === newsId);
+        if (matched) {
+          setSelectedNews(matched);
+        }
+      }
+    } catch {
+      // Ignore URL parse error
+    } finally {
+      setDeepLinkChecked(true);
+    }
+  }, [announcements, deepLinkChecked]);
+
   const filteredAnnouncements = useMemo(() => {
     const q = annSearch.trim().toLowerCase();
-    return announcements.filter((a) => {
-      const matchCat = annFilter === 'ทั้งหมด' || a.category === annFilter;
-      const matchQ =
-        !q ||
-        a.title.toLowerCase().includes(q) ||
-        a.summary.toLowerCase().includes(q) ||
-        a.author.toLowerCase().includes(q);
-      return matchCat && matchQ;
-    });
+    return announcements
+      .filter((a) => {
+        const matchCat = annFilter === 'ทั้งหมด' || a.category === annFilter;
+        const matchQ =
+          !q ||
+          a.title.toLowerCase().includes(q) ||
+          a.summary.toLowerCase().includes(q) ||
+          a.author.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      })
+      .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
   }, [announcements, annFilter, annSearch]);
 
   const handleCreateAnnouncement = (e: React.FormEvent) => {
@@ -280,11 +318,17 @@ export function OverviewSection({
             ? 'นักวิชาการประจำรายวิชา ศพค. รพ.สุรินทร์'
             : 'สำนักงานศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์'),
       summary: newSummary.trim(),
+      fullContent: newFullContent.trim() || undefined,
+      targetAudience: newTargetAudience.trim() || undefined,
+      isPinned: newIsPinned,
       attachmentUrl: safePdfUrl,
       attachmentName: safePdfUrl ? (newAnnAttachmentName.trim() || 'เอกสารแนบประกาศ.pdf') : undefined,
     });
     setNewTitle('');
     setNewSummary('');
+    setNewFullContent('');
+    setNewTargetAudience('นักศึกษาแพทย์ ปี 4–6 และอาจารย์แพทย์');
+    setNewIsPinned(false);
     setNewAnnAttachmentUrl('');
     setNewAnnAttachmentName('');
     setNewAnnPdfError(null);
@@ -313,11 +357,13 @@ export function OverviewSection({
   const showFaculty = isAllMode || homeSubSection === 'faculty';
   const showStaff = isAllMode || homeSubSection === 'staff';
   const showNews = isAllMode || homeSubSection === 'news';
+  const showDocuments = isAllMode || homeSubSection === 'documents';
   const showCalendar = isAllMode || homeSubSection === 'calendar';
   const showRooms = isAllMode || homeSubSection === 'rooms';
   const showGallery = isAllMode || homeSubSection === 'gallery';
   const showDirectory = isAllMode || homeSubSection === 'directory';
   const showUsage = isAllMode || homeSubSection === 'usage';
+  const showContact = isAllMode || homeSubSection === 'contact';
   const showClinical = isAllMode;
 
   const menuCategories = [
@@ -846,6 +892,19 @@ export function OverviewSection({
         />
       )}
 
+      {(showVision || showContact) && (
+        <CampusContactSection
+          orgProfile={orgProfile}
+          footerAddress={
+            siteBranding?.footerAddress ??
+            'โรงพยาบาลสุรินทร์ เลขที่ 68 ถ.หลักเมือง ต.ในเมือง อ.เมือง จ.สุรินทร์ 32000'
+          }
+          language={language}
+          showWfmeBenchmarks={showVision}
+          showContact={showContact}
+        />
+      )}
+
       {/* Faculty Directory Grouped by Clinical Department */}
       {showFaculty && (
         <DepartmentFacultyDirectoryPanel
@@ -932,9 +991,34 @@ export function OverviewSection({
                   rows={2}
                   value={newSummary}
                   onChange={(e) => setNewSummary(e.target.value)}
-                  placeholder="เนื้อหาข่าวประชาสัมพันธ์..."
+                  placeholder="สรุปย่อข่าวประชาสัมพันธ์ (แสดงบนหน้าแรก)..."
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
                 />
+                <textarea
+                  rows={3}
+                  value={newFullContent}
+                  onChange={(e) => setNewFullContent(e.target.value)}
+                  placeholder="รายละเอียดฉบับเต็มสำหรับหน้าอ่านประกาศ (ไม่บังคับ)..."
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+                  <input
+                    type="text"
+                    value={newTargetAudience}
+                    onChange={(e) => setNewTargetAudience(e.target.value)}
+                    placeholder="กลุ่มเป้าหมาย (เช่น นศพ. ปี 4–6)"
+                    className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                  />
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-[#08347A] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newIsPinned}
+                      onChange={(e) => setNewIsPinned(e.target.checked)}
+                      className="rounded border-slate-300"
+                    />
+                    <span>ปักหมุดข่าวนี้ไว้ด้านบนสุด</span>
+                  </label>
+                </div>
                 <div className="rounded-lg border border-sky-200 bg-white p-3 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#08347A]">
@@ -1086,6 +1170,15 @@ export function OverviewSection({
                         <span className={ann.urgent ? 'text-amber-700 font-semibold' : 'font-semibold text-[#0284C7]'}>
                           {ann.category}
                         </span>
+                        {ann.isPinned && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1 text-[#08347A] font-semibold">
+                              <Pin className="w-3 h-3 text-[#0284C7]" aria-hidden="true" />
+                              ปักหมุด
+                            </span>
+                          </>
+                        )}
                         <span aria-hidden="true">·</span>
                         <span className="tabular-nums">{ann.date}</span>
                         {ann.urgent && (
@@ -1223,6 +1316,22 @@ export function OverviewSection({
             </div>
           </div>
         </section>
+      )}
+
+      {/* ศูนย์รวมเอกสารราชการและแบบฟอร์ม ศพค. */}
+      {showDocuments && (
+        <PublicDocumentCenter
+          documents={publicDocuments}
+          role={role}
+          isAuthenticated={isAuthenticated}
+          language={language}
+          onIncrementDownload={(docId) => onIncrementDocumentDownload?.(docId)}
+          onOpenAdminDocuments={
+            isAuthenticated && role === 'admin' && onOpenAdminSection
+              ? () => onOpenAdminSection('institutional', 'publicDocuments')
+              : undefined
+          }
+        />
       )}
 
       {/* 6. ปฏิทินกิจกรรมองค์กร และปฏิทินหมุนเวียนวอร์ด */}
@@ -1388,6 +1497,7 @@ export function OverviewSection({
                 quotas={quotas}
                 logbookEntries={logbookEntries}
                 onNavigateTab={onNavigateTab}
+                onOpenVerifyCertificate={onOpenPortfolioVerifyModal}
               />
             </>
           )}
@@ -1500,73 +1610,11 @@ export function OverviewSection({
         </div>
       )}
 
-      {/* News Detail Reader Modal */}
-      {selectedNews && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={selectedNews.title}
-        >
-          <div className="bg-white border border-sky-200 rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl animate-med-fade-up">
-            <div className="px-6 py-4 bg-[#04183B] text-white flex items-center justify-between gap-3">
-              <div className="text-xs text-[#7DD3FC]">
-                {selectedNews.category} · {selectedNews.date}
-                {selectedNews.urgent ? ' · ประกาศเร่งด่วน' : ''}
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedNews(null)}
-                aria-label="ปิดหน้าต่างข่าว"
-                className="p-1 text-sky-200 hover:text-white rounded cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            {selectedNews.imageUrl && (
-              <div className="aspect-[16/9] bg-sky-50 overflow-hidden border-b border-sky-100">
-                <ResilientImage
-                  src={selectedNews.imageUrl}
-                  alt={selectedNews.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
-            <div className="p-6 space-y-3">
-              <h3 className="font-serif text-lg sm:text-xl font-bold text-[#04183B] leading-snug">
-                {selectedNews.title}
-              </h3>
-              <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                {selectedNews.summary}
-              </p>
-              {selectedNews.attachmentUrl && sanitizeAttachmentUrl(selectedNews.attachmentUrl) && (
-                <div className="pt-2">
-                  <a
-                    href={sanitizeAttachmentUrl(selectedNews.attachmentUrl)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    download={selectedNews.attachmentName || 'announcement.pdf'}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg"
-                  >
-                    <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>ดาวน์โหลดเอกสารแนบ: {selectedNews.attachmentName || 'ประกาศ.pdf'}</span>
-                  </a>
-                </div>
-              )}
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>หน่วยงานผู้ประกาศ: {selectedNews.author}</span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedNews(null)}
-                  className="px-4 py-1.5 font-semibold text-white bg-[#08347A] rounded-lg hover:bg-[#0D58CF] cursor-pointer"
-                >
-                  ปิดหน้าต่าง
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <PublicNewsDetailModal
+        announcement={selectedNews}
+        onClose={() => setSelectedNews(null)}
+        onNotify={onNotify}
+      />
     </div>
   );
 }

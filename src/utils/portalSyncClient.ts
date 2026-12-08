@@ -1,9 +1,13 @@
 import {
+  AcademicYearLevel,
   AuditLogCategory,
   AuditLogEntry,
+  NotificationDeliveryRecord,
   PdpaDataRequest,
   PdpaRightRequestStatus,
   PdpaRightRequestType,
+  PortalSnapshotSummary,
+  VerifiableDocumentRecord,
 } from '../types/medicalSchool';
 
 export interface PortalStateSyncResult {
@@ -411,6 +415,235 @@ export async function resolveServerPdpaRequest(
     return { ok: false, error: 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้' };
   }
 }
+
+export async function fetchServerAuditLogs(
+  token: string | null
+): Promise<AuditLogEntry[] | null> {
+  if (!token || token.startsWith('local.') || token.startsWith('static.')) {
+    return null;
+  }
+  try {
+    const res = await fetch(`${getApiBase()}/api/portal/audit`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data || !Array.isArray(data.auditLogs)) return null;
+    return data.auditLogs as AuditLogEntry[];
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchNotificationDeliveries(
+  token: string | null
+): Promise<NotificationDeliveryRecord[] | null> {
+  if (!token || token.startsWith('local.') || token.startsWith('static.')) {
+    return null;
+  }
+  try {
+    const res = await fetch(`${getApiBase()}/api/notifications/deliveries`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data || !Array.isArray(data.deliveries)) return null;
+    return data.deliveries as NotificationDeliveryRecord[];
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchPortalSnapshots(
+  token: string | null
+): Promise<PortalSnapshotSummary[] | null> {
+  if (!token || token.startsWith('local.') || token.startsWith('static.')) {
+    return null;
+  }
+  try {
+    const res = await fetch(`${getApiBase()}/api/portal/snapshots`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data || !Array.isArray(data.snapshots)) return null;
+    return data.snapshots as PortalSnapshotSummary[];
+  } catch {
+    return null;
+  }
+}
+
+export async function createPortalSnapshot(
+  token: string | null,
+  reason: string
+): Promise<{ ok: boolean; snapshot?: PortalSnapshotSummary; error?: string }> {
+  if (!token || token.startsWith('local.') || token.startsWith('static.')) {
+    return { ok: false, error: 'โหมดออฟไลน์รองรับเฉพาะไฟล์สำรอง JSON ในเครื่อง' };
+  }
+  try {
+    const res = await fetch(`${getApiBase()}/api/portal/snapshots`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ reason }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data || !data.snapshot) {
+      return {
+        ok: false,
+        error:
+          (data && typeof data.error === 'string' && data.error) ||
+          'ไม่สามารถสร้างจุดสำรองข้อมูลได้',
+      };
+    }
+    return { ok: true, snapshot: data.snapshot as PortalSnapshotSummary };
+  } catch {
+    return { ok: false, error: 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้' };
+  }
+}
+
+export async function restorePortalSnapshot(
+  token: string | null,
+  snapshotId: string
+): Promise<{ ok: boolean; state?: Record<string, unknown>; restoredFrom?: string; error?: string }> {
+  if (!token || token.startsWith('local.') || token.startsWith('static.')) {
+    return { ok: false, error: 'โหมดออฟไลน์ไม่รองรับการกู้คืน Snapshot จากเซิร์ฟเวอร์' };
+  }
+  try {
+    const res = await fetch(
+      `${getApiBase()}/api/portal/snapshots/${encodeURIComponent(snapshotId)}/restore`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data || !data.ok) {
+      return {
+        ok: false,
+        error:
+          (data && typeof data.error === 'string' && data.error) ||
+          'ไม่สามารถกู้คืน Snapshot ได้',
+      };
+    }
+    return {
+      ok: true,
+      state:
+        data.state && typeof data.state === 'object'
+          ? (data.state as Record<string, unknown>)
+          : undefined,
+      restoredFrom: typeof data.restoredFrom === 'string' ? data.restoredFrom : undefined,
+    };
+  } catch {
+    return { ok: false, error: 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้' };
+  }
+}
+
+export async function issueVerifiableDocument(
+  token: string | null,
+  payload: {
+    studentId: string;
+    studentName: string;
+    yearLevel: AcademicYearLevel;
+    approvedLogbookCount: number;
+    gpaLabel: string;
+    quotaPercent: number;
+  }
+): Promise<VerifiableDocumentRecord | null> {
+  if (token && !token.startsWith('local.') && !token.startsWith('static.')) {
+    try {
+      const res = await fetch(`${getApiBase()}/api/documents/issue`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe(res);
+      if (res.ok && data && data.document) {
+        return data.document as VerifiableDocumentRecord;
+      }
+    } catch {
+      // Fallback to local deterministic certificate record below
+    }
+  }
+  const now = new Date();
+  const suffix = Math.abs(
+    `${payload.studentId}-${payload.approvedLogbookCount}-${payload.gpaLabel}`
+      .split('')
+      .reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) | 0, 7)
+  )
+    .toString(16)
+    .toUpperCase()
+    .padStart(6, '0')
+    .slice(0, 8);
+  return {
+    code: `MEC-SRN-${payload.studentId.slice(-6)}-${suffix}`,
+    studentId: payload.studentId,
+    studentName: payload.studentName,
+    yearLevel: payload.yearLevel,
+    issuedBy: 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
+    issuedAtIso: now.toISOString(),
+    issuedAtLabel: now.toLocaleDateString('th-TH'),
+    approvedLogbookCount: payload.approvedLogbookCount,
+    gpaLabel: payload.gpaLabel,
+    quotaPercent: payload.quotaPercent,
+    checksum: suffix,
+  };
+}
+
+export async function verifyDocumentByCode(code: string): Promise<{
+  verified: boolean;
+  document?: {
+    code: string;
+    maskedStudentId: string;
+    studentName: string;
+    yearLevel: string;
+    issuedBy: string;
+    issuedAtLabel: string;
+    approvedLogbookCount: number;
+    gpaLabel: string;
+    quotaPercent: number;
+    checksum: string;
+  };
+  error?: string;
+}> {
+  try {
+    const res = await fetch(
+      `${getApiBase()}/api/documents/verify/${encodeURIComponent(code.trim())}`
+    );
+    const data = await parseJsonSafe(res);
+    if (res.ok && data && data.verified === true && data.document) {
+      return {
+        verified: true,
+        document: data.document as {
+          code: string;
+          maskedStudentId: string;
+          studentName: string;
+          yearLevel: string;
+          issuedBy: string;
+          issuedAtLabel: string;
+          approvedLogbookCount: number;
+          gpaLabel: string;
+          quotaPercent: number;
+          checksum: string;
+        },
+      };
+    }
+    return {
+      verified: false,
+      error:
+        (data && typeof data.error === 'string' && data.error) ||
+        'ไม่พบเอกสารรับรองรหัสนี้ในระบบ',
+    };
+  } catch {
+    return { verified: false, error: 'ไม่สามารถเชื่อมต่อระบบตรวจสอบเอกสารได้' };
+  }
+}
+
 
 
 
