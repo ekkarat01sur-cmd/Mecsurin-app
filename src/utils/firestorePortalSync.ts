@@ -237,6 +237,12 @@ export async function upsertRoomBookingFirestore(booking: RoomBooking): Promise<
         ...(booking.approvedBy ? { approvedBy: booking.approvedBy.slice(0, 120) } : {}),
         ...(booking.rejectionNote ? { rejectionNote: booking.rejectionNote.slice(0, 300) } : {}),
         ...(booking.notificationLog ? { notificationLog: booking.notificationLog.slice(0, 240) } : {}),
+        ...(booking.requestedAtIso ? { requestedAtIso: booking.requestedAtIso.slice(0, 40) } : {}),
+        ...(booking.requestedDateIso ? { requestedDateIso: booking.requestedDateIso.slice(0, 10) } : {}),
+        ...(Array.isArray(booking.reminderSentKeys) && booking.reminderSentKeys.length > 0
+          ? { reminderSentKeys: booking.reminderSentKeys.slice(0, 40) }
+          : {}),
+        ...(booking.lastReminderLabel ? { lastReminderLabel: booking.lastReminderLabel.slice(0, 180) } : {}),
         ...(safeEquipment ? { requestedEquipment: safeEquipment } : {}),
         ...(booking.checkedInAt ? { checkedInAt: booking.checkedInAt.slice(0, 40) } : {}),
         ...(booking.checkInMethod ? { checkInMethod: booking.checkInMethod } : {}),
@@ -253,6 +259,10 @@ export async function upsertRoomBookingFirestore(booking: RoomBooking): Promise<
         ...(booking.approvedBy ? { approvedBy: booking.approvedBy.slice(0, 120) } : {}),
         ...(booking.rejectionNote ? { rejectionNote: booking.rejectionNote.slice(0, 300) } : {}),
         ...(booking.notificationLog ? { notificationLog: booking.notificationLog.slice(0, 240) } : {}),
+        ...(Array.isArray(booking.reminderSentKeys)
+          ? { reminderSentKeys: booking.reminderSentKeys.slice(0, 40) }
+          : {}),
+        ...(booking.lastReminderLabel ? { lastReminderLabel: booking.lastReminderLabel.slice(0, 180) } : {}),
         ...(booking.checkedInAt ? { checkedInAt: booking.checkedInAt.slice(0, 40) } : {}),
         ...(booking.checkInMethod ? { checkInMethod: booking.checkInMethod } : {}),
         ...(booking.autoReleasedAt ? { autoReleasedAt: booking.autoReleasedAt.slice(0, 40) } : {}),
@@ -303,6 +313,15 @@ export async function fetchRoomBookingsFromFirestore(): Promise<RoomBooking[]> {
           rejectionNote: typeof data.rejectionNote === 'string' ? data.rejectionNote : undefined,
           notificationLog:
             typeof data.notificationLog === 'string' ? data.notificationLog : undefined,
+          requestedAtIso:
+            typeof data.requestedAtIso === 'string' ? data.requestedAtIso : undefined,
+          requestedDateIso:
+            typeof data.requestedDateIso === 'string' ? data.requestedDateIso : undefined,
+          reminderSentKeys: Array.isArray(data.reminderSentKeys)
+            ? (data.reminderSentKeys as string[])
+            : undefined,
+          lastReminderLabel:
+            typeof data.lastReminderLabel === 'string' ? data.lastReminderLabel : undefined,
           requestedEquipment: Array.isArray(data.requestedEquipment)
             ? (data.requestedEquipment as RoomBooking['requestedEquipment'])
             : undefined,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
   AcademicAdvisingNote,
@@ -54,6 +54,7 @@ import {
   ReferenceCheckoutRecord,
   ResearchProject,
   RoomBooking,
+  RoomBookingNotificationStage,
   RoomEquipmentItem,
   RoomResource,
   RotationScheduleBlock,
@@ -162,15 +163,23 @@ import {
   recordServerAuditLog,
   resolveServerPdpaRequest,
   RoomBookingDispatchResult,
+  RoomBookingReminderSweepResult,
+  runRoomBookingRemindersSweep,
   submitServerPdpaRequest,
 } from './utils/portalSyncClient';
 import {
+  addDaysIso,
+  buildBatchRoomBookingReminderDigest,
   DURATION_MODE_LABELS,
   findBookingConflicts,
+  findPendingBookingReminders,
   formatBookingDateSpan,
+  formatThaiDateShort,
+  getBangkokTodayIso,
   getBookingCoveredDates,
   getBookingCoveredSlots,
   isBookingNoShowOverdue,
+  ROOM_BOOKING_STAGE_LABELS,
 } from './utils/roomBookingUtils';
 import {
   NewRoomBookingInput,
@@ -574,6 +583,11 @@ export default function App() {
       approverEmails: '',
       lineNotifyEnabled: true,
       lineWebhookUrl: '',
+      lineGroupName: 'LINE กลุ่มประสานงานห้องประชุม ศพค.',
+      lineGroupTargetId: '',
+      notifyOnBookingRequest: true,
+      notifyDayBeforeBooking: true,
+      notifyOnBookingDay: true,
       alertBeforeShiftHours: 4,
       ...loadSavedState<Partial<NotificationChannelSettings>>('notificationSettings', {}),
     }));
@@ -2773,6 +2787,13 @@ export default function App() {
     }
     const initialStatus: RoomBooking['status'] =
       activeRole === 'student' ? 'รออนุมัติ' : 'ยืนยันการจอง';
+    const todayBkk = getBangkokTodayIso();
+    const wantRequestStageNotify =
+      notificationSettings.notifyOnBookingRequest !== false &&
+      (notificationSettings.enableEmailNotifications !== false ||
+        notificationSettings.lineNotifyEnabled !== false ||
+        notificationSettings.webhookEnabled);
+
     const newBooking: RoomBooking = {
       id: `book-${Date.now()}`,
       ...booking,
@@ -2782,6 +2803,9 @@ export default function App() {
       approvedBy: initialStatus === 'ยืนยันการจอง' ? currentActorName : undefined,
       requesterEmail: booking.requesterEmail?.trim() || authUser.email?.trim() || undefined,
       requesterLineId: booking.requesterLineId?.trim() || undefined,
+      requestedAtIso: new Date().toISOString(),
+      requestedDateIso: todayBkk,
+      reminderSentKeys: wantRequestStageNotify ? [`request_day:${todayBkk}`] : [],
     };
     setRoomBookings((prev) => [newBooking, ...prev]);
     void upsertRoomBookingFirestore(newBooking);
@@ -2793,14 +2817,7 @@ export default function App() {
       ? DURATION_MODE_LABELS[newBooking.durationMode]
       : 'รายช่วงเวลา';
 
-    const shouldNotifyOnCreate =
-      notificationSettings.webhookEnabled ||
-      Boolean(notificationSettings.approverEmails?.trim()) ||
-      Boolean(newBooking.requesterEmail) ||
-      Boolean(notificationSettings.lineWebhookUrl?.trim()) ||
-      Boolean(newBooking.requesterLineId);
-
-    if (shouldNotifyOnCreate) {
+    if (wantRequestStageNotify) {
       void dispatchRoomBookingNotification(authToken, {
         bookingId: newBooking.id,
         roomName,
@@ -2814,23 +2831,39 @@ export default function App() {
         attendeesCount: newBooking.attendeesCount,
         decision: initialStatus,
         actorName: currentActorName,
+        notificationStage: 'request_day',
+        targetDateIso: todayBkk,
         requesterEmail: newBooking.requesterEmail,
         requesterLineId: newBooking.requesterLineId,
         approverEmails: notificationSettings.approverEmails,
         webhookUrl: notificationSettings.webhookEnabled ? notificationSettings.webhookUrl : undefined,
         lineWebhookUrl: notificationSettings.lineWebhookUrl,
+        lineGroupName: notificationSettings.lineGroupName,
+        lineGroupTargetId: notificationSettings.lineGroupTargetId,
         sendEmail: notificationSettings.enableEmailNotifications !== false,
         sendLine: notificationSettings.lineNotifyEnabled !== false,
       }).then((res) => {
-        if (res.summaryLabel && (res.emailStatus === 'sent' || res.emailStatus === 'queued_relay' || res.lineStatus === 'sent' || res.lineStatus === 'queued_relay')) {
+        if (res.summaryLabel) {
+          const logLabel = `วันที่ขอจอง (${formatThaiDateShort(todayBkk)}) · ${res.summaryLabel}`;
           setRoomBookings((prev) =>
             prev.map((b) =>
-              b.id === newBooking.id ? { ...b, notificationLog: res.summaryLabel } : b
+              b.id === newBooking.id
+                ? {
+                    ...b,
+                    notificationLog: logLabel,
+                    lastReminderLabel: logLabel,
+                    reminderSentKeys: Array.from(
+                      new Set([...(b.reminderSentKeys ?? []), `request_day:${todayBkk}`])
+                    ),
+                  }
+                : b
             )
           );
           void upsertRoomBookingFirestore({
             ...newBooking,
-            notificationLog: res.summaryLabel,
+            notificationLog: logLabel,
+            lastReminderLabel: logLabel,
+            reminderSentKeys: [`request_day:${todayBkk}`],
           });
         }
       });
@@ -2838,8 +2871,8 @@ export default function App() {
 
     showToast(
       initialStatus === 'รออนุมัติ'
-        ? `ส่งคำขอจอง ${roomName} (${dateSpan} · ${booking.timeSlot}) แล้ว รออาจารย์/เจ้าหน้าที่อนุมัติ`
-        : `จอง ${roomName} (${dateSpan} · ${booking.timeSlot}) เรียบร้อยแล้ว`
+        ? `ส่งคำขอจอง ${roomName} (${dateSpan} · ${booking.timeSlot}) และแจ้งเตือนวันที่ขอจองแล้ว รออาจารย์/เจ้าหน้าที่อนุมัติ`
+        : `จอง ${roomName} (${dateSpan} · ${booking.timeSlot}) และแจ้งเตือนวันที่ขอจองเรียบร้อยแล้ว`
     );
     return true;
   };
@@ -2921,12 +2954,15 @@ export default function App() {
         attendeesCount: targetBooking.attendeesCount,
         decision,
         actorName: currentActorName,
+        notificationStage: 'approval_decision',
         note: cleanRejection,
         requesterEmail: targetBooking.requesterEmail,
         requesterLineId: targetBooking.requesterLineId,
         approverEmails: notificationSettings.approverEmails,
         webhookUrl: notificationSettings.webhookEnabled ? notificationSettings.webhookUrl : undefined,
         lineWebhookUrl: notificationSettings.lineWebhookUrl,
+        lineGroupName: notificationSettings.lineGroupName,
+        lineGroupTargetId: notificationSettings.lineGroupTargetId,
         sendEmail: wantEmail,
         sendLine: wantLine,
       });
@@ -2935,7 +2971,11 @@ export default function App() {
         setRoomBookings((prev) =>
           prev.map((b) =>
             b.id === bookingId
-              ? { ...b, notificationLog: dispatchResult?.summaryLabel }
+              ? {
+                  ...b,
+                  notificationLog: dispatchResult?.summaryLabel,
+                  lastReminderLabel: dispatchResult?.summaryLabel,
+                }
               : b
           )
         );
@@ -2943,6 +2983,7 @@ export default function App() {
           void upsertRoomBookingFirestore({
             ...updatedBase,
             notificationLog: dispatchResult.summaryLabel,
+            lastReminderLabel: dispatchResult.summaryLabel,
           });
         }
       }
@@ -3040,6 +3081,242 @@ export default function App() {
     showToast(`คืนช่วงเวลาห้องว่างอัตโนมัติแล้ว ${overdueIds.size} รายการ (No-Show >20 นาที)`);
     return overdueIds.size;
   };
+
+  const handleSendRoomStageReminder = async (
+    bookingId: string,
+    stage: RoomBookingNotificationStage
+  ): Promise<RoomBookingDispatchResult | void> => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) {
+      showToast('จำกัดสิทธิ์: เฉพาะอาจารย์ นักวิชาการ หรือแอดมินจึงจะส่งแจ้งเตือนเข้ากลุ่มได้');
+      return;
+    }
+    const targetBooking = roomBookings.find((b) => b.id === bookingId);
+    if (!targetBooking) return;
+    const todayBkk = getBangkokTodayIso();
+    const tomorrowBkk = addDaysIso(todayBkk, 1);
+    const coveredDates = getBookingCoveredDates(targetBooking);
+    const firstDate = coveredDates[0] ?? targetBooking.dateIso ?? todayBkk;
+    const targetDateIso =
+      stage === 'request_day'
+        ? todayBkk
+        : stage === 'day_before'
+          ? coveredDates.includes(tomorrowBkk)
+            ? tomorrowBkk
+            : addDaysIso(firstDate, -1)
+          : coveredDates.includes(todayBkk)
+            ? todayBkk
+            : firstDate;
+    const dedupeKey = `${stage}:${targetDateIso}`;
+    const roomName = rooms.find((r) => r.id === targetBooking.roomId)?.name ?? 'ห้องประชุม ศพค.';
+    const dateSpan = formatBookingDateSpan(targetBooking);
+    const durationLabel = targetBooking.durationMode
+      ? DURATION_MODE_LABELS[targetBooking.durationMode]
+      : 'รายช่วงเวลา';
+
+    const result = await dispatchRoomBookingNotification(authToken, {
+      bookingId: targetBooking.id,
+      roomName,
+      title: targetBooking.title,
+      dateSpan,
+      timeSlot: targetBooking.timeSlot,
+      durationLabel,
+      purpose: targetBooking.purpose,
+      bookingReason: targetBooking.bookingReason ?? targetBooking.purpose,
+      bookedBy: targetBooking.bookedBy,
+      attendeesCount: targetBooking.attendeesCount,
+      decision: targetBooking.status,
+      actorName: currentActorName,
+      notificationStage: stage,
+      targetDateIso,
+      requesterEmail: targetBooking.requesterEmail,
+      requesterLineId: targetBooking.requesterLineId,
+      approverEmails: notificationSettings.approverEmails,
+      webhookUrl: notificationSettings.webhookEnabled ? notificationSettings.webhookUrl : undefined,
+      lineWebhookUrl: notificationSettings.lineWebhookUrl,
+      lineGroupName: notificationSettings.lineGroupName,
+      lineGroupTargetId: notificationSettings.lineGroupTargetId,
+      sendEmail: notificationSettings.enableEmailNotifications !== false,
+      sendLine: notificationSettings.lineNotifyEnabled !== false,
+    });
+
+    const stageLabel = `${ROOM_BOOKING_STAGE_LABELS[stage]} (${formatThaiDateShort(targetDateIso)}) · ${result.summaryLabel}`;
+    const updatedKeys = Array.from(
+      new Set([...(targetBooking.reminderSentKeys ?? []), dedupeKey])
+    ).slice(-40);
+    const updatedRecord: RoomBooking = {
+      ...targetBooking,
+      reminderSentKeys: updatedKeys,
+      lastReminderLabel: stageLabel,
+      notificationLog: stageLabel,
+    };
+    setRoomBookings((prev) => prev.map((b) => (b.id === bookingId ? updatedRecord : b)));
+    void upsertRoomBookingFirestore(updatedRecord);
+    appendAuditEntry(
+      'admin_crud',
+      ROOM_BOOKING_STAGE_LABELS[stage],
+      targetBooking.title,
+      result.summaryLabel
+    );
+    showToast(`${ROOM_BOOKING_STAGE_LABELS[stage]}: ${result.summaryLabel}`);
+    return result;
+  };
+
+  const handleRunRoomRemindersSweep = async (options?: {
+    manual?: boolean;
+  }): Promise<RoomBookingReminderSweepResult | void> => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) {
+      if (options?.manual) {
+        showToast('จำกัดสิทธิ์: เฉพาะอาจารย์ นักวิชาการ หรือแอดมินจึงจะสั่งส่งแจ้งเตือนกลุ่มได้');
+      }
+      return;
+    }
+
+    const includeDayBefore = notificationSettings.notifyDayBeforeBooking !== false;
+    const includeBookingDay = notificationSettings.notifyOnBookingDay !== false;
+    const sendEmail = notificationSettings.enableEmailNotifications !== false;
+    const sendLine = notificationSettings.lineNotifyEnabled !== false;
+
+    const serverSweep = await runRoomBookingRemindersSweep(authToken, {
+      includeDayBefore,
+      includeBookingDay,
+      bookingsSnapshot: roomBookings,
+      approverEmails: notificationSettings.approverEmails,
+      webhookUrl: notificationSettings.webhookEnabled ? notificationSettings.webhookUrl : undefined,
+      lineWebhookUrl: notificationSettings.lineWebhookUrl,
+      lineGroupName: notificationSettings.lineGroupName,
+      lineGroupTargetId: notificationSettings.lineGroupTargetId,
+      sendEmail,
+      sendLine,
+    });
+
+    if (serverSweep) {
+      if (serverSweep.updatedBookings && serverSweep.updatedBookings.length > 0) {
+        const updatedMap = new Map(serverSweep.updatedBookings.map((b) => [b.id, b]));
+        setRoomBookings((prev) => prev.map((b) => updatedMap.get(b.id) ?? b));
+        serverSweep.updatedBookings.forEach((b) => void upsertRoomBookingFirestore(b));
+      }
+      if (options?.manual || serverSweep.sentCount > 0) {
+        showToast(serverSweep.summaryText);
+      }
+      return serverSweep;
+    }
+
+    // Fallback when running without backend session (local/static mode)
+    const todayBkk = getBangkokTodayIso();
+    const pendingItems = findPendingBookingReminders(roomBookings, todayBkk, {
+      includeDayBefore,
+      includeBookingDay,
+    });
+    if (pendingItems.length === 0) {
+      const emptyRes: RoomBookingReminderSweepResult = {
+        ok: true,
+        todayBangkokIso: todayBkk,
+        checkedCount: roomBookings.length,
+        sentCount: 0,
+        summaryText: 'ไม่มีรายการแจ้งเตือนล่วงหน้า 1 วัน หรือในวันที่จองที่ค้างส่งสำหรับวันนี้',
+      };
+      if (options?.manual) showToast(emptyRes.summaryText);
+      return emptyRes;
+    }
+
+    const keysById = new Map<string, { keys: string[]; label: string }>();
+    const recipientEmailSet = new Set<string>();
+    for (const item of pendingItems) {
+      const roomName = rooms.find((r) => r.id === item.booking.roomId)?.name ?? 'ห้องประชุม ศพค.';
+      const res = await dispatchRoomBookingNotification(authToken, {
+        bookingId: item.booking.id,
+        roomName,
+        title: item.booking.title,
+        dateSpan: formatBookingDateSpan(item.booking),
+        timeSlot: item.booking.timeSlot,
+        durationLabel: item.booking.durationMode
+          ? DURATION_MODE_LABELS[item.booking.durationMode]
+          : 'รายช่วงเวลา',
+        purpose: item.booking.purpose,
+        bookingReason: item.booking.bookingReason ?? item.booking.purpose,
+        bookedBy: item.booking.bookedBy,
+        attendeesCount: item.booking.attendeesCount,
+        decision: item.booking.status,
+        actorName: currentActorName,
+        notificationStage: item.stage,
+        targetDateIso: item.targetDateIso,
+        requesterEmail: item.booking.requesterEmail,
+        requesterLineId: item.booking.requesterLineId,
+        approverEmails: notificationSettings.approverEmails,
+        webhookUrl: notificationSettings.webhookEnabled ? notificationSettings.webhookUrl : undefined,
+        lineWebhookUrl: notificationSettings.lineWebhookUrl,
+        lineGroupName: notificationSettings.lineGroupName,
+        lineGroupTargetId: notificationSettings.lineGroupTargetId,
+        sendEmail,
+        sendLine,
+      });
+      res.recipientEmails.forEach((em) => recipientEmailSet.add(em));
+      const existingEntry = keysById.get(item.booking.id) ?? {
+        keys: [...(item.booking.reminderSentKeys ?? [])],
+        label: '',
+      };
+      existingEntry.keys.push(item.dedupeKey);
+      existingEntry.label = `${ROOM_BOOKING_STAGE_LABELS[item.stage]} (${formatThaiDateShort(
+        item.targetDateIso
+      )}) · ${res.summaryLabel}`;
+      keysById.set(item.booking.id, existingEntry);
+    }
+
+    setRoomBookings((prev) =>
+      prev.map((b) => {
+        const entry = keysById.get(b.id);
+        if (!entry) return b;
+        const nextBooking: RoomBooking = {
+          ...b,
+          reminderSentKeys: Array.from(new Set(entry.keys)).slice(-40),
+          lastReminderLabel: entry.label,
+          notificationLog: entry.label,
+        };
+        void upsertRoomBookingFirestore(nextBooking);
+        return nextBooking;
+      })
+    );
+
+    const digest = buildBatchRoomBookingReminderDigest(
+      pendingItems,
+      rooms,
+      notificationSettings.lineGroupName
+    );
+    const localSweepResult: RoomBookingReminderSweepResult = {
+      ok: true,
+      todayBangkokIso: todayBkk,
+      checkedCount: roomBookings.length,
+      sentCount: pendingItems.length,
+      summaryText: `ประมวลผลแจ้งเตือนล่วงหน้า 1 วัน / วันใช้งานจริงแล้ว ${pendingItems.length} รอบ`,
+      digestSubject: digest.subject,
+      digestBody: digest.body,
+      recipientEmails: Array.from(recipientEmailSet),
+    };
+    if (options?.manual || pendingItems.length > 0) {
+      showToast(localSweepResult.summaryText);
+    }
+    return localSweepResult;
+  };
+
+  const autoSweepRanKeyRef = useRef<string>('');
+  useEffect(() => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) return;
+    if (
+      notificationSettings.notifyDayBeforeBooking === false &&
+      notificationSettings.notifyOnBookingDay === false
+    ) {
+      return;
+    }
+    const todayBkk = getBangkokTodayIso();
+    const sessionKey = `${authUser.username}:${todayBkk}`;
+    if (autoSweepRanKeyRef.current === sessionKey) return;
+    autoSweepRanKeyRef.current = sessionKey;
+    const timer = window.setTimeout(() => {
+      void handleRunRoomRemindersSweep({ manual: false });
+    }, 1400);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authUser?.username, authUser?.role, serverSyncMode]);
 
   const handleSubmitPdpaRequest = async (
     requestType: PdpaRightRequestType,
@@ -4169,6 +4446,8 @@ export default function App() {
                 onCheckInRoomBooking={handleCheckInRoomBooking}
                 onAutoReleaseRoomNoShows={handleAutoReleaseRoomNoShows}
                 onReviewRoomBooking={handleReviewRoomBooking}
+                onRunRoomRemindersSweep={handleRunRoomRemindersSweep}
+                onSendRoomStageReminder={handleSendRoomStageReminder}
                 referenceMaterials={referenceMaterials}
                 referenceCheckouts={referenceCheckouts}
                 onCheckoutMaterial={handleCheckoutMaterial}
@@ -4422,6 +4701,8 @@ export default function App() {
                 onCheckInBooking={handleCheckInRoomBooking}
                 onAutoReleaseNoShows={handleAutoReleaseRoomNoShows}
                 onReviewRoomBooking={handleReviewRoomBooking}
+                onRunRoomRemindersSweep={handleRunRoomRemindersSweep}
+                onSendRoomStageReminder={handleSendRoomStageReminder}
                 referenceMaterials={referenceMaterials}
                 referenceCheckouts={referenceCheckouts}
                 onCheckoutMaterial={handleCheckoutMaterial}

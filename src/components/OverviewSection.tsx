@@ -51,6 +51,7 @@ import {
   QuizCompletionRecord,
   ReferenceCheckoutRecord,
   RoomBooking,
+  RoomBookingNotificationStage,
   RoomEquipmentItem,
   RoomResource,
   SiteBrandingConfig,
@@ -85,7 +86,10 @@ import {
   ResourceBookingPanel,
   RoomBookingReviewOptions,
 } from './ResourceBookingPanel';
-import { RoomBookingDispatchResult } from '../utils/portalSyncClient';
+import {
+  RoomBookingDispatchResult,
+  RoomBookingReminderSweepResult,
+} from '../utils/portalSyncClient';
 import { StudentAvatar } from './StudentAvatar';
 import { UsageAnalyticsDashboard } from './UsageAnalyticsDashboard';
 import { WardRotationCalendar } from './WardRotationCalendar';
@@ -126,6 +130,13 @@ interface OverviewSectionProps {
     bookingId: string,
     decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
     options?: RoomBookingReviewOptions
+  ) => Promise<RoomBookingDispatchResult | void> | void;
+  onRunRoomRemindersSweep?: (options?: {
+    manual?: boolean;
+  }) => Promise<RoomBookingReminderSweepResult | void> | void;
+  onSendRoomStageReminder?: (
+    bookingId: string,
+    stage: RoomBookingNotificationStage
   ) => Promise<RoomBookingDispatchResult | void> | void;
   referenceMaterials: ClinicalReferenceMaterial[];
   referenceCheckouts: ReferenceCheckoutRecord[];
@@ -216,6 +227,8 @@ export function OverviewSection({
   onCheckInRoomBooking,
   onAutoReleaseRoomNoShows,
   onReviewRoomBooking,
+  onRunRoomRemindersSweep,
+  onSendRoomStageReminder,
   referenceMaterials,
   referenceCheckouts,
   onCheckoutMaterial,
@@ -1386,6 +1399,8 @@ export function OverviewSection({
             onCheckInBooking={onCheckInRoomBooking}
             onAutoReleaseNoShows={onAutoReleaseRoomNoShows}
             onReviewBooking={onReviewRoomBooking}
+            onRunRemindersSweep={onRunRoomRemindersSweep}
+            onSendBookingStageReminder={onSendRoomStageReminder}
             materials={referenceMaterials}
             checkouts={referenceCheckouts}
             onCheckoutMaterial={onCheckoutMaterial}

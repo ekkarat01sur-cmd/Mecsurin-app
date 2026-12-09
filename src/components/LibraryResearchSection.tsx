@@ -7,6 +7,7 @@ import {
   ReferenceCheckoutRecord,
   ResearchProject,
   RoomBooking,
+  RoomBookingNotificationStage,
   RoomEquipmentItem,
   RoomResource,
   UserRole,
@@ -19,7 +20,10 @@ import {
   ResourceBookingPanel,
   RoomBookingReviewOptions,
 } from './ResourceBookingPanel';
-import { RoomBookingDispatchResult } from '../utils/portalSyncClient';
+import {
+  RoomBookingDispatchResult,
+  RoomBookingReminderSweepResult,
+} from '../utils/portalSyncClient';
 
 interface LibraryResearchSectionProps {
   role?: UserRole;
@@ -45,6 +49,13 @@ interface LibraryResearchSectionProps {
     bookingId: string,
     decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
     options?: RoomBookingReviewOptions
+  ) => Promise<RoomBookingDispatchResult | void> | void;
+  onRunRoomRemindersSweep?: (options?: {
+    manual?: boolean;
+  }) => Promise<RoomBookingReminderSweepResult | void> | void;
+  onSendRoomStageReminder?: (
+    bookingId: string,
+    stage: RoomBookingNotificationStage
   ) => Promise<RoomBookingDispatchResult | void> | void;
   referenceMaterials: ClinicalReferenceMaterial[];
   referenceCheckouts: ReferenceCheckoutRecord[];
@@ -74,6 +85,8 @@ export function LibraryResearchSection({
   onCheckInBooking,
   onAutoReleaseNoShows,
   onReviewRoomBooking,
+  onRunRoomRemindersSweep,
+  onSendRoomStageReminder,
   referenceMaterials,
   referenceCheckouts,
   onCheckoutMaterial,
@@ -227,6 +240,8 @@ export function LibraryResearchSection({
         onCheckInBooking={onCheckInBooking}
         onAutoReleaseNoShows={onAutoReleaseNoShows}
         onReviewBooking={onReviewRoomBooking}
+        onRunRemindersSweep={onRunRoomRemindersSweep}
+        onSendBookingStageReminder={onSendRoomStageReminder}
         materials={referenceMaterials}
         checkouts={referenceCheckouts}
         onCheckoutMaterial={onCheckoutMaterial}

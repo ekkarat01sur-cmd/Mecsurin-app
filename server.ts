@@ -2506,6 +2506,23 @@ async function startServer(): Promise<void> {
               typeof booking.notificationLog === 'string'
                 ? booking.notificationLog
                 : undefined,
+            requestedAtIso:
+              typeof booking.requestedAtIso === 'string'
+                ? booking.requestedAtIso
+                : undefined,
+            requestedDateIso:
+              typeof booking.requestedDateIso === 'string'
+                ? booking.requestedDateIso
+                : undefined,
+            reminderSentKeys: Array.isArray(booking.reminderSentKeys)
+              ? (booking.reminderSentKeys as unknown[]).filter(
+                  (k): k is string => typeof k === 'string'
+                )
+              : undefined,
+            lastReminderLabel:
+              typeof booking.lastReminderLabel === 'string'
+                ? booking.lastReminderLabel
+                : undefined,
             requestedEquipment: Array.isArray(booking.requestedEquipment)
               ? booking.requestedEquipment
               : undefined,
@@ -3002,86 +3019,195 @@ async function startServer(): Promise<void> {
     }
   });
 
-  app.post('/api/notifications/room-booking-dispatch', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-    const actor = req.authUser;
-    if (!actor) {
-      res.status(401).json({ error: 'กรุณาเข้าสู่ระบบก่อนส่งการแจ้งเตือน' });
-      return;
+  type RoomBookingStage = 'request_day' | 'day_before' | 'booking_day' | 'approval_decision';
+
+  const sanitizeNotificationText = (v: unknown, maxLen = 200): string =>
+    typeof v === 'string' ? v.replace(/[\r\n\0]+/g, ' ').trim().slice(0, maxLen) : '';
+  const isValidNotificationEmail = (em: string): boolean =>
+    /^[^\s@<>()[\]\\,;:\s@"]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(em);
+  const isValidLineTargetId = (id: string): boolean =>
+    /^[CU][0-9a-fA-F]{16,64}$/.test(id);
+
+  function getServerBangkokTodayIso(now = new Date()): string {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Bangkok',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+  }
+
+  function addServerDaysIso(isoDate: string, deltaDays: number): string {
+    const parts = isoDate.split('-').map(Number);
+    if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return isoDate;
+    const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + deltaDays));
+    return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
+      dt.getUTCDate()
+    ).padStart(2, '0')}`;
+  }
+
+  function formatServerThaiDateShort(isoDate: string): string {
+    const months = [
+      'ม.ค.',
+      'ก.พ.',
+      'มี.ค.',
+      'เม.ย.',
+      'พ.ค.',
+      'มิ.ย.',
+      'ก.ค.',
+      'ส.ค.',
+      'ก.ย.',
+      'ต.ค.',
+      'พ.ย.',
+      'ธ.ค.',
+    ];
+    const parts = isoDate.split('-');
+    if (parts.length !== 3) return isoDate;
+    const year = Number(parts[0]) + 543;
+    const mIdx = Number(parts[1]) - 1;
+    const day = Number(parts[2]);
+    if (!Number.isFinite(year) || !Number.isFinite(day)) return isoDate;
+    return `${day} ${months[mIdx] ?? ''} ${year}`;
+  }
+
+  function expandServerBookingDates(booking: Record<string, unknown>): string[] {
+    if (Array.isArray(booking.bookingDates) && booking.bookingDates.length > 0) {
+      return (booking.bookingDates as unknown[]).filter(
+        (d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)
+      );
     }
+    const startIso = typeof booking.dateIso === 'string' ? booking.dateIso : '';
+    const endIso = typeof booking.endDateIso === 'string' ? booking.endDateIso : '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(startIso) && /^\d{4}-\d{2}-\d{2}$/.test(endIso) && endIso > startIso) {
+      const out: string[] = [];
+      let cursor = startIso;
+      while (cursor <= endIso && out.length < 60) {
+        out.push(cursor);
+        cursor = addServerDaysIso(cursor, 1);
+      }
+      return out;
+    }
+    return /^\d{4}-\d{2}-\d{2}$/.test(startIso) ? [startIso] : [];
+  }
 
-    const body = req.body as {
-      bookingId?: unknown;
-      roomName?: unknown;
-      title?: unknown;
-      dateSpan?: unknown;
-      timeSlot?: unknown;
-      durationLabel?: unknown;
-      purpose?: unknown;
-      bookingReason?: unknown;
-      bookedBy?: unknown;
-      attendeesCount?: unknown;
-      decision?: unknown;
-      actorName?: unknown;
-      note?: unknown;
-      requesterEmail?: unknown;
-      requesterLineId?: unknown;
-      approverEmails?: unknown;
-      webhookUrl?: unknown;
-      lineWebhookUrl?: unknown;
-      sendEmail?: unknown;
-      sendLine?: unknown;
-    };
-
-    const sanitizeText = (v: unknown, maxLen = 200): string =>
-      typeof v === 'string' ? v.replace(/[\r\n\0]+/g, ' ').trim().slice(0, maxLen) : '';
-    const isValidEmail = (em: string): boolean =>
-      /^[^\s@<>()[\]\\,;:\s@"]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(em);
-
-    const bookingId = sanitizeText(body.bookingId, 64) || `book-${Date.now()}`;
-    const roomName = sanitizeText(body.roomName, 140) || 'ห้องประชุม ศพค.';
-    const title = sanitizeText(body.title, 180) || 'รายการจองห้อง';
-    const dateSpan = sanitizeText(body.dateSpan, 140);
-    const timeSlot = sanitizeText(body.timeSlot, 80);
-    const durationLabel = sanitizeText(body.durationLabel, 80) || 'รายช่วงเวลา';
-    const bookingReason = sanitizeText(body.bookingReason, 500) || sanitizeText(body.purpose, 120);
-    const bookedBy = sanitizeText(body.bookedBy, 120) || actor.displayName;
-    const attendeesCount = Math.max(1, Math.min(500, Number(body.attendeesCount) || 1));
+  async function dispatchRoomBookingNotificationInternal(params: {
+    bookingId?: unknown;
+    roomName?: unknown;
+    title?: unknown;
+    dateSpan?: unknown;
+    timeSlot?: unknown;
+    durationLabel?: unknown;
+    purpose?: unknown;
+    bookingReason?: unknown;
+    bookedBy?: unknown;
+    attendeesCount?: unknown;
+    decision?: unknown;
+    notificationStage?: unknown;
+    targetDateIso?: unknown;
+    note?: unknown;
+    requesterEmail?: unknown;
+    requesterLineId?: unknown;
+    approverEmails?: unknown;
+    webhookUrl?: unknown;
+    lineWebhookUrl?: unknown;
+    lineGroupName?: unknown;
+    lineGroupTargetId?: unknown;
+    sendEmail?: unknown;
+    sendLine?: unknown;
+    actorDisplayName: string;
+    actorUsername: string;
+    actorRole: UserRole;
+    skipSave?: boolean;
+  }) {
+    const bookingId = sanitizeNotificationText(params.bookingId, 64) || `book-${Date.now()}`;
+    const roomName = sanitizeNotificationText(params.roomName, 140) || 'ห้องประชุม ศพค.';
+    const title = sanitizeNotificationText(params.title, 180) || 'รายการจองห้อง';
+    const dateSpan = sanitizeNotificationText(params.dateSpan, 140);
+    const timeSlot = sanitizeNotificationText(params.timeSlot, 80);
+    const durationLabel = sanitizeNotificationText(params.durationLabel, 80) || 'รายช่วงเวลา';
+    const bookingReason =
+      sanitizeNotificationText(params.bookingReason, 500) ||
+      sanitizeNotificationText(params.purpose, 120);
+    const bookedBy = sanitizeNotificationText(params.bookedBy, 120) || params.actorDisplayName;
+    const attendeesCount = Math.max(1, Math.min(500, Number(params.attendeesCount) || 1));
     const allowedDecisions = new Set(['รออนุมัติ', 'ยืนยันการจอง', 'ไม่อนุมัติ', 'ยกเลิกแล้ว']);
     const decision =
-      typeof body.decision === 'string' && allowedDecisions.has(body.decision)
-        ? body.decision
+      typeof params.decision === 'string' && allowedDecisions.has(params.decision)
+        ? params.decision
         : 'ยืนยันการจอง';
-    const note = sanitizeText(body.note, 300);
-    const requesterLineId = sanitizeText(body.requesterLineId, 80);
+    const allowedStages = new Set<RoomBookingStage>([
+      'request_day',
+      'day_before',
+      'booking_day',
+      'approval_decision',
+    ]);
+    const notificationStage: RoomBookingStage =
+      typeof params.notificationStage === 'string' &&
+      allowedStages.has(params.notificationStage as RoomBookingStage)
+        ? (params.notificationStage as RoomBookingStage)
+        : 'approval_decision';
+    const targetDateIso = sanitizeNotificationText(params.targetDateIso, 16);
+    const focusDateThai = /^\d{4}-\d{2}-\d{2}$/.test(targetDateIso)
+      ? formatServerThaiDateShort(targetDateIso)
+      : dateSpan;
+    const note = sanitizeNotificationText(params.note, 300);
+    const requesterLineId = sanitizeNotificationText(params.requesterLineId, 80);
+    const lineGroupName =
+      sanitizeNotificationText(params.lineGroupName, 120) || 'LINE กลุ่มประสานงานห้องประชุม ศพค.';
+    const requestedGroupTarget = sanitizeNotificationText(params.lineGroupTargetId, 80);
+    const validatedGroupTargetId = isValidLineTargetId(requestedGroupTarget)
+      ? requestedGroupTarget
+      : '';
 
-    const rawRequesterEmail = sanitizeText(body.requesterEmail, 120);
-    const rawApproverEmails = sanitizeText(body.approverEmails, 400)
+    const rawRequesterEmail = sanitizeNotificationText(params.requesterEmail, 120);
+    const rawApproverEmails = sanitizeNotificationText(params.approverEmails, 400)
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
 
     const recipientEmailSet = new Set<string>();
-    if (isValidEmail(rawRequesterEmail)) recipientEmailSet.add(rawRequesterEmail);
+    if (isValidNotificationEmail(rawRequesterEmail)) recipientEmailSet.add(rawRequesterEmail);
     for (const em of rawApproverEmails) {
-      if (isValidEmail(em)) recipientEmailSet.add(em);
+      if (isValidNotificationEmail(em)) recipientEmailSet.add(em);
     }
-    const recipientEmails = Array.from(recipientEmailSet).slice(0, 10);
+    const recipientEmails = Array.from(recipientEmailSet).slice(0, 12);
 
-    const sendEmail = body.sendEmail !== false;
-    const sendLine = body.sendLine !== false;
+    const sendEmail = params.sendEmail !== false;
+    const sendLine = params.sendLine !== false;
 
-    const mailtoSubject = `[ศพค. รพ.สุรินทร์] ${decision}: ${title}`;
+    let stageHeader = `แจ้งผลการพิจารณาคำขอจองห้อง (${decision})`;
+    let stageDetailLabel = `สถานะคำขอจอง: ${decision}`;
+    let mailtoSubject = `[ศพค. รพ.สุรินทร์] ${decision}: ${title}`;
+
+    if (notificationStage === 'request_day') {
+      stageHeader = 'แจ้งเตือนคำขอจองห้องใหม่ (วันที่ขอจอง)';
+      stageDetailLabel = `ระยะ: วันที่ขอจอง · สถานะ: ${decision}`;
+      mailtoSubject = `[ศพค. รพ.สุรินทร์] แจ้งเตือนวันที่ขอจองห้อง (${decision}): ${title}`;
+    } else if (notificationStage === 'day_before') {
+      stageHeader = `แจ้งเตือนล่วงหน้า 1 วันก่อนถึงวันจอง (ใช้งานพรุ่งนี้ ${focusDateThai})`;
+      stageDetailLabel = `ระยะ: ก่อนถึงวันจอง 1 วัน (${focusDateThai})`;
+      mailtoSubject = `[ศพค. รพ.สุรินทร์] แจ้งเตือนล่วงหน้า 1 วัน (${focusDateThai}): ${title}`;
+    } else if (notificationStage === 'booking_day') {
+      stageHeader = `แจ้งเตือนการใช้งานห้องวันนี้ (วันที่จอง ${focusDateThai})`;
+      stageDetailLabel = `ระยะ: ในวันที่จอง (${focusDateThai})`;
+      mailtoSubject = `[ศพค. รพ.สุรินทร์] แจ้งเตือนใช้งานห้องวันนี้ (${focusDateThai}): ${title}`;
+    }
+
     const formattedLines = [
-      `แจ้งเตือนระบบจองห้องเรียน/ห้องประชุม ศูนย์แพทยฯ รพ.สุรินทร์`,
+      `[${stageHeader}]`,
+      `ระบบจองห้องเรียน/ห้องประชุม ศูนย์แพทยฯ รพ.สุรินทร์`,
+      `ปลายทาง LINE กลุ่ม: ${lineGroupName}`,
       `สถานะ: ${decision}`,
       `หัวข้อ: ${title}`,
       `ห้อง: ${roomName}`,
-      `วันที่ใช้งาน: ${dateSpan}`,
+      targetDateIso && notificationStage !== 'request_day'
+        ? `รอบวันที่แจ้งเตือน: ${focusDateThai} (ช่วงจองทั้งหมด: ${dateSpan})`
+        : `วันที่ใช้งาน: ${dateSpan}`,
       `ช่วงเวลา: ${timeSlot} [${durationLabel}]`,
       `เหตุผลในการจอง: ${bookingReason}`,
       `ผู้ขอจอง: ${bookedBy} (${attendeesCount} คน)`,
       ...(requesterLineId ? [`LINE ผู้ขอจอง: ${requesterLineId}`] : []),
-      `ผู้ดำเนินการ: ${actor.displayName}`,
+      `ผู้ดำเนินการ: ${params.actorDisplayName}`,
       ...(note ? [`หมายเหตุ: ${note}`] : []),
       `รหัสอ้างอิง: ${bookingId}`,
     ];
@@ -3095,9 +3221,9 @@ async function startServer(): Promise<void> {
       : 'skipped';
 
     const safeGeneralWebhook = isSafeExternalWebhookUrl(
-      body.webhookUrl || process.env.GOOGLE_APPS_SCRIPT_URL
+      params.webhookUrl || process.env.GOOGLE_APPS_SCRIPT_URL
     );
-    const safeLineWebhook = isSafeExternalWebhookUrl(body.lineWebhookUrl);
+    const safeLineWebhook = isSafeExternalWebhookUrl(params.lineWebhookUrl);
 
     // 1. Direct Resend Email API if configured in server environment
     const resendKey = process.env.RESEND_API_KEY?.trim();
@@ -3129,10 +3255,11 @@ async function startServer(): Promise<void> {
       }
     }
 
-    // 2. Direct LINE Messaging API push if server token & target ID configured
+    // 2. Direct LINE Messaging API push to LINE Group ID (custom Group ID or server LINE_DEFAULT_TARGET_ID)
     const lineToken = process.env.LINE_CHANNEL_ACCESS_TOKEN?.trim();
-    const lineTargetId = process.env.LINE_DEFAULT_TARGET_ID?.trim();
-    if (sendLine && lineToken && lineTargetId) {
+    const envTargetId = process.env.LINE_DEFAULT_TARGET_ID?.trim() || '';
+    const effectiveLineTargetId = validatedGroupTargetId || envTargetId;
+    if (sendLine && lineToken && effectiveLineTargetId) {
       try {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 8000);
@@ -3143,7 +3270,7 @@ async function startServer(): Promise<void> {
             Authorization: `Bearer ${lineToken}`,
           },
           body: JSON.stringify({
-            to: lineTargetId,
+            to: effectiveLineTargetId,
             messages: [{ type: 'text', text: formattedLineText.slice(0, 1900) }],
           }),
           signal: controller.signal,
@@ -3157,7 +3284,7 @@ async function startServer(): Promise<void> {
       }
     }
 
-    // 3. SSRF-checked LINE dedicated webhook relay
+    // 3. SSRF-checked LINE Group dedicated webhook relay
     if (sendLine && lineStatus !== 'sent' && safeLineWebhook) {
       try {
         const controller = new AbortController();
@@ -3167,8 +3294,12 @@ async function startServer(): Promise<void> {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             source: 'surin-mec-portal',
-            channel: 'line',
+            channel: 'line_group',
             eventType: 'room_booking',
+            notificationStage,
+            targetDateIso: targetDateIso || undefined,
+            lineGroupName,
+            lineGroupTargetId: validatedGroupTargetId || undefined,
             decision,
             title: mailtoSubject,
             message: formattedLineText,
@@ -3186,8 +3317,11 @@ async function startServer(): Promise<void> {
       }
     }
 
-    // 4. SSRF-checked Google Apps Script / Unified Relay (supports both MailApp + LINE)
-    if (safeGeneralWebhook && ((sendEmail && emailStatus !== 'sent') || (sendLine && lineStatus === 'unconfigured'))) {
+    // 4. SSRF-checked Google Apps Script / Unified Relay (supports both MailApp + LINE Group)
+    if (
+      safeGeneralWebhook &&
+      ((sendEmail && emailStatus !== 'sent') || (sendLine && lineStatus === 'unconfigured'))
+    ) {
       try {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 8000);
@@ -3198,6 +3332,10 @@ async function startServer(): Promise<void> {
             action: 'send_room_booking_notification',
             source: 'surin-mec-portal',
             eventType: 'room_booking',
+            notificationStage,
+            targetDateIso: targetDateIso || undefined,
+            lineGroupName,
+            lineGroupTargetId: validatedGroupTargetId || undefined,
             bookingId,
             decision,
             title: mailtoSubject,
@@ -3206,7 +3344,7 @@ async function startServer(): Promise<void> {
             requesterLineId: requesterLineId || undefined,
             sendEmail: sendEmail && emailStatus !== 'sent',
             sendLine: sendLine && lineStatus === 'unconfigured',
-            actor: actor.displayName,
+            actor: params.actorDisplayName,
             sentAt: new Date().toISOString(),
           }),
           signal: controller.signal,
@@ -3240,41 +3378,48 @@ async function startServer(): Promise<void> {
           status: emailStatus === 'skipped' ? 'unconfigured' : emailStatus,
           timestampIso: nowIso,
           timestampLabel: nowLabel,
-          actorName: actor.displayName,
-          detail: `สถานะคำขอจอง: ${decision}`,
+          actorName: params.actorDisplayName,
+          detail: stageDetailLabel,
         },
         ...notificationDeliveryStore,
       ].slice(0, 200);
     }
     if (sendLine) {
+      const lineRecipientLabel = effectiveLineTargetId
+        ? `${lineGroupName} (${effectiveLineTargetId.slice(0, 6)}...)`
+        : requesterLineId
+          ? `${lineGroupName} · ${requesterLineId}`
+          : lineGroupName;
       notificationDeliveryStore = [
         {
           id: `deliv-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
           bookingId,
           channel: 'line' as const,
-          recipient: requesterLineId || 'LINE Official / Notify Relay',
+          recipient: lineRecipientLabel,
           subject: mailtoSubject,
           message: formattedLineText,
           status: lineStatus === 'skipped' ? 'unconfigured' : lineStatus,
           timestampIso: nowIso,
           timestampLabel: nowLabel,
-          actorName: actor.displayName,
-          detail: `สถานะคำขอจอง: ${decision}`,
+          actorName: params.actorDisplayName,
+          detail: stageDetailLabel,
         },
         ...notificationDeliveryStore,
       ].slice(0, 200);
     }
 
     appendServerAuditLog({
-      actorName: actor.displayName,
-      actorUsername: actor.username,
-      actorRole: actor.role,
+      actorName: params.actorDisplayName,
+      actorUsername: params.actorUsername,
+      actorRole: params.actorRole,
       category: 'admin_crud',
-      action: `แจ้งเตือนการจองห้อง (${decision})`,
+      action: `แจ้งเตือนจองห้อง (${notificationStage === 'day_before' ? 'ก่อนวันจอง 1 วัน' : notificationStage === 'booking_day' ? 'ในวันที่จอง' : notificationStage === 'request_day' ? 'วันที่ขอจอง' : decision})`,
       targetLabel: bookingId,
-      detail: `Email: ${emailStatus}${recipientEmails.length > 0 ? ` (${recipientEmails.length} ผู้รับ)` : ''} · LINE: ${lineStatus}`,
+      detail: `Email: ${emailStatus}${recipientEmails.length > 0 ? ` (${recipientEmails.length} ผู้รับ)` : ''} · LINE กลุ่ม: ${lineStatus}`,
     });
-    savePersistedDb();
+    if (!params.skipSave) {
+      savePersistedDb();
+    }
 
     const emailDesc =
       emailStatus === 'sent'
@@ -3286,15 +3431,16 @@ async function startServer(): Promise<void> {
             : 'เตรียมข้อความ Email สำรอง';
     const lineDesc =
       lineStatus === 'sent'
-        ? 'ส่ง LINE แล้ว'
+        ? 'ส่ง LINE กลุ่มแล้ว'
         : lineStatus === 'queued_relay'
-          ? 'ส่งต่อ LINE Relay แล้ว'
+          ? 'ส่งต่อ LINE กลุ่ม Relay แล้ว'
           : lineStatus === 'skipped'
-            ? 'งดส่ง LINE'
-            : 'เตรียมข้อความ LINE สำรอง';
+            ? 'งดส่ง LINE กลุ่ม'
+            : 'เตรียมข้อความ LINE กลุ่มสำรอง';
 
-    res.json({
+    return {
       ok: true,
+      notificationStage,
       emailStatus,
       lineStatus,
       summaryLabel: `${emailDesc} · ${lineDesc}`,
@@ -3302,7 +3448,299 @@ async function startServer(): Promise<void> {
       mailtoSubject,
       mailtoBody: formattedLineText,
       recipientEmails,
+    };
+  }
+
+  async function executeRoomBookingReminderSweep(options: {
+    includeDayBefore?: boolean;
+    includeBookingDay?: boolean;
+    bookingsOverride?: Array<Record<string, unknown>>;
+    approverEmails?: unknown;
+    webhookUrl?: unknown;
+    lineWebhookUrl?: unknown;
+    lineGroupName?: unknown;
+    lineGroupTargetId?: unknown;
+    sendEmail?: boolean;
+    sendLine?: boolean;
+    actorDisplayName: string;
+    actorUsername: string;
+    actorRole: UserRole;
+  }) {
+    const todayBangkokIso = getServerBangkokTodayIso();
+    const tomorrowBangkokIso = addServerDaysIso(todayBangkokIso, 1);
+
+    const savedSettings =
+      (portalStateStore.notificationSettings as Record<string, unknown> | undefined) ?? {};
+    const roomsList = Array.isArray(portalStateStore.rooms)
+      ? (portalStateStore.rooms as Array<Record<string, unknown>>)
+      : [];
+
+    const includeDayBefore =
+      options.includeDayBefore !== undefined
+        ? options.includeDayBefore
+        : savedSettings.notifyDayBeforeBooking !== false;
+    const includeBookingDay =
+      options.includeBookingDay !== undefined
+        ? options.includeBookingDay
+        : savedSettings.notifyOnBookingDay !== false;
+
+    const sendEmail =
+      options.sendEmail !== undefined
+        ? options.sendEmail
+        : savedSettings.enableEmailNotifications !== false;
+    const sendLine =
+      options.sendLine !== undefined
+        ? options.sendLine
+        : savedSettings.lineNotifyEnabled !== false;
+
+    const effectiveApproverEmails =
+      options.approverEmails !== undefined ? options.approverEmails : savedSettings.approverEmails;
+    const effectiveWebhookUrl =
+      options.webhookUrl !== undefined
+        ? options.webhookUrl
+        : savedSettings.webhookEnabled
+          ? savedSettings.webhookUrl
+          : undefined;
+    const effectiveLineWebhookUrl =
+      options.lineWebhookUrl !== undefined ? options.lineWebhookUrl : savedSettings.lineWebhookUrl;
+    const effectiveLineGroupName =
+      options.lineGroupName !== undefined ? options.lineGroupName : savedSettings.lineGroupName;
+    const effectiveLineGroupTargetId =
+      options.lineGroupTargetId !== undefined
+        ? options.lineGroupTargetId
+        : savedSettings.lineGroupTargetId;
+
+    const storedBookings = Array.isArray(portalStateStore.roomBookings)
+      ? (portalStateStore.roomBookings as Array<Record<string, unknown>>)
+      : [];
+
+    // Merge optional authenticated snapshot with stored bookings by id without losing persisted reminder keys
+    const workingById = new Map<string, Record<string, unknown>>();
+    for (const sb of storedBookings) {
+      if (typeof sb.id === 'string') workingById.set(sb.id, { ...sb });
+    }
+    if (Array.isArray(options.bookingsOverride)) {
+      for (const ob of options.bookingsOverride) {
+        if (typeof ob.id === 'string') {
+          const prev = workingById.get(ob.id);
+          const mergedKeys = Array.from(
+            new Set([
+              ...(Array.isArray(prev?.reminderSentKeys) ? (prev.reminderSentKeys as string[]) : []),
+              ...(Array.isArray(ob.reminderSentKeys) ? (ob.reminderSentKeys as string[]) : []),
+            ])
+          );
+          workingById.set(ob.id, {
+            ...(prev ?? {}),
+            ...ob,
+            reminderSentKeys: mergedKeys,
+          });
+        }
+      }
+    }
+
+    const workingBookings = Array.from(workingById.values());
+    let checkedCount = 0;
+    let sentCount = 0;
+    const updatedBookings: Array<Record<string, unknown>> = [];
+    const digestEntries: string[] = [];
+    const allRecipientEmails = new Set<string>();
+
+    for (const booking of workingBookings) {
+      const status = typeof booking.status === 'string' ? booking.status : '';
+      if (status !== 'ยืนยันการจอง' && status !== 'รออนุมัติ') continue;
+      checkedCount += 1;
+
+      const coveredDates = expandServerBookingDates(booking);
+      const sentKeys = new Set(
+        Array.isArray(booking.reminderSentKeys)
+          ? (booking.reminderSentKeys as unknown[]).filter(
+              (k): k is string => typeof k === 'string'
+            )
+          : []
+      );
+      const roomName =
+        String(
+          roomsList.find((r) => r.id === booking.roomId)?.name ??
+            booking.roomId ??
+            'ห้องประชุม ศพค.'
+        ) || 'ห้องประชุม ศพค.';
+
+      const stagesDue: Array<{ stage: 'day_before' | 'booking_day'; targetDateIso: string; dedupeKey: string }> = [];
+      if (includeBookingDay && coveredDates.includes(todayBangkokIso)) {
+        const key = `booking_day:${todayBangkokIso}`;
+        if (!sentKeys.has(key)) {
+          stagesDue.push({ stage: 'booking_day', targetDateIso: todayBangkokIso, dedupeKey: key });
+        }
+      }
+      if (includeDayBefore && coveredDates.includes(tomorrowBangkokIso)) {
+        const key = `day_before:${tomorrowBangkokIso}`;
+        if (!sentKeys.has(key)) {
+          stagesDue.push({ stage: 'day_before', targetDateIso: tomorrowBangkokIso, dedupeKey: key });
+        }
+      }
+
+      if (stagesDue.length === 0) continue;
+
+      for (const due of stagesDue) {
+        const dispatchRes = await dispatchRoomBookingNotificationInternal({
+          bookingId: booking.id,
+          roomName,
+          title: booking.title,
+          dateSpan:
+            coveredDates.length > 1
+              ? `${formatServerThaiDateShort(coveredDates[0])} – ${formatServerThaiDateShort(
+                  coveredDates[coveredDates.length - 1]
+                )} (${coveredDates.length} วัน)`
+              : formatServerThaiDateShort(coveredDates[0] ?? todayBangkokIso),
+          timeSlot: booking.timeSlot,
+          durationLabel: booking.recurrenceLabel || booking.durationMode || 'รายช่วงเวลา',
+          purpose: booking.purpose,
+          bookingReason: booking.bookingReason || booking.purpose,
+          bookedBy: booking.bookedBy,
+          attendeesCount: booking.attendeesCount,
+          decision: status,
+          notificationStage: due.stage,
+          targetDateIso: due.targetDateIso,
+          requesterEmail: booking.requesterEmail,
+          requesterLineId: booking.requesterLineId,
+          approverEmails: effectiveApproverEmails,
+          webhookUrl: effectiveWebhookUrl,
+          lineWebhookUrl: effectiveLineWebhookUrl,
+          lineGroupName: effectiveLineGroupName,
+          lineGroupTargetId: effectiveLineGroupTargetId,
+          sendEmail,
+          sendLine,
+          actorDisplayName: options.actorDisplayName,
+          actorUsername: options.actorUsername,
+          actorRole: options.actorRole,
+          skipSave: true,
+        });
+
+        sentKeys.add(due.dedupeKey);
+        sentCount += 1;
+        for (const em of dispatchRes.recipientEmails) {
+          allRecipientEmails.add(em);
+        }
+        const stageTag =
+          due.stage === 'booking_day'
+            ? `ในวันที่จอง (${formatServerThaiDateShort(due.targetDateIso)})`
+            : `ก่อนวันจอง 1 วัน (${formatServerThaiDateShort(due.targetDateIso)})`;
+        booking.reminderSentKeys = Array.from(sentKeys).slice(-40);
+        booking.lastReminderLabel = `${stageTag} · ${dispatchRes.summaryLabel}`;
+        booking.notificationLog = booking.lastReminderLabel;
+        digestEntries.push(
+          `• [${stageTag}] ${String(booking.title || '')} — ${roomName} (${String(
+            booking.timeSlot || ''
+          )})`
+        );
+      }
+
+      updatedBookings.push(booking);
+    }
+
+    if (sentCount > 0) {
+      portalStateStore.roomBookings = workingBookings;
+      savePersistedDb();
+    }
+
+    const digestSubject = `[ศพค. รพ.สุรินทร์] สรุปแจ้งเตือนห้องประชุม (${formatServerThaiDateShort(
+      todayBangkokIso
+    )}) จำนวน ${sentCount} รายการ`;
+    const digestBody =
+      digestEntries.length > 0
+        ? [
+            `สรุปการแจ้งเตือนจองห้องประชุม ศูนย์แพทยฯ รพ.สุรินทร์`,
+            `กลุ่ม LINE: ${sanitizeNotificationText(effectiveLineGroupName, 120) || 'LINE กลุ่มประสานงานห้องประชุม ศพค.'}`,
+            ...digestEntries,
+          ].join('\n')
+        : '';
+
+    const summaryText =
+      sentCount > 0
+        ? `ส่งแจ้งเตือนล่วงหน้า 1 วัน / วันใช้งานจริงเรียบร้อย ${sentCount} รอบ (${updatedBookings.length} รายการจอง)`
+        : 'ไม่มีรายการแจ้งเตือนล่วงหน้า 1 วัน หรือในวันที่จองที่ค้างส่งสำหรับวันนี้';
+
+    return {
+      ok: true,
+      todayBangkokIso,
+      checkedCount,
+      sentCount,
+      updatedBookings,
+      summaryText,
+      digestSubject,
+      digestBody,
+      recipientEmails: Array.from(allRecipientEmails),
+    };
+  }
+
+  app.post('/api/notifications/room-booking-dispatch', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor) {
+      res.status(401).json({ error: 'กรุณาเข้าสู่ระบบก่อนส่งการแจ้งเตือน' });
+      return;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const result = await dispatchRoomBookingNotificationInternal({
+      bookingId: body.bookingId,
+      roomName: body.roomName,
+      title: body.title,
+      dateSpan: body.dateSpan,
+      timeSlot: body.timeSlot,
+      durationLabel: body.durationLabel,
+      purpose: body.purpose,
+      bookingReason: body.bookingReason,
+      bookedBy: body.bookedBy,
+      attendeesCount: body.attendeesCount,
+      decision: body.decision,
+      notificationStage: body.notificationStage,
+      targetDateIso: body.targetDateIso,
+      note: body.note,
+      requesterEmail: body.requesterEmail,
+      requesterLineId: body.requesterLineId,
+      approverEmails: body.approverEmails,
+      webhookUrl: body.webhookUrl,
+      lineWebhookUrl: body.lineWebhookUrl,
+      lineGroupName: body.lineGroupName,
+      lineGroupTargetId: body.lineGroupTargetId,
+      sendEmail: body.sendEmail,
+      sendLine: body.sendLine,
+      actorDisplayName: actor.displayName,
+      actorUsername: actor.username,
+      actorRole: actor.role,
     });
+    res.json(result);
+  });
+
+  app.post('/api/notifications/room-booking-reminders/run', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor) {
+      res.status(401).json({ error: 'กรุณาเข้าสู่ระบบก่อนตรวจสอบการแจ้งเตือน' });
+      return;
+    }
+    if (actor.role === 'student') {
+      res.status(403).json({ error: 'สงวนสิทธิ์การส่งแจ้งเตือนกลุ่มทั้งหมดเฉพาะอาจารย์ นักวิชาการ หรือแอดมิน' });
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const sweepResult = await executeRoomBookingReminderSweep({
+      includeDayBefore: typeof body.includeDayBefore === 'boolean' ? body.includeDayBefore : undefined,
+      includeBookingDay: typeof body.includeBookingDay === 'boolean' ? body.includeBookingDay : undefined,
+      bookingsOverride: Array.isArray(body.bookingsSnapshot)
+        ? (body.bookingsSnapshot as Array<Record<string, unknown>>).slice(0, 200)
+        : undefined,
+      approverEmails: body.approverEmails,
+      webhookUrl: body.webhookUrl,
+      lineWebhookUrl: body.lineWebhookUrl,
+      lineGroupName: body.lineGroupName,
+      lineGroupTargetId: body.lineGroupTargetId,
+      sendEmail: typeof body.sendEmail === 'boolean' ? body.sendEmail : undefined,
+      sendLine: typeof body.sendLine === 'boolean' ? body.sendLine : undefined,
+      actorDisplayName: actor.displayName,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+    });
+    res.json(sweepResult);
   });
 
   app.get('/api/notifications/deliveries', requireAuth, (req: AuthenticatedRequest, res: Response) => {
@@ -3582,6 +4020,18 @@ async function startServer(): Promise<void> {
       }
     });
   }
+
+  const runBackgroundReminderJob = () => {
+    void executeRoomBookingReminderSweep({
+      actorDisplayName: 'ระบบแจ้งเตือนอัตโนมัติ ศพค.',
+      actorUsername: 'system.scheduler',
+      actorRole: 'admin',
+    }).catch(() => {
+      // Non-fatal background sweep failure
+    });
+  };
+  setTimeout(runBackgroundReminderJob, 8000);
+  setInterval(runBackgroundReminderJob, 15 * 60 * 1000);
 
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Surin MEC portal listening on http://0.0.0.0:${PORT}`);

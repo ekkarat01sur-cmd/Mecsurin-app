@@ -7,8 +7,11 @@ import {
   PdpaRightRequestStatus,
   PdpaRightRequestType,
   PortalSnapshotSummary,
+  RoomBooking,
+  RoomBookingNotificationStage,
   VerifiableDocumentRecord,
 } from '../types/medicalSchool';
+import { formatRoomBookingStageMessage } from './roomBookingUtils';
 
 export interface PortalStateSyncResult {
   supported: boolean;
@@ -219,12 +222,16 @@ export interface RoomBookingDispatchPayload {
   attendeesCount: number;
   decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ' | 'รออนุมัติ' | 'ยกเลิกแล้ว';
   actorName: string;
+  notificationStage?: RoomBookingNotificationStage;
+  targetDateIso?: string;
   note?: string;
   requesterEmail?: string;
   requesterLineId?: string;
   approverEmails?: string;
   webhookUrl?: string;
   lineWebhookUrl?: string;
+  lineGroupName?: string;
+  lineGroupTargetId?: string;
   sendEmail: boolean;
   sendLine: boolean;
 }
@@ -237,26 +244,52 @@ export interface RoomBookingDispatchResult {
   mailtoSubject: string;
   mailtoBody: string;
   recipientEmails: string[];
+  notificationStage?: RoomBookingNotificationStage;
+}
+
+export interface RoomBookingReminderSweepResult {
+  ok: boolean;
+  todayBangkokIso: string;
+  checkedCount: number;
+  sentCount: number;
+  updatedBookings?: RoomBooking[];
+  summaryText: string;
+  digestSubject?: string;
+  digestBody?: string;
+  recipientEmails?: string[];
 }
 
 export async function dispatchRoomBookingNotification(
   token: string | null,
   payload: RoomBookingDispatchPayload
 ): Promise<RoomBookingDispatchResult> {
-  const localSubject = `[ศพค. รพ.สุรินทร์] ${payload.decision}: ${payload.title}`;
-  const localBody = [
-    `แจ้งเตือนระบบจองห้องเรียน/ห้องประชุม ศูนย์แพทยฯ รพ.สุรินทร์`,
-    `สถานะ: ${payload.decision}`,
-    `หัวข้อ: ${payload.title}`,
-    `ห้อง: ${payload.roomName}`,
-    `วันที่ใช้งาน: ${payload.dateSpan}`,
-    `ช่วงเวลา: ${payload.timeSlot} [${payload.durationLabel}]`,
-    `เหตุผลในการจอง: ${payload.bookingReason || payload.purpose}`,
-    `ผู้ขอจอง: ${payload.bookedBy} (${payload.attendeesCount} คน)`,
-    `ผู้ดำเนินการ: ${payload.actorName}`,
-    ...(payload.note ? [`หมายเหตุ: ${payload.note}`] : []),
-    `รหัสอ้างอิง: ${payload.bookingId}`,
-  ].join('\n');
+  const stage: RoomBookingNotificationStage = payload.notificationStage ?? 'approval_decision';
+  const stageFormatted = formatRoomBookingStageMessage({
+    stage,
+    booking: {
+      id: payload.bookingId,
+      title: payload.title,
+      dateIso: payload.targetDateIso ?? '',
+      timeSlot: payload.timeSlot,
+      durationMode: undefined,
+      purpose:
+        (payload.purpose as RoomBooking['purpose']) || 'กลุ่มติว / Study Group',
+      bookingReason: payload.bookingReason,
+      bookedBy: payload.bookedBy,
+      attendeesCount: payload.attendeesCount,
+      status: payload.decision,
+      requesterLineId: payload.requesterLineId,
+      recurrenceLabel: payload.dateSpan,
+    },
+    roomName: payload.roomName,
+    targetDateIso: payload.targetDateIso,
+    actorName: payload.actorName,
+    note: payload.note,
+    lineGroupName: payload.lineGroupName,
+  });
+
+  const localSubject = stageFormatted.subject;
+  const localBody = stageFormatted.lineText;
 
   const recipients = [
     payload.requesterEmail?.trim() ?? '',
@@ -269,12 +302,12 @@ export async function dispatchRoomBookingNotification(
     return {
       emailStatus: payload.sendEmail ? 'unconfigured' : 'skipped',
       lineStatus: payload.sendLine ? 'unconfigured' : 'skipped',
-      summaryLabel:
-        'บันทึกรายการแล้ว (พร้อมร่างข้อความ Email/LINE สำหรับส่งต่อทันที)',
+      summaryLabel: `${stageFormatted.stageTitle} (พร้อมข้อความส่ง Email / LINE กลุ่ม)`,
       formattedLineText: localBody,
       mailtoSubject: localSubject,
       mailtoBody: localBody,
       recipientEmails: recipients,
+      notificationStage: stage,
     };
   }
 
@@ -294,11 +327,12 @@ export async function dispatchRoomBookingNotification(
         lineStatus: payload.sendLine ? 'unconfigured' : 'skipped',
         summaryLabel:
           (data && typeof data.error === 'string' && data.error) ||
-          'บันทึกการอนุมัติแล้ว (เตรียมข้อความแจ้งเตือน Email/LINE สำเร็จ)',
+          `${stageFormatted.stageTitle} (เตรียมข้อความแจ้งเตือน Email/LINE กลุ่มสำเร็จ)`,
         formattedLineText: localBody,
         mailtoSubject: localSubject,
         mailtoBody: localBody,
         recipientEmails: recipients,
+        notificationStage: stage,
       };
     }
     return {
@@ -318,17 +352,74 @@ export async function dispatchRoomBookingNotification(
       recipientEmails: Array.isArray(data.recipientEmails)
         ? (data.recipientEmails as string[])
         : recipients,
+      notificationStage:
+        (data.notificationStage as RoomBookingNotificationStage) ?? stage,
     };
   } catch {
     return {
       emailStatus: payload.sendEmail ? 'unconfigured' : 'skipped',
       lineStatus: payload.sendLine ? 'unconfigured' : 'skipped',
-      summaryLabel: 'บันทึกการอนุมัติแล้ว (พร้อมร่าง Email/LINE สำรอง)',
+      summaryLabel: `${stageFormatted.stageTitle} (พร้อมร่าง Email/LINE กลุ่มสำรอง)`,
       formattedLineText: localBody,
       mailtoSubject: localSubject,
       mailtoBody: localBody,
       recipientEmails: recipients,
+      notificationStage: stage,
     };
+  }
+}
+
+export async function runRoomBookingRemindersSweep(
+  token: string | null,
+  params?: {
+    includeDayBefore?: boolean;
+    includeBookingDay?: boolean;
+    bookingsSnapshot?: RoomBooking[];
+    approverEmails?: string;
+    webhookUrl?: string;
+    lineWebhookUrl?: string;
+    lineGroupName?: string;
+    lineGroupTargetId?: string;
+    sendEmail?: boolean;
+    sendLine?: boolean;
+  }
+): Promise<RoomBookingReminderSweepResult | null> {
+  if (!token || token.startsWith('local.') || token.startsWith('static.')) {
+    return null;
+  }
+  try {
+    const res = await fetch(`${getApiBase()}/api/notifications/room-booking-reminders/run`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(params ?? {}),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data) return null;
+    return {
+      ok: Boolean(data.ok),
+      todayBangkokIso:
+        typeof data.todayBangkokIso === 'string' ? data.todayBangkokIso : '',
+      checkedCount: Number(data.checkedCount) || 0,
+      sentCount: Number(data.sentCount) || 0,
+      updatedBookings: Array.isArray(data.updatedBookings)
+        ? (data.updatedBookings as RoomBooking[])
+        : undefined,
+      summaryText:
+        typeof data.summaryText === 'string'
+          ? data.summaryText
+          : 'ตรวจเช็กรายการแจ้งเตือนล่วงหน้าและวันใช้งานเรียบร้อยแล้ว',
+      digestSubject:
+        typeof data.digestSubject === 'string' ? data.digestSubject : undefined,
+      digestBody: typeof data.digestBody === 'string' ? data.digestBody : undefined,
+      recipientEmails: Array.isArray(data.recipientEmails)
+        ? (data.recipientEmails as string[])
+        : undefined,
+    };
+  } catch {
+    return null;
   }
 }
 

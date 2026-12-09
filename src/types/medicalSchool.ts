@@ -441,6 +441,12 @@ export interface RoomEquipmentRequestItem {
   quantity: number;
 }
 
+export type RoomBookingNotificationStage =
+  | 'request_day'
+  | 'day_before'
+  | 'booking_day'
+  | 'approval_decision';
+
 export interface RoomBooking {
   id: string;
   roomId: string;
@@ -463,6 +469,10 @@ export interface RoomBooking {
   approvedBy?: string;
   rejectionNote?: string;
   notificationLog?: string;
+  requestedAtIso?: string;
+  requestedDateIso?: string;
+  reminderSentKeys?: string[];
+  lastReminderLabel?: string;
   requestedEquipment?: RoomEquipmentRequestItem[];
   checkedInAt?: string;
   checkInMethod?: 'qr_scan' | 'manual';
@@ -730,6 +740,11 @@ export interface NotificationChannelSettings {
   approverEmails?: string;
   lineNotifyEnabled?: boolean;
   lineWebhookUrl?: string;
+  lineGroupName?: string;
+  lineGroupTargetId?: string;
+  notifyOnBookingRequest?: boolean;
+  notifyDayBeforeBooking?: boolean;
+  notifyOnBookingDay?: boolean;
   alertBeforeShiftHours: number;
 }
 

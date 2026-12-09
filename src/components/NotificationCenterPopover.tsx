@@ -55,6 +55,12 @@ export function NotificationCenterPopover({
   const [categoryFilter, setCategoryFilter] = useState<'all' | NotificationCategory>('all');
   const [draftUrl, setDraftUrl] = useState(settings.webhookUrl);
   const [draftLineUrl, setDraftLineUrl] = useState(settings.lineWebhookUrl ?? '');
+  const [draftLineGroupName, setDraftLineGroupName] = useState(
+    settings.lineGroupName ?? 'LINE กลุ่มประสานงานห้องประชุม ศพค.'
+  );
+  const [draftLineGroupTargetId, setDraftLineGroupTargetId] = useState(
+    settings.lineGroupTargetId ?? ''
+  );
   const [draftApproverEmails, setDraftApproverEmails] = useState(settings.approverEmails ?? '');
   const [draftHours, setDraftHours] = useState(settings.alertBeforeShiftHours);
   const [sendingTest, setSendingTest] = useState(false);
@@ -63,6 +69,8 @@ export function NotificationCenterPopover({
   useEffect(() => {
     setDraftUrl(settings.webhookUrl);
     setDraftLineUrl(settings.lineWebhookUrl ?? '');
+    setDraftLineGroupName(settings.lineGroupName ?? 'LINE กลุ่มประสานงานห้องประชุม ศพค.');
+    setDraftLineGroupTargetId(settings.lineGroupTargetId ?? '');
     setDraftApproverEmails(settings.approverEmails ?? '');
     setDraftHours(settings.alertBeforeShiftHours);
   }, [settings]);
@@ -114,10 +122,12 @@ export function NotificationCenterPopover({
       ...settings,
       webhookUrl: draftUrl.trim(),
       lineWebhookUrl: draftLineUrl.trim(),
+      lineGroupName: draftLineGroupName.trim() || 'LINE กลุ่มประสานงานห้องประชุม ศพค.',
+      lineGroupTargetId: draftLineGroupTargetId.trim(),
       approverEmails: draftApproverEmails.trim(),
       alertBeforeShiftHours: Math.max(1, Math.min(48, Number(draftHours) || 4)),
     });
-    onNotify('บันทึกการตั้งค่าช่องทางแจ้งเตือน Email / LINE เรียบร้อยแล้ว');
+    onNotify('บันทึกการตั้งค่าแจ้งเตือน 3 ระยะ (LINE กลุ่ม & Email) เรียบร้อยแล้ว');
   };
 
   const handleTestWebhook = async () => {
@@ -361,7 +371,7 @@ export function NotificationCenterPopover({
               </label>
 
               <label className="flex items-center justify-between gap-2 py-2 border-b border-slate-100 cursor-pointer">
-                <span className="font-medium text-slate-800">เปิดแจ้งเตือนการจองห้องทาง LINE Relay</span>
+                <span className="font-medium text-slate-800">เปิดแจ้งเตือนการจองห้องทาง LINE กลุ่ม / Relay</span>
                 <input
                   type="checkbox"
                   checked={Boolean(settings.lineNotifyEnabled)}
@@ -375,9 +385,84 @@ export function NotificationCenterPopover({
                 />
               </label>
 
+              <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 space-y-2">
+                <div className="font-semibold text-slate-900">
+                  กำหนดรอบแจ้งเตือนจองห้องประชุม 3 ระยะ (Email + LINE กลุ่ม)
+                </div>
+                <label className="flex items-center justify-between gap-2 cursor-pointer text-slate-700">
+                  <span>1. แจ้งเตือนทันทีในวันที่ขอจอง</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.notifyOnBookingRequest !== false}
+                    onChange={(e) =>
+                      onSaveSettings({
+                        ...settings,
+                        notifyOnBookingRequest: e.target.checked,
+                      })
+                    }
+                    className="w-4 h-4 accent-[#08347A]"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-2 cursor-pointer text-slate-700">
+                  <span>2. แจ้งเตือนล่วงหน้า 1 วันก่อนถึงวันจอง (D-1)</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.notifyDayBeforeBooking !== false}
+                    onChange={(e) =>
+                      onSaveSettings({
+                        ...settings,
+                        notifyDayBeforeBooking: e.target.checked,
+                      })
+                    }
+                    className="w-4 h-4 accent-[#08347A]"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-2 cursor-pointer text-slate-700">
+                  <span>3. แจ้งเตือนในวันที่จอง (วันใช้งานจริง)</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.notifyOnBookingDay !== false}
+                    onChange={(e) =>
+                      onSaveSettings({
+                        ...settings,
+                        notifyOnBookingDay: e.target.checked,
+                      })
+                    }
+                    className="w-4 h-4 accent-[#08347A]"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5">
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">
+                    ชื่อกลุ่ม LINE ประสานงานห้องประชุม
+                  </label>
+                  <input
+                    type="text"
+                    value={draftLineGroupName}
+                    onChange={(e) => setDraftLineGroupName(e.target.value)}
+                    placeholder="เช่น LINE กลุ่มจองห้องประชุม ศพค."
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-[11px]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">
+                    LINE Group ID (ขึ้นต้นด้วย C... สำหรับ LINE Bot Push)
+                  </label>
+                  <input
+                    type="text"
+                    value={draftLineGroupTargetId}
+                    onChange={(e) => setDraftLineGroupTargetId(e.target.value)}
+                    placeholder="เช่น C1234567890abcdef... (ไม่บังคับหากใช้ Webhook)"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg font-mono text-[11px]"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  อีเมลผู้รับสำเนา / ผู้อนุมัติ (คั่นด้วย , )
+                  อีเมลผู้รับสำเนา / กลุ่มผู้ประสานงาน (คั่นด้วย , )
                 </label>
                 <input
                   type="text"
@@ -404,7 +489,7 @@ export function NotificationCenterPopover({
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Webhook URL รวม (Google Apps Script Email + LINE Relay)
+                  Webhook URL รวม (Google Apps Script Email + LINE กลุ่ม Relay)
                 </label>
                 <input
                   type="url"
@@ -417,7 +502,7 @@ export function NotificationCenterPopover({
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  LINE Messaging Webhook เฉพาะทาง (HTTPS ทางเลือก)
+                  LINE กลุ่ม Webhook เฉพาะทาง (HTTPS ทางเลือก)
                 </label>
                 <input
                   type="url"

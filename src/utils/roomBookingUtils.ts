@@ -1,7 +1,9 @@
 import {
   RoomBooking,
   RoomBookingDurationMode,
+  RoomBookingNotificationStage,
   RoomEquipmentItem,
+  RoomResource,
 } from '../types/medicalSchool';
 
 export const THAI_MONTHS_SHORT = [
@@ -461,3 +463,169 @@ export function buildGoogleCalendarUrl(
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
+export const ROOM_BOOKING_STAGE_LABELS: Record<RoomBookingNotificationStage, string> = {
+  request_day: 'แจ้งเตือนในวันที่ขอจอง',
+  day_before: 'แจ้งเตือนล่วงหน้า 1 วันก่อนถึงวันจอง',
+  booking_day: 'แจ้งเตือนในวันที่จอง (วันใช้งานจริง)',
+  approval_decision: 'แจ้งผลการพิจารณาคำขอจอง',
+};
+
+export function getBangkokTodayIso(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
+export function formatRoomBookingStageMessage(params: {
+  stage: RoomBookingNotificationStage;
+  booking: Pick<
+    RoomBooking,
+    | 'id'
+    | 'title'
+    | 'dateIso'
+    | 'endDateIso'
+    | 'bookingDates'
+    | 'timeSlot'
+    | 'durationMode'
+    | 'purpose'
+    | 'bookingReason'
+    | 'bookedBy'
+    | 'attendeesCount'
+    | 'status'
+    | 'recurrenceLabel'
+    | 'requesterLineId'
+  >;
+  roomName: string;
+  targetDateIso?: string;
+  actorName: string;
+  note?: string;
+  lineGroupName?: string;
+}): { subject: string; lineText: string; emailBody: string; stageTitle: string } {
+  const { stage, booking, roomName, targetDateIso, actorName, note, lineGroupName } = params;
+  const dateSpan = formatBookingDateSpan(booking as RoomBooking);
+  const durationLabel = booking.durationMode
+    ? DURATION_MODE_LABELS[booking.durationMode]
+    : 'รายช่วงเวลา';
+  const focusDateThai = targetDateIso ? formatThaiDateShort(targetDateIso) : dateSpan;
+  const groupTag = lineGroupName?.trim() || 'LINE กลุ่มประสานงานห้องประชุม ศพค.';
+
+  let stageTitle = 'แจ้งผลการจองห้อง';
+  let subject = `[ศพค. รพ.สุรินทร์] ${booking.status}: ${booking.title}`;
+  if (stage === 'request_day') {
+    stageTitle = 'แจ้งเตือนคำขอจองห้องใหม่ (วันที่ขอจอง)';
+    subject = `[ศพค. รพ.สุรินทร์] แจ้งเตือนวันที่ขอจองห้อง (${booking.status}): ${booking.title}`;
+  } else if (stage === 'day_before') {
+    stageTitle = `แจ้งเตือนล่วงหน้า 1 วันก่อนถึงวันจอง (ใช้งานพรุ่งนี้ ${focusDateThai})`;
+    subject = `[ศพค. รพ.สุรินทร์] แจ้งเตือนล่วงหน้า 1 วัน (${focusDateThai}): ${booking.title}`;
+  } else if (stage === 'booking_day') {
+    stageTitle = `แจ้งเตือนการใช้งานห้องวันนี้ (วันที่จอง ${focusDateThai})`;
+    subject = `[ศพค. รพ.สุรินทร์] แจ้งเตือนใช้งานห้องวันนี้ (${focusDateThai}): ${booking.title}`;
+  } else {
+    stageTitle = `แจ้งผลการพิจารณาคำขอจองห้อง (${booking.status})`;
+    subject = `[ศพค. รพ.สุรินทร์] ${booking.status}: ${booking.title}`;
+  }
+
+  const lines = [
+    `[${stageTitle}]`,
+    `ระบบจองห้องเรียน/ห้องประชุม ศูนย์แพทยฯ รพ.สุรินทร์`,
+    `ปลายทาง LINE กลุ่ม: ${groupTag}`,
+    `สถานะรายการ: ${booking.status}`,
+    `หัวข้อกิจกรรม: ${booking.title}`,
+    `ห้องที่ใช้: ${roomName}`,
+    targetDateIso && stage !== 'request_day'
+      ? `รอบวันที่แจ้งเตือน: ${focusDateThai} (ช่วงจองทั้งหมด: ${dateSpan})`
+      : `วันที่ใช้งาน: ${dateSpan}${booking.recurrenceLabel ? ` (${booking.recurrenceLabel})` : ''}`,
+    `ช่วงเวลา: ${booking.timeSlot} [${durationLabel}]`,
+    `เหตุผลในการจอง: ${booking.bookingReason || booking.purpose}`,
+    `ผู้ขอจอง: ${booking.bookedBy} (${booking.attendeesCount} คน)`,
+    ...(booking.requesterLineId ? [`LINE ผู้ติดต่อ: ${booking.requesterLineId}`] : []),
+    `ผู้ดำเนินการ: ${actorName}`,
+    ...(note ? [`หมายเหตุ: ${note}`] : []),
+    `รหัสอ้างอิง: ${booking.id}`,
+  ];
+
+  const text = lines.join('\n');
+  return { subject, lineText: text, emailBody: text, stageTitle };
+}
+
+export interface PendingBookingReminderItem {
+  booking: RoomBooking;
+  stage: 'day_before' | 'booking_day';
+  targetDateIso: string;
+  dedupeKey: string;
+}
+
+export function findPendingBookingReminders(
+  bookings: RoomBooking[],
+  todayBangkokIso: string,
+  options: { includeDayBefore: boolean; includeBookingDay: boolean }
+): PendingBookingReminderItem[] {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(todayBangkokIso)) return [];
+  const tomorrowIso = addDaysIso(todayBangkokIso, 1);
+  const results: PendingBookingReminderItem[] = [];
+
+  for (const booking of bookings) {
+    if (booking.status !== 'ยืนยันการจอง' && booking.status !== 'รออนุมัติ') continue;
+    const coveredDates = getBookingCoveredDates(booking);
+    const sentKeys = new Set(Array.isArray(booking.reminderSentKeys) ? booking.reminderSentKeys : []);
+
+    if (options.includeBookingDay && coveredDates.includes(todayBangkokIso)) {
+      const dedupeKey = `booking_day:${todayBangkokIso}`;
+      if (!sentKeys.has(dedupeKey)) {
+        results.push({
+          booking,
+          stage: 'booking_day',
+          targetDateIso: todayBangkokIso,
+          dedupeKey,
+        });
+      }
+    }
+
+    if (options.includeDayBefore && coveredDates.includes(tomorrowIso)) {
+      const dedupeKey = `day_before:${tomorrowIso}`;
+      if (!sentKeys.has(dedupeKey)) {
+        results.push({
+          booking,
+          stage: 'day_before',
+          targetDateIso: tomorrowIso,
+          dedupeKey,
+        });
+      }
+    }
+  }
+
+  return results;
+}
+
+export function buildBatchRoomBookingReminderDigest(
+  items: PendingBookingReminderItem[],
+  rooms: RoomResource[],
+  lineGroupName?: string
+): { subject: string; body: string } {
+  const groupTag = lineGroupName?.trim() || 'LINE กลุ่มประสานงานห้องประชุม ศพค.';
+  const todayLabel = formatThaiDateShort(getBangkokTodayIso());
+  const subject = `[ศพค. รพ.สุรินทร์] สรุปแจ้งเตือนห้องประชุม (${todayLabel}) จำนวน ${items.length} รายการ`;
+  const lines: string[] = [
+    `แจ้งเตือนการใช้ห้องเรียน/ห้องประชุม ศูนย์แพทยฯ รพ.สุรินทร์`,
+    `กลุ่มปลายทาง: ${groupTag} · วันที่สรุป: ${todayLabel}`,
+    `----------------------------------------`,
+  ];
+  items.forEach((item, idx) => {
+    const roomName = rooms.find((r) => r.id === item.booking.roomId)?.name ?? item.booking.roomId;
+    const stageTag =
+      item.stage === 'booking_day'
+        ? `วันนี้ (${formatThaiDateShort(item.targetDateIso)})`
+        : `พรุ่งนี้ - ล่วงหน้า 1 วัน (${formatThaiDateShort(item.targetDateIso)})`;
+    lines.push(
+      `${idx + 1}. [${stageTag}] ${item.booking.title}`,
+      `   ห้อง: ${roomName} · เวลา ${item.booking.timeSlot} · สถานะ: ${item.booking.status}`,
+      `   ผู้ขอจอง: ${item.booking.bookedBy} (${item.booking.attendeesCount} คน) · เหตุผล: ${
+        item.booking.bookingReason || item.booking.purpose
+      }`
+    );
+  });
+  return { subject, body: lines.join('\n') };
+}

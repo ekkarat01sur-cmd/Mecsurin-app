@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   AlertTriangle,
+  BellRing,
   BookMarked,
   Calendar,
   CalendarPlus,
@@ -34,13 +35,17 @@ import {
   ReferenceCheckoutRecord,
   RoomBooking,
   RoomBookingDurationMode,
+  RoomBookingNotificationStage,
   RoomEquipmentItem,
   RoomEquipmentRequestItem,
   RoomResource,
   UserRole,
 } from '../types/medicalSchool';
 import { sanitizeAttachmentUrl, validatePdfFileAndReadDataUrl } from '../utils/attachmentUtils';
-import { RoomBookingDispatchResult } from '../utils/portalSyncClient';
+import {
+  RoomBookingDispatchResult,
+  RoomBookingReminderSweepResult,
+} from '../utils/portalSyncClient';
 import { buildIcsCalendarText, downloadIcsFile } from '../utils/icsCalendar';
 import {
   addDaysIso,
@@ -51,13 +56,16 @@ import {
   expandConsecutiveDates,
   expandWeeklyDates,
   findBookingConflicts,
+  findPendingBookingReminders,
   formatBookingDateSpan,
   formatThaiDateShort,
+  getBangkokTodayIso,
   getBookingCoveredDates,
   getBookingCoveredSlots,
   getEquipmentAvailability,
   isBookingNoShowOverdue,
   resolveCoveredTimeSlots,
+  ROOM_BOOKING_STAGE_LABELS,
 } from '../utils/roomBookingUtils';
 
 export type NewRoomBookingInput = Omit<
@@ -88,6 +96,13 @@ interface ResourceBookingPanelProps {
     bookingId: string,
     decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
     options?: RoomBookingReviewOptions
+  ) => Promise<RoomBookingDispatchResult | void> | void;
+  onRunRemindersSweep?: (options?: {
+    manual?: boolean;
+  }) => Promise<RoomBookingReminderSweepResult | void> | void;
+  onSendBookingStageReminder?: (
+    bookingId: string,
+    stage: RoomBookingNotificationStage
   ) => Promise<RoomBookingDispatchResult | void> | void;
   materials: ClinicalReferenceMaterial[];
   checkouts: ReferenceCheckoutRecord[];
@@ -125,6 +140,8 @@ export function ResourceBookingPanel({
   onCheckInBooking,
   onAutoReleaseNoShows,
   onReviewBooking,
+  onRunRemindersSweep,
+  onSendBookingStageReminder,
   materials,
   checkouts,
   onCheckoutMaterial,
@@ -186,6 +203,16 @@ export function ResourceBookingPanel({
   const [reviewSubmitting, setReviewSubmitting] = useState<boolean>(false);
   const [dispatchOutcome, setDispatchOutcome] = useState<RoomBookingDispatchResult | null>(null);
   const [copiedLineFlag, setCopiedLineFlag] = useState<boolean>(false);
+
+  // 3-Stage LINE Group & Email Reminder Sweep state
+  const [sweepRunning, setSweepRunning] = useState<boolean>(false);
+  const [sweepBanner, setSweepBanner] = useState<RoomBookingReminderSweepResult | null>(null);
+  const [stagePreviewModal, setStagePreviewModal] = useState<{
+    bookingTitle: string;
+    stageLabel: string;
+    result: RoomBookingDispatchResult;
+  } | null>(null);
+  const [stageDispatchingId, setStageDispatchingId] = useState<string | null>(null);
 
   // Materials filter state
   const [materialSearch, setMaterialSearch] = useState<string>('');
@@ -552,8 +579,69 @@ export function ResourceBookingPanel({
 
   const selectedModalRoom = rooms.find((r) => r.id === draftRoomId);
   const channelsReadyCount =
-    (notificationSettings?.enableEmailNotifications ? 1 : 0) +
-    (notificationSettings?.lineNotifyEnabled || notificationSettings?.webhookEnabled ? 1 : 0);
+    (notificationSettings?.enableEmailNotifications !== false ? 1 : 0) +
+    (notificationSettings?.lineNotifyEnabled !== false || notificationSettings?.webhookEnabled ? 1 : 0);
+
+  const todayBangkokIso = getBangkokTodayIso();
+  const tomorrowBangkokIso = addDaysIso(todayBangkokIso, 1);
+
+  const {
+    todayScheduledCount,
+    tomorrowScheduledCount,
+    dueDayBeforeCount,
+    dueBookingDayCount,
+  } = useMemo(() => {
+    const todayCount = activeBookings.filter((b) =>
+      getBookingCoveredDates(b).includes(todayBangkokIso)
+    ).length;
+    const tomorrowCount = activeBookings.filter((b) =>
+      getBookingCoveredDates(b).includes(tomorrowBangkokIso)
+    ).length;
+    const pendingItems = findPendingBookingReminders(bookings, todayBangkokIso, {
+      includeDayBefore: notificationSettings?.notifyDayBeforeBooking !== false,
+      includeBookingDay: notificationSettings?.notifyOnBookingDay !== false,
+    });
+    return {
+      todayScheduledCount: todayCount,
+      tomorrowScheduledCount: tomorrowCount,
+      dueDayBeforeCount: pendingItems.filter((item) => item.stage === 'day_before').length,
+      dueBookingDayCount: pendingItems.filter((item) => item.stage === 'booking_day').length,
+    };
+  }, [activeBookings, bookings, todayBangkokIso, tomorrowBangkokIso, notificationSettings]);
+
+  const handleTriggerSweepClick = async () => {
+    if (!onRunRemindersSweep) return;
+    setSweepRunning(true);
+    try {
+      const res = await onRunRemindersSweep({ manual: true });
+      if (res) {
+        setSweepBanner(res);
+      }
+    } finally {
+      setSweepRunning(false);
+    }
+  };
+
+  const handleQuickStageDispatch = async (
+    booking: RoomBooking,
+    stage: RoomBookingNotificationStage
+  ) => {
+    if (!onSendBookingStageReminder) return;
+    setStageDispatchingId(`${booking.id}:${stage}`);
+    setCopiedLineFlag(false);
+    try {
+      const res = await onSendBookingStageReminder(booking.id, stage);
+      if (res) {
+        setStagePreviewModal({
+          bookingTitle: booking.title,
+          stageLabel: ROOM_BOOKING_STAGE_LABELS[stage],
+          result: res,
+        });
+      }
+    } finally {
+      setStageDispatchingId(null);
+    }
+  };
 
   return (
     <section className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-6">
@@ -785,6 +873,146 @@ export function ResourceBookingPanel({
               >
                 ปิด
               </button>
+            </div>
+          )}
+
+          {/* 3-Stage LINE Group & Email Notification Status + Manual Sweep */}
+          {isAuthenticated && (
+            <div className="rounded-xl border border-sky-200 bg-sky-50/45 p-4 space-y-3">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="text-xs sm:text-sm font-semibold text-[#04183B] flex items-center gap-2">
+                    <BellRing className="w-4 h-4 text-[#08347A]" aria-hidden="true" />
+                    <span>ระบบแจ้งเตือนการจองห้อง 3 ระยะ (LINE กลุ่ม & Email)</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600">
+                    ปลายทาง:{' '}
+                    <strong className="text-slate-800">
+                      {notificationSettings?.lineGroupName || 'LINE กลุ่มประสานงานห้องประชุม ศพค.'}
+                    </strong>{' '}
+                    และอีเมลผู้ขอจอง/ผู้ประสานงาน · วันนี้อ้างอิง {formatThaiDateShort(todayBangkokIso)}
+                  </p>
+                </div>
+
+                {canManageAllBookings && onRunRemindersSweep && (
+                  <button
+                    type="button"
+                    disabled={sweepRunning}
+                    onClick={() => void handleTriggerSweepClick()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0D625B] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      {sweepRunning
+                        ? 'กำลังส่งแจ้งเตือน...'
+                        : dueDayBeforeCount + dueBookingDayCount > 0
+                          ? `ส่งแจ้งเตือนล่วงหน้า/วันนี้ (${dueDayBeforeCount + dueBookingDayCount} รอบ)`
+                          : 'ตรวจและส่งแจ้งเตือน (ก่อนวันจอง / วันนี้)'}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="rounded-lg bg-white border border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-slate-900">1. ในวันที่ขอจอง</div>
+                    <div className="text-[11px] text-slate-500">แจ้งเตือนทันทีเมื่อส่งคำขอ</div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold whitespace-nowrap ${
+                      notificationSettings?.notifyOnBookingRequest !== false
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-slate-100 border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {notificationSettings?.notifyOnBookingRequest !== false ? 'เปิดอัตโนมัติ' : 'ปิด'}
+                  </span>
+                </div>
+
+                <div className="rounded-lg bg-white border border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-slate-900">2. ก่อนถึงวันจอง 1 วัน</div>
+                    <div className="text-[11px] text-slate-500 tabular-nums">
+                      พรุ่งนี้ ({formatThaiDateShort(tomorrowBangkokIso)}): {tomorrowScheduledCount} รายการ
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold tabular-nums whitespace-nowrap ${
+                      dueDayBeforeCount > 0
+                        ? 'bg-amber-50 border-amber-200 text-amber-800'
+                        : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    }`}
+                  >
+                    {dueDayBeforeCount > 0 ? `รอส่ง ${dueDayBeforeCount}` : 'พร้อม/ส่งแล้ว'}
+                  </span>
+                </div>
+
+                <div className="rounded-lg bg-white border border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-slate-900">3. ในวันที่จอง (วันนี้)</div>
+                    <div className="text-[11px] text-slate-500 tabular-nums">
+                      วันนี้ ({formatThaiDateShort(todayBangkokIso)}): {todayScheduledCount} รายการ
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold tabular-nums whitespace-nowrap ${
+                      dueBookingDayCount > 0
+                        ? 'bg-amber-50 border-amber-200 text-amber-800'
+                        : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    }`}
+                  >
+                    {dueBookingDayCount > 0 ? `รอส่ง ${dueBookingDayCount}` : 'พร้อม/ส่งแล้ว'}
+                  </span>
+                </div>
+              </div>
+
+              {sweepBanner && (
+                <div className="rounded-lg bg-white border border-emerald-200 p-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-emerald-800">{sweepBanner.summaryText}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSweepBanner(null)}
+                      className="text-slate-500 hover:text-slate-800 text-[11px] cursor-pointer"
+                    >
+                      ซ่อน
+                    </button>
+                  </div>
+                  {sweepBanner.digestBody && (
+                    <>
+                      <pre className="p-2.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] text-slate-700 whitespace-pre-wrap font-sans leading-relaxed">
+                        {sweepBanner.digestBody}
+                      </pre>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void copyTextToClipboard(sweepBanner.digestBody || '')}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-md cursor-pointer"
+                        >
+                          {copiedLineFlag ? (
+                            <Check className="w-3 h-3" aria-hidden="true" />
+                          ) : (
+                            <Copy className="w-3 h-3" aria-hidden="true" />
+                          )}
+                          <span>{copiedLineFlag ? 'คัดลอกข้อความ LINE กลุ่มแล้ว' : 'คัดลอกส่ง LINE กลุ่ม'}</span>
+                        </button>
+                        <a
+                          href={`mailto:${encodeURIComponent(
+                            (sweepBanner.recipientEmails ?? []).join(',')
+                          )}?subject=${encodeURIComponent(
+                            sweepBanner.digestSubject ?? 'สรุปแจ้งเตือนการใช้ห้องประชุม ศพค.'
+                          )}&body=${encodeURIComponent(sweepBanner.digestBody)}`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-[#08347A] bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-md"
+                        >
+                          <Mail className="w-3 h-3" aria-hidden="true" />
+                          <span>เปิดส่ง Email สรุป</span>
+                        </a>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -1248,9 +1476,9 @@ export function ResourceBookingPanel({
                               · หมายเหตุ: {booking.rejectionNote}
                             </span>
                           )}
-                          {booking.notificationLog && (
+                          {(booking.lastReminderLabel || booking.notificationLog) && (
                             <span className="text-[#0F766E] font-medium">
-                              · {booking.notificationLog}
+                              · {booking.lastReminderLabel || booking.notificationLog}
                             </span>
                           )}
                           {booking.checkedInAt && (
@@ -1272,6 +1500,56 @@ export function ResourceBookingPanel({
                               </span>
                             )}
                         </div>
+
+                        {/* 3-Stage Notification Progress Tags */}
+                        {isActiveOrPending && (
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+                            {(() => {
+                              const keys = Array.isArray(booking.reminderSentKeys)
+                                ? booking.reminderSentKeys
+                                : [];
+                              const reqSent =
+                                keys.some((k) => k.startsWith('request_day:')) ||
+                                Boolean(booking.requestedDateIso);
+                              const dayBeforeSent = keys.some((k) => k.startsWith('day_before:'));
+                              const sameDaySent = keys.some((k) => k.startsWith('booking_day:'));
+                              return (
+                                <>
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border ${
+                                      reqSent
+                                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                                    }`}
+                                  >
+                                    {reqSent && <Check className="w-3 h-3" aria-hidden="true" />}
+                                    <span>วันที่ขอจอง</span>
+                                  </span>
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border ${
+                                      dayBeforeSent
+                                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                                    }`}
+                                  >
+                                    {dayBeforeSent && <Check className="w-3 h-3" aria-hidden="true" />}
+                                    <span>ก่อนวันจอง 1 วัน</span>
+                                  </span>
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border ${
+                                      sameDaySent
+                                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                                    }`}
+                                  >
+                                    {sameDaySent && <Check className="w-3 h-3" aria-hidden="true" />}
+                                    <span>ในวันที่จอง</span>
+                                  </span>
+                                </>
+                              );
+                            })()}
+                          </div>
+                        )}
 
                         {(booking.requestedEquipment && booking.requestedEquipment.length > 0 ||
                           booking.attachmentUrl) && (
@@ -1385,6 +1663,31 @@ export function ResourceBookingPanel({
                           </>
                         )}
 
+                        {canManageAllBookings &&
+                          isActiveOrPending &&
+                          onSendBookingStageReminder && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={stageDispatchingId === `${booking.id}:day_before`}
+                                onClick={() => void handleQuickStageDispatch(booking, 'day_before')}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 disabled:opacity-60 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                              >
+                                <BellRing className="w-3 h-3" aria-hidden="true" />
+                                <span>แจ้งก่อนวันจอง (1 วัน)</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={stageDispatchingId === `${booking.id}:booking_day`}
+                                onClick={() => void handleQuickStageDispatch(booking, 'booking_day')}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#0F766E] bg-teal-50 hover:bg-teal-100 border border-teal-200 disabled:opacity-60 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                              >
+                                <Send className="w-3 h-3" aria-hidden="true" />
+                                <span>แจ้งในวันที่จอง</span>
+                              </button>
+                            </>
+                          )}
+
                         {!canReview &&
                           canManageAllBookings &&
                           onReviewBooking &&
@@ -1400,7 +1703,7 @@ export function ResourceBookingPanel({
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-md cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <Send className="w-3 h-3" aria-hidden="true" />
-                              <span>ส่งแจ้งเตือนซ้ำ Email/LINE</span>
+                              <span>ส่งแจ้งเตือนซ้ำ Email/LINE กลุ่ม</span>
                             </button>
                           )}
 
@@ -2133,15 +2436,15 @@ export function ResourceBookingPanel({
                 )}
               </div>
 
-              {/* 6. Notification Preferences (Email + LINE) */}
+              {/* 6. Notification Preferences (Email + LINE Group 3-Stage) */}
               <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-3">
                 <div className="text-xs font-semibold text-[#04183B]">
-                  ช่องทางรับการแจ้งเตือนผลการอนุมัติ (Email และ LINE)
+                  ช่องทางแจ้งเตือน 3 ระยะ (วันที่ขอจอง · ก่อนถึงวันจอง 1 วัน · ในวันที่จอง) ผ่าน Email & LINE กลุ่ม
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                      อีเมลสำหรับรับผลการอนุมัติ
+                      อีเมลสำหรับรับผลการอนุมัติและแจ้งเตือนล่วงหน้า
                     </label>
                     <input
                       type="email"
@@ -2166,7 +2469,11 @@ export function ResourceBookingPanel({
                 </div>
                 <p className="text-[11px] text-slate-500">
                   ผู้ขอจอง: <strong className="text-slate-700">{currentUserName}</strong> ·
-                  ข้อมูลอีเมลและ LINE สงวนไว้เพื่อแจ้งเตือนผลการอนุมัติเท่านั้น ไม่แสดงผลในหน้าสาธารณะ (PDPA)
+                  ระบบจะส่งเข้า{' '}
+                  <strong className="text-[#08347A]">
+                    {notificationSettings?.lineGroupName || 'LINE กลุ่มประสานงานห้องประชุม ศพค.'}
+                  </strong>{' '}
+                  และอีเมลในวันที่ขอจอง ก่อนถึงวันจอง 1 วัน และในวันที่จอง (สงวนข้อมูลติดต่อ PDPA)
                 </p>
               </div>
 
@@ -2502,6 +2809,82 @@ export function ResourceBookingPanel({
                 <button
                   type="button"
                   onClick={() => setQrModalRoom(null)}
+                  className="px-4 py-2 text-xs font-semibold text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+                >
+                  ปิดหน้าต่าง
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Stage Reminder Dispatch Outcome Modal */}
+      {stagePreviewModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="stage-reminder-modal-title"
+        >
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 bg-[#04183B] text-white flex items-center justify-between gap-3">
+              <div>
+                <h3 id="stage-reminder-modal-title" className="font-serif text-base font-bold">
+                  {stagePreviewModal.stageLabel} (LINE กลุ่ม & Email)
+                </h3>
+                <p className="text-[11px] text-sky-200 mt-0.5 truncate">
+                  {stagePreviewModal.bookingTitle}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStagePreviewModal(null)}
+                className="p-1 text-sky-200 hover:text-white cursor-pointer"
+                aria-label="ปิดหน้าต่าง"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto space-y-4 text-xs">
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 font-semibold text-emerald-900 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                <span>{stagePreviewModal.result.summaryLabel}</span>
+              </div>
+              <pre className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 whitespace-pre-wrap font-sans leading-relaxed">
+                {stagePreviewModal.result.formattedLineText}
+              </pre>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyTextToClipboard(stagePreviewModal.result.formattedLineText)
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-lg cursor-pointer"
+                  >
+                    {copiedLineFlag ? (
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span>{copiedLineFlag ? 'คัดลอกข้อความ LINE กลุ่มแล้ว' : 'คัดลอกส่ง LINE กลุ่ม'}</span>
+                  </button>
+                  <a
+                    href={`mailto:${encodeURIComponent(
+                      stagePreviewModal.result.recipientEmails.join(',')
+                    )}?subject=${encodeURIComponent(
+                      stagePreviewModal.result.mailtoSubject
+                    )}&body=${encodeURIComponent(stagePreviewModal.result.mailtoBody)}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#08347A] bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-lg"
+                  >
+                    <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>เปิดแอป Email ส่งต่อ</span>
+                  </a>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStagePreviewModal(null)}
                   className="px-4 py-2 text-xs font-semibold text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
                 >
                   ปิดหน้าต่าง
