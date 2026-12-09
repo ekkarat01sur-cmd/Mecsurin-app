@@ -45,6 +45,7 @@ import {
   CourseGradingConfig,
   CpgProtocol,
   DutyShift,
+  EntryPromoPopupConfig,
   EpaMilestone,
   ExecutiveLeaderRecord,
   ExecutiveTier,
@@ -95,6 +96,7 @@ import { FacultyQrGeneratorModal } from './FacultyQrGeneratorModal';
 import { GoogleSheetsSyncModal, PortalSyncPayload } from './GoogleSheetsSyncModal';
 import { AdminAuditTrailPanel } from './admin/AdminAuditTrailPanel';
 import { AdminEntityCrudList } from './admin/AdminEntityCrudList';
+import { AdminEntryPromoEditor } from './admin/AdminEntryPromoEditor';
 import { AdminHeroCoverEditor } from './admin/AdminHeroCoverEditor';
 import { AdminNotificationLogPanel } from './admin/AdminNotificationLogPanel';
 import { AdminOrgProfileEditor } from './admin/AdminOrgProfileEditor';
@@ -181,6 +183,7 @@ const ADMIN_GROUPS: Array<{
 const ADMIN_SECTION_CATALOG: AdminSectionCatalogEntry[] = [
   { id: 'heroCovers', group: 'group01', title: 'จัดการภาพหน้าปกเว็บไซต์ (เพิ่ม ลบ เปลี่ยน แก้ไข)', keywords: 'cover hero banner slider ภาพปก หน้าปก สไลด์' },
   { id: 'siteBranding', group: 'group01', title: 'ปรับแต่งเทมเพลต ชื่อเว็บ โลโก้ และไอคอนบราวเซอร์', keywords: 'branding logo favicon theme template โลโก้ ธีม สี ชื่อเว็บ ไอคอน' },
+  { id: 'entryPromoPopup', group: 'group01', title: 'Popup ประชาสัมพันธ์ก่อนเข้าหน้าแรก (วีดีโอ · รูปภาพ · ข้อความ)', keywords: 'popup promo video image welcome ป๊อปอัพ ประชาสัมพันธ์ วิดีโอ รูปภาพ หน้าแรก' },
   { id: 'orgProfile', group: 'group01', title: 'ประวัติ วิสัยทัศน์ พันธกิจ อัตลักษณ์ และค่านิยม', keywords: 'history vision mission identity ประวัติ วิสัยทัศน์ พันธกิจ' },
   { id: 'authManage', group: 'group02', title: 'จัดการสมาชิกและออกรหัสผ่าน (Member CRUD)', keywords: 'member user account password สมาชิก บัญชี รหัสผ่าน' },
   { id: 'qrGenerator', group: 'group02', title: 'สร้างและจัดการสถานี QR Code เช็กอิน', keywords: 'qr code ward procedure check-in สแกน' },
@@ -319,6 +322,9 @@ interface AdminBackOfficeModalProps {
   initialTarget?: { domain: BackOfficeDomain; subEntity: string } | null;
   siteBranding: SiteBrandingConfig;
   onSaveSiteBranding: (next: SiteBrandingConfig) => void;
+  entryPromoPopup?: EntryPromoPopupConfig;
+  onSaveEntryPromoPopup?: (next: EntryPromoPopupConfig) => void;
+  onPreviewEntryPromoPopup?: (previewConfig: EntryPromoPopupConfig) => void;
   orgProfile: OrganizationProfileConfig;
   onSaveOrgProfile: (next: OrganizationProfileConfig) => void;
   historyMilestones: HistoryMilestone[];
@@ -441,6 +447,9 @@ export function AdminBackOfficeModal({
   initialTarget = null,
   siteBranding,
   onSaveSiteBranding,
+  entryPromoPopup,
+  onSaveEntryPromoPopup,
+  onPreviewEntryPromoPopup,
   orgProfile,
   onSaveOrgProfile,
   historyMilestones,
@@ -980,6 +989,28 @@ export function AdminBackOfficeModal({
                 />
               </AdminAccordionSection>
             )}
+
+            {isSectionVisible('entryPromoPopup') &&
+              entryPromoPopup &&
+              onSaveEntryPromoPopup &&
+              onPreviewEntryPromoPopup && (
+                <AdminAccordionSection
+                  sectionId="entryPromoPopup"
+                  title="Popup ประชาสัมพันธ์ก่อนเข้าหน้าแรก (วีดีโอ · รูปภาพ · ข้อความ)"
+                  subtitle="อัปโหลดวิดีโอ MP4/YouTube รูปภาพโปสเตอร์ และข้อความประชาสัมพันธ์สำหรับแสดงตอนเข้าเว็บไซต์"
+                  countText={entryPromoPopup.enabled ? 'เปิดแสดงผล' : 'ปิดชั่วคราว'}
+                  isExpanded={isSectionExpanded('entryPromoPopup')}
+                  onToggle={toggleSection}
+                >
+                  <AdminEntryPromoEditor
+                    config={entryPromoPopup}
+                    authToken={authToken}
+                    onSaveConfig={onSaveEntryPromoPopup}
+                    onPreviewPopup={onPreviewEntryPromoPopup}
+                    onNotify={onNotify}
+                  />
+                </AdminAccordionSection>
+              )}
 
             {isSectionVisible('orgProfile') && (
               <AdminAccordionSection

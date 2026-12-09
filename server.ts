@@ -71,6 +71,7 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(__dirname, '.data');
+const UPLOAD_DIR = path.resolve(DATA_DIR, 'uploads');
 const DB_FILE = path.join(DATA_DIR, 'surin-mec-db.json');
 const SECRET_FILE = path.join(DATA_DIR, 'session.secret');
 
@@ -186,6 +187,7 @@ function sanitizeServerAvatarUrl(raw: unknown): string | undefined {
 }
 
 const VALID_PORTAL_TEMPLATES = new Set([
+  'royal_sapphire_luxe',
   'royal_navy',
   'clinical_emerald',
   'academic_crimson',
@@ -216,7 +218,7 @@ function sanitizeServerSiteBranding(raw: unknown): Record<string, string> | unde
   const templateId =
     typeof src.templateId === 'string' && VALID_PORTAL_TEMPLATES.has(src.templateId)
       ? src.templateId
-      : 'royal_navy';
+      : 'royal_sapphire_luxe';
   const siteName =
     typeof src.siteName === 'string' && src.siteName.trim()
       ? src.siteName.trim().slice(0, 140)
@@ -244,6 +246,109 @@ function sanitizeServerSiteBranding(raw: unknown): Record<string, string> | unde
     ...(logoUrl ? { logoUrl } : {}),
     ...(faviconUrl ? { faviconUrl } : {}),
   };
+}
+
+function sanitizeServerPromoVideoUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 1024) return '';
+  if (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('/uploads/') ||
+    trimmed.startsWith('./')
+  ) {
+    return trimmed;
+  }
+  return '';
+}
+
+function sanitizeServerExternalUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 512) return '';
+  if (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('./') ||
+    trimmed.startsWith('/')
+  ) {
+    return trimmed;
+  }
+  return '';
+}
+
+function sanitizeServerEntryPromoPopup(raw: unknown): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const src = raw as Record<string, unknown>;
+  const mediaMode =
+    src.mediaMode === 'both' ||
+    src.mediaMode === 'video' ||
+    src.mediaMode === 'image' ||
+    src.mediaMode === 'text_only'
+      ? src.mediaMode
+      : 'image';
+  const themeVariant =
+    src.themeVariant === 'sapphire_gold' ||
+    src.themeVariant === 'pearl_glass' ||
+    src.themeVariant === 'obsidian_luxe'
+      ? src.themeVariant
+      : 'sapphire_gold';
+  const displayFrequency =
+    src.displayFrequency === 'every_visit' ||
+    src.displayFrequency === 'once_per_session' ||
+    src.displayFrequency === 'once_per_day'
+      ? src.displayFrequency
+      : 'once_per_session';
+  const ctaActionType =
+    src.ctaActionType === 'enter_site' ||
+    src.ctaActionType === 'navigate_tab' ||
+    src.ctaActionType === 'external_url'
+      ? src.ctaActionType
+      : 'enter_site';
+
+  return {
+    enabled: src.enabled !== false,
+    mediaMode,
+    themeVariant,
+    displayFrequency,
+    kicker: typeof src.kicker === 'string' ? src.kicker.trim().slice(0, 120) : '',
+    headline:
+      typeof src.headline === 'string' && src.headline.trim()
+        ? src.headline.trim().slice(0, 180)
+        : 'ยินดีต้อนรับสู่พอร์ทัลแพทยศาสตร์คลินิก',
+    bodyText: typeof src.bodyText === 'string' ? src.bodyText.trim().slice(0, 1600) : '',
+    imageUrl: sanitizeServerAvatarUrl(src.imageUrl) ?? '',
+    imageCaption: typeof src.imageCaption === 'string' ? src.imageCaption.trim().slice(0, 180) : '',
+    videoUrl: sanitizeServerPromoVideoUrl(src.videoUrl),
+    videoAutoplay: Boolean(src.videoAutoplay),
+    videoMuted: src.videoMuted !== false,
+    ctaLabel:
+      typeof src.ctaLabel === 'string' && src.ctaLabel.trim()
+        ? src.ctaLabel.trim().slice(0, 64)
+        : 'เข้าสู่หน้าแรกเว็บไซต์',
+    ctaActionType,
+    ctaTargetTab: typeof src.ctaTargetTab === 'string' ? src.ctaTargetTab.slice(0, 24) : 'overview',
+    ctaTargetSubSection:
+      typeof src.ctaTargetSubSection === 'string' ? src.ctaTargetSubSection.slice(0, 32) : 'rooms',
+    ctaExternalUrl: sanitizeServerExternalUrl(src.ctaExternalUrl),
+    ...(typeof src.updatedAtLabel === 'string'
+      ? { updatedAtLabel: src.updatedAtLabel.trim().slice(0, 60) }
+      : {}),
+  };
+}
+
+function detectValidVideoMagic(buf: Buffer): { ext: 'mp4' | 'webm'; mime: string } | null {
+  if (buf.length < 16) return null;
+  // MP4 / MOV ISO Base Media File Format: bytes 4..7 == 'ftyp'
+  if (buf.subarray(4, 8).toString('ascii') === 'ftyp') {
+    return { ext: 'mp4', mime: 'video/mp4' };
+  }
+  // WebM / Matroska EBML header: 0x1A 0x45 0xDF 0xA3
+  if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) {
+    return { ext: 'webm', mime: 'video/webm' };
+  }
+  return null;
 }
 
 function normalizeMemberStatus(raw: unknown): MemberAccountStatus | undefined {
@@ -777,6 +882,7 @@ function canActorManageTarget(actor: AccountRecord, target: AccountRecord): bool
 
 async function startServer(): Promise<void> {
   const app = express();
+  app.use('/api/portal/upload-promo-video', express.json({ limit: '22mb' }));
   app.use(express.json({ limit: '6mb' }));
 
   app.get('/api/auth/bootstrap-status', (_req: Request, res: Response) => {
@@ -2387,6 +2493,7 @@ async function startServer(): Promise<void> {
 
   const ADMIN_ONLY_STATE_KEYS = new Set([
     'siteBranding',
+    'entryPromoPopup',
     'orgProfile',
     'publicDocuments',
     'departments',
@@ -2413,6 +2520,7 @@ async function startServer(): Promise<void> {
 
   const PUBLIC_ALLOWLIST_STATE_KEYS = [
     'siteBranding',
+    'entryPromoPopup',
     'orgProfile',
     'historyMilestones',
     'executives',
@@ -2630,6 +2738,13 @@ async function startServer(): Promise<void> {
         const sanitizedBranding = sanitizeServerSiteBranding(value);
         if (sanitizedBranding) {
           nextState[key] = sanitizedBranding;
+        }
+        continue;
+      }
+      if (key === 'entryPromoPopup') {
+        const sanitizedPopup = sanitizeServerEntryPromoPopup(value);
+        if (sanitizedPopup) {
+          nextState[key] = sanitizedPopup;
         }
         continue;
       }
@@ -3961,6 +4076,100 @@ async function startServer(): Promise<void> {
         checksum: found.checksum,
       },
     });
+  });
+
+  app.post('/api/portal/upload-promo-video', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor || actor.role !== 'admin') {
+      res.status(403).json({ error: 'จำกัดสิทธิ์เฉพาะบัญชีแอดมินในการอัปโหลดวิดีโอประชาสัมพันธ์' });
+      return;
+    }
+    const body = req.body as { dataBase64?: unknown; filename?: unknown };
+    if (typeof body.dataBase64 !== 'string' || !body.dataBase64.trim()) {
+      res.status(400).json({ error: 'ไม่พบข้อมูลไฟล์วิดีโอสำหรับอัปโหลด' });
+      return;
+    }
+
+    const base64Clean = body.dataBase64.replace(/^data:video\/[a-zA-Z0-9.+-]+;base64,/i, '').trim();
+    const videoBuf = Buffer.from(base64Clean, 'base64');
+    if (videoBuf.length === 0 || videoBuf.length > 15 * 1024 * 1024) {
+      res.status(400).json({ error: 'ขนาดไฟล์วิดีโอต้องอยู่ระหว่าง 1 ไบต์ ถึง 15 MB' });
+      return;
+    }
+
+    const detected = detectValidVideoMagic(videoBuf);
+    if (!detected) {
+      res.status(400).json({ error: 'รูปแบบไฟล์ไม่ใช่วิดีโอ MP4 หรือ WebM ที่ถูกต้อง' });
+      return;
+    }
+
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+    const safeFilename = `promo-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${detected.ext}`;
+    const targetPath = path.resolve(UPLOAD_DIR, safeFilename);
+    if (!targetPath.startsWith(UPLOAD_DIR + path.sep)) {
+      res.status(400).json({ error: 'เส้นทางจัดเก็บไฟล์ไม่ถูกต้อง' });
+      return;
+    }
+
+    fs.writeFileSync(targetPath, videoBuf, { mode: 0o644 });
+    appendServerAuditLog({
+      category: 'admin_crud',
+      action: 'อัปโหลดวิดีโอประชาสัมพันธ์ (Popup หน้าแรก)',
+      targetLabel: safeFilename,
+      detail: `ขนาด ${(videoBuf.length / (1024 * 1024)).toFixed(2)} MB (${detected.mime})`,
+      actorName: actor.displayName,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+    });
+    savePersistedDb();
+
+    res.json({
+      ok: true,
+      url: `/uploads/${safeFilename}`,
+      mimeType: detected.mime,
+      sizeBytes: videoBuf.length,
+    });
+  });
+
+  app.get('/uploads/:filename', (req: Request, res: Response) => {
+    const filename = String(req.params.filename || '');
+    if (!/^promo-[a-zA-Z0-9_-]+\.(mp4|webm)$/.test(filename)) {
+      res.status(404).end();
+      return;
+    }
+    const resolvedPath = path.resolve(UPLOAD_DIR, filename);
+    if (!resolvedPath.startsWith(UPLOAD_DIR + path.sep) || !fs.existsSync(resolvedPath)) {
+      res.status(404).end();
+      return;
+    }
+
+    const stat = fs.statSync(resolvedPath);
+    const total = stat.size;
+    const contentType = filename.endsWith('.webm') ? 'video/webm' : 'video/mp4';
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+
+    const range = req.headers.range;
+    if (range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (match) {
+        const start = match[1] ? Number(match[1]) : 0;
+        const end = match[2] ? Math.min(Number(match[2]), total - 1) : total - 1;
+        if (Number.isFinite(start) && Number.isFinite(end) && start <= end && end < total) {
+          res.status(206);
+          res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+          res.setHeader('Content-Length', String(end - start + 1));
+          res.setHeader('Content-Type', contentType);
+          fs.createReadStream(resolvedPath, { start, end }).pipe(res);
+          return;
+        }
+      }
+    }
+
+    res.setHeader('Content-Length', String(total));
+    res.setHeader('Content-Type', contentType);
+    fs.createReadStream(resolvedPath).pipe(res);
   });
 
   const httpServer = http.createServer(app);

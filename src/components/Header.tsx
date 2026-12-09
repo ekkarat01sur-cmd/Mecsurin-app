@@ -193,7 +193,7 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] med-header-surface backdrop-blur-xl shadow-[0_8px_28px_-10px_rgba(4,25,62,0.55)]">
+    <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)] med-header-surface backdrop-blur-xl">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 sm:gap-8">
         {/* Zone 1: Institutional emblem & single-line wordmark */}
         <button

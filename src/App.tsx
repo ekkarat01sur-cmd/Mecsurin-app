@@ -22,6 +22,7 @@ import {
   CourseGradingConfig,
   CpgProtocol,
   DutyShift,
+  EntryPromoPopupConfig,
   EpaMilestone,
   ExecutiveLeaderRecord,
   FacultyFormSubmission,
@@ -222,11 +223,19 @@ import {
   DEFAULT_SITE_BRANDING,
   sanitizeSiteBrandingConfig,
 } from './utils/siteBranding';
+import { EntryPromoPopupModal } from './components/EntryPromoPopupModal';
+import {
+  DEFAULT_ENTRY_PROMO_POPUP,
+  sanitizeEntryPromoPopupConfig,
+} from './utils/promoVideoStorage';
 
 const STAFF_QR_ROLES: readonly UserRole[] = ['faculty', 'course_officer', 'admin'];
 const ADMIN_ONLY_ROLES: readonly UserRole[] = ['admin'];
 const LANG_STORAGE_KEY = 'surin_mec_lang_v1';
 const IDLE_MINS_STORAGE_KEY = 'surin_mec_idle_mins_v1';
+const LUXE_TEMPLATE_APPLIED_KEY = 'surin_mec_luxe_v2_applied';
+const PROMO_SESSION_SEEN_KEY = 'surin_mec_promo_seen_session_v1';
+const PROMO_DAY_SEEN_KEY = 'surin_mec_promo_seen_day_v1';
 
 const INITIAL_FACULTY_QR_STATIONS: FacultyGeneratedQrStation[] = [
   {
@@ -467,11 +476,30 @@ export default function App() {
     }
   }, []);
 
-  const [siteBranding, setSiteBranding] = useState<SiteBrandingConfig>(() =>
-    sanitizeSiteBrandingConfig(
+  const [siteBranding, setSiteBranding] = useState<SiteBrandingConfig>(() => {
+    const base = sanitizeSiteBrandingConfig(
       loadSavedState<SiteBrandingConfig>('siteBranding', DEFAULT_SITE_BRANDING)
+    );
+    try {
+      if (localStorage.getItem(LUXE_TEMPLATE_APPLIED_KEY) !== '1') {
+        localStorage.setItem(LUXE_TEMPLATE_APPLIED_KEY, '1');
+        if (base.templateId === 'royal_navy') {
+          return { ...base, templateId: 'royal_sapphire_luxe' };
+        }
+      }
+    } catch {
+      // ignore storage access issues
+    }
+    return base;
+  });
+
+  const [entryPromoPopup, setEntryPromoPopup] = useState<EntryPromoPopupConfig>(() =>
+    sanitizeEntryPromoPopupConfig(
+      loadSavedState<EntryPromoPopupConfig>('entryPromoPopup', DEFAULT_ENTRY_PROMO_POPUP)
     )
   );
+  const [entryPromoDismissedInMount, setEntryPromoDismissedInMount] = useState(false);
+  const [previewPromoConfig, setPreviewPromoConfig] = useState<EntryPromoPopupConfig | null>(null);
 
   useEffect(() => {
     applySiteBrandingToDocument(siteBranding);
@@ -876,6 +904,7 @@ export default function App() {
           readNotificationIds,
           notificationSettings,
           siteBranding,
+          entryPromoPopup,
           orgProfile,
           historyMilestones,
           executives,
@@ -930,6 +959,7 @@ export default function App() {
     readNotificationIds,
     notificationSettings,
     siteBranding,
+    entryPromoPopup,
     orgProfile,
     historyMilestones,
     executives,
@@ -979,6 +1009,7 @@ export default function App() {
         gradeSignOffs,
         notificationSettings,
         siteBranding,
+        entryPromoPopup,
         orgProfile,
         historyMilestones,
         executives,
@@ -1029,6 +1060,7 @@ export default function App() {
     gradeSignOffs,
     notificationSettings,
     siteBranding,
+    entryPromoPopup,
     orgProfile,
     historyMilestones,
     executives,
@@ -1046,6 +1078,9 @@ export default function App() {
       const s = res.state ?? {};
       if (s.siteBranding && typeof s.siteBranding === 'object') {
         setSiteBranding(sanitizeSiteBrandingConfig(s.siteBranding));
+      }
+      if (s.entryPromoPopup && typeof s.entryPromoPopup === 'object') {
+        setEntryPromoPopup(sanitizeEntryPromoPopupConfig(s.entryPromoPopup));
       }
       if (s.orgProfile && typeof s.orgProfile === 'object') {
         setOrgProfile(
@@ -1133,6 +1168,9 @@ export default function App() {
 
       if (publicSlices.siteBranding && typeof publicSlices.siteBranding === 'object') {
         setSiteBranding(sanitizeSiteBrandingConfig(publicSlices.siteBranding));
+      }
+      if (publicSlices.entryPromoPopup && typeof publicSlices.entryPromoPopup === 'object') {
+        setEntryPromoPopup(sanitizeEntryPromoPopupConfig(publicSlices.entryPromoPopup));
       }
       if (publicSlices.orgProfile && typeof publicSlices.orgProfile === 'object') {
         setOrgProfile(
@@ -1243,6 +1281,7 @@ export default function App() {
     const timer = window.setTimeout(() => {
       const slices = sanitizePublicSlicesForFirestore({
         siteBranding,
+        entryPromoPopup,
         orgProfile,
         historyMilestones,
         executives,
@@ -1269,6 +1308,7 @@ export default function App() {
     firebaseCloudEmail,
     authUser?.displayName,
     siteBranding,
+    entryPromoPopup,
     orgProfile,
     historyMilestones,
     executives,
@@ -1567,6 +1607,9 @@ export default function App() {
       if (Array.isArray(s.gradeSignOffs)) setGradeSignOffs(s.gradeSignOffs as CourseGradeSignOff[]);
       if (s.siteBranding && typeof s.siteBranding === 'object') {
         setSiteBranding(sanitizeSiteBrandingConfig(s.siteBranding));
+      }
+      if (s.entryPromoPopup && typeof s.entryPromoPopup === 'object') {
+        setEntryPromoPopup(sanitizeEntryPromoPopupConfig(s.entryPromoPopup));
       }
       if (s.orgProfile && typeof s.orgProfile === 'object') {
         setOrgProfile(
@@ -3462,6 +3505,7 @@ export default function App() {
     if (email === BOOTSTRAP_ADMIN_EMAIL && fbUser.emailVerified) {
       const slices = sanitizePublicSlicesForFirestore({
         siteBranding,
+        entryPromoPopup,
         orgProfile,
         historyMilestones,
         executives,
@@ -3503,6 +3547,7 @@ export default function App() {
     }
     const slices = sanitizePublicSlicesForFirestore({
       siteBranding,
+      entryPromoPopup,
       orgProfile,
       historyMilestones,
       executives,
@@ -3814,6 +3859,9 @@ export default function App() {
     if (data.siteBranding && typeof data.siteBranding === 'object') {
       setSiteBranding(sanitizeSiteBrandingConfig(data.siteBranding));
     }
+    if (data.entryPromoPopup && typeof data.entryPromoPopup === 'object') {
+      setEntryPromoPopup(sanitizeEntryPromoPopupConfig(data.entryPromoPopup));
+    }
     if (data.orgProfile && typeof data.orgProfile === 'object') {
       setOrgProfile(
         normalizeOrgProfile(data.orgProfile as OrganizationProfileConfig, INITIAL_ORG_PROFILE)
@@ -4016,6 +4064,7 @@ export default function App() {
         learningStreak,
         studentPhotos,
         siteBranding,
+        entryPromoPopup,
         orgProfile,
         historyMilestones,
         executives,
@@ -4102,6 +4151,10 @@ export default function App() {
         setSiteBranding(sanitizeSiteBrandingConfig(data.siteBranding));
         restoredSections += 1;
       }
+      if (data.entryPromoPopup && typeof data.entryPromoPopup === 'object') {
+        setEntryPromoPopup(sanitizeEntryPromoPopupConfig(data.entryPromoPopup));
+        restoredSections += 1;
+      }
       if (data.orgProfile && typeof data.orgProfile === 'object') {
         setOrgProfile(
           normalizeOrgProfile(data.orgProfile as OrganizationProfileConfig, INITIAL_ORG_PROFILE)
@@ -4164,6 +4217,7 @@ export default function App() {
     setApprovedPeerReviewDomains(INITIAL_APPROVED_PEER_REVIEW_DOMAINS);
     setPeerReviewEntries(INITIAL_PEER_REVIEW_ENTRIES);
     setSiteBranding(DEFAULT_SITE_BRANDING);
+    setEntryPromoPopup(DEFAULT_ENTRY_PROMO_POPUP);
     setOrgProfile(INITIAL_ORG_PROFILE);
     setHistoryMilestones(INITIAL_HISTORY_MILESTONES);
     setExecutives(INITIAL_EXECUTIVES);
@@ -4733,6 +4787,13 @@ export default function App() {
                   'ปรับแต่งเทมเพลต ชื่อเว็บ โลโก้ และไอคอนเว็บบราว์เซอร์',
                   (next: SiteBrandingConfig) => setSiteBranding(sanitizeSiteBrandingConfig(next))
                 )}
+                entryPromoPopup={entryPromoPopup}
+                onSaveEntryPromoPopup={runAdminOnly(
+                  'ปรับแต่ง Popup ประชาสัมพันธ์ก่อนเข้าหน้าแรก (วีดีโอ · รูปภาพ · ข้อความ)',
+                  (next: EntryPromoPopupConfig) =>
+                    setEntryPromoPopup(sanitizeEntryPromoPopupConfig(next))
+                )}
+                onPreviewEntryPromoPopup={(previewCfg) => setPreviewPromoConfig(previewCfg)}
                 orgProfile={orgProfile}
                 onSaveOrgProfile={runAdminOnly(
                   'แก้ไขภาพหน้าปก ประวัติ วิสัยทัศน์ พันธกิจ อัตลักษณ์ และค่านิยมองค์กร',
@@ -5209,6 +5270,49 @@ export default function App() {
         onLogout={() => {
           setIsScreenLocked(false);
           void handleLogout();
+        }}
+      />
+
+      <EntryPromoPopupModal
+        isOpen={Boolean(previewPromoConfig) || (() => {
+          if (verifyModalOpen || isScreenLocked || activeTab === 'admin') return false;
+          if (!entryPromoPopup.enabled || entryPromoDismissedInMount) return false;
+          try {
+            if (entryPromoPopup.displayFrequency === 'once_per_session') {
+              if (sessionStorage.getItem(PROMO_SESSION_SEEN_KEY) === '1') return false;
+            }
+            if (entryPromoPopup.displayFrequency === 'once_per_day') {
+              if (localStorage.getItem(PROMO_DAY_SEEN_KEY) === getBangkokTodayIso()) return false;
+            }
+          } catch {
+            // ignore storage errors
+          }
+          return true;
+        })()}
+        config={previewPromoConfig ?? entryPromoPopup}
+        siteName={siteBranding.siteName}
+        logoUrl={siteBranding.logoUrl}
+        isPreview={Boolean(previewPromoConfig)}
+        onDismiss={(suppressToday) => {
+          if (previewPromoConfig) {
+            setPreviewPromoConfig(null);
+            return;
+          }
+          setEntryPromoDismissedInMount(true);
+          try {
+            sessionStorage.setItem(PROMO_SESSION_SEEN_KEY, '1');
+            if (suppressToday || entryPromoPopup.displayFrequency === 'once_per_day') {
+              localStorage.setItem(PROMO_DAY_SEEN_KEY, getBangkokTodayIso());
+            }
+          } catch {
+            // ignore storage errors
+          }
+        }}
+        onActionNavigate={(tab, sub) => {
+          setActiveTab(tab);
+          if (tab === 'overview' && sub) {
+            setHomeSubSection(sub);
+          }
         }}
       />
 

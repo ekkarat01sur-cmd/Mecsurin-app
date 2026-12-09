@@ -287,6 +287,14 @@ export function PortalSubmenuBar({
                   </button>
                   <button
                     type="button"
+                    onClick={() => onOpenAdminSection('institutional', 'entryPromoPopup')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold text-slate-900 bg-sky-100 hover:bg-sky-200 border border-sky-300/80 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Megaphone className="w-3 h-3 text-[#08347A]" aria-hidden="true" />
+                    <span>Popup หน้าแรก</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => onOpenAdminSection('institutional', 'siteBranding')}
                     className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold text-slate-900 bg-amber-100/90 hover:bg-amber-200 border border-amber-300/80 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
@@ -313,6 +321,14 @@ export function PortalSubmenuBar({
                   >
                     <ImageIcon className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
                     <span>ภาพหน้าปกเว็บ</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAdminSection('institutional', 'entryPromoPopup')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Megaphone className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <span>Popup ประชาสัมพันธ์</span>
                   </button>
                   <button
                     type="button"

@@ -204,7 +204,7 @@ export function AdminSiteBrandingEditor({
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
           <h4 className="text-xs sm:text-sm font-bold text-[#091A32] flex items-center gap-2">
             <Palette className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
-            <span>1. เลือกเทมเพลตสีและบรรยากาศเว็บไซต์ (5 เทมเพลต)</span>
+            <span>1. เลือกเทมเพลตสีและบรรยากาศเว็บไซต์ ({PORTAL_TEMPLATE_CATALOG.length} เทมเพลต)</span>
           </h4>
           <span className="text-[11px] text-slate-500">
             เปลี่ยนสีแถบนำทาง หน้าปกHero ปุ่มหลัก พื้นหลัง และส่วนท้ายเว็บอัตโนมัติ
@@ -226,14 +226,14 @@ export function AdminSiteBrandingEditor({
                 }
                 className={`text-left rounded-xl border p-3 transition-all cursor-pointer space-y-2.5 ${
                   selected
-                    ? 'border-[#08347A] ring-2 ring-[#0284C7]/25 bg-sky-50/40'
+                    ? 'border-[#08347A] ring-2 ring-[#0284C7]/25 bg-sky-50/40 shadow-sm'
                     : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
                 }`}
               >
                 {/* Mini Theme Preview Strip */}
                 <div
                   data-template-preview={tpl.id}
-                  className="rounded-lg border border-slate-200/80 overflow-hidden med-swatch-canvas"
+                  className="rounded-lg border border-slate-200/80 overflow-hidden med-swatch-canvas shadow-xs"
                 >
                   <div className="med-swatch-header px-2.5 py-2 flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
@@ -246,9 +246,9 @@ export function AdminSiteBrandingEditor({
                   </div>
                   <div className="h-[2px] med-swatch-accent-bar" />
                   <div className="p-2 grid grid-cols-3 gap-1.5">
-                    <div className="h-5 rounded bg-white border border-slate-200/70" />
-                    <div className="h-5 rounded bg-white border border-slate-200/70" />
-                    <div className="h-5 rounded bg-white border border-slate-200/70" />
+                    <div className="h-5 rounded bg-white border border-slate-200/70 shadow-2xs" />
+                    <div className="h-5 rounded bg-white border border-slate-200/70 shadow-2xs" />
+                    <div className="h-5 rounded bg-white border border-slate-200/70 shadow-2xs" />
                   </div>
                 </div>
 
@@ -256,7 +256,7 @@ export function AdminSiteBrandingEditor({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-900">{tpl.nameTh}</span>
                     {selected && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#08347A] bg-sky-100 px-1.5 py-0.5 rounded">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#08347A] bg-sky-100 px-1.5 py-0.5 rounded shrink-0">
                         <Check className="w-3 h-3" aria-hidden="true" />
                         <span>ใช้งานอยู่</span>
                       </span>

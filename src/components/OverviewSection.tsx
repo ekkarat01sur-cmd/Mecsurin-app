@@ -541,30 +541,33 @@ export function OverviewSection({
       {/* Institutional Hero Split (Visible on All mode) */}
       {isAllMode && (
         <>
-          <section className="rounded-2xl overflow-hidden border border-slate-300/60 shadow-[0_22px_50px_-22px_rgba(4,24,59,0.55)] bg-white animate-med-fade-up">
+          <section className="rounded-2xl overflow-hidden luxe-hero-frame bg-white animate-med-fade-up">
+            <div className="med-gold-hairline w-full" aria-hidden="true" />
             <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch med-hero-shell">
-              <div className="lg:col-span-5 p-6 sm:p-9 lg:p-10 flex flex-col justify-between med-hero-surface text-white relative overflow-hidden">
+              <div className="lg:col-span-5 p-6 sm:p-9 lg:p-10 flex flex-col justify-between med-hero-surface text-white relative overflow-hidden luxe-gloss-sheen">
                 <div className="absolute inset-0 med-hex-grid opacity-55 pointer-events-none" aria-hidden="true" />
                 <div
-                  className="absolute inset-y-0 left-0 w-40 bg-gradient-to-r from-transparent via-white/15 to-transparent pointer-events-none animate-med-scan"
+                  className="pointer-events-none -top-20 -right-20 w-56 h-56 rounded-full bg-[radial-gradient(circle,rgba(247,223,146,0.22),transparent_68%)] absolute"
                   aria-hidden="true"
                 />
 
                 <div className="space-y-5 relative z-10">
                   <div className="flex flex-wrap items-center gap-3.5">
-                    <AgencyLogo
-                      size="lg"
-                      logoUrl={siteBranding?.logoUrl}
-                      alt={`โลโก้ ${siteBranding?.siteName ?? orgProfile.institutionName}`}
-                      className="animate-med-float"
-                    />
+                    <div className="p-1.5 rounded-2xl luxe-glass-card">
+                      <AgencyLogo
+                        size="lg"
+                        logoUrl={siteBranding?.logoUrl}
+                        alt={`โลโก้ ${siteBranding?.siteName ?? orgProfile.institutionName}`}
+                        className="animate-med-float"
+                      />
+                    </div>
                     <div className="space-y-1">
                       <div className="text-xs font-semibold med-text-accent-soft tracking-wide">
                         {siteBranding?.siteSubtitle || orgProfile.parentAffiliation}
                       </div>
                       <svg
                         viewBox="0 0 120 24"
-                        className="w-24 h-5 med-text-accent-vivid"
+                        className="w-24 h-5 med-text-accent-vivid drop-shadow-[0_0_8px_rgba(245,206,93,0.45)]"
                         fill="none"
                         aria-hidden="true"
                       >
@@ -580,7 +583,7 @@ export function OverviewSection({
                     </div>
                   </div>
 
-                  <h1 className="font-serif text-2xl sm:text-3xl lg:text-[2.25rem] font-bold leading-[1.22] text-white [text-wrap:balance] drop-shadow-[0_2px_12px_rgba(4,24,59,0.55)]">
+                  <h1 className="font-serif text-2xl sm:text-3xl lg:text-[2.25rem] font-bold leading-[1.22] text-white [text-wrap:balance] drop-shadow-[0_3px_14px_rgba(3,16,38,0.72)]">
                     {siteBranding?.siteName || orgProfile.institutionName}
                   </h1>
 
@@ -602,7 +605,7 @@ export function OverviewSection({
                   <button
                     type="button"
                     onClick={isAuthenticated ? onOpenNewLogbook : () => onRequireLogin?.()}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 hover:border-white/45 transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-white/10 backdrop-blur-md border border-white/30 rounded-lg shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] hover:bg-white/20 hover:border-white/50 transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     {!isAuthenticated && <Lock className="w-4 h-4 med-text-accent-soft" aria-hidden="true" />}
                     <span>
@@ -614,7 +617,7 @@ export function OverviewSection({
                     <button
                       type="button"
                       onClick={() => onOpenAdminSection('institutional', 'heroCovers')}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#04183B] bg-[#F5C563] hover:bg-[#fbbf24] rounded-lg transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#04183B] bg-[#F5C563] hover:bg-[#fbbf24] rounded-lg shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>จัดการภาพหน้าปก (เพิ่ม/ลบ/แก้ไข)</span>
@@ -629,7 +632,7 @@ export function OverviewSection({
             <div className="med-gold-hairline" aria-hidden="true" />
 
             {/* 4-Column Institutional Metrics Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-sky-100 bg-white">
+            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 bg-white">
               <button
                 type="button"
                 onClick={() =>
@@ -637,7 +640,7 @@ export function OverviewSection({
                     ? onOpenPersonnelDirectory('student', 'ทั้งหมด')
                     : onSelectHomeSubSection('directory')
                 }
-                className="p-5 sm:p-6 text-left hover:bg-sky-50/70 transition-colors cursor-pointer group"
+                className="p-5 sm:p-6 text-left luxe-metric-tile cursor-pointer group"
               >
                 <div className="text-xs font-medium text-slate-500">นักศึกษาแพทย์ชั้นคลินิก</div>
                 <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#08347A] group-hover:text-[#0D58CF] transition-colors tabular-nums">
@@ -650,7 +653,7 @@ export function OverviewSection({
               <button
                 type="button"
                 onClick={() => onSelectHomeSubSection('faculty')}
-                className="p-5 sm:p-6 text-left border-l border-sky-100 lg:border-l-0 hover:bg-sky-50/70 transition-colors cursor-pointer group"
+                className="p-5 sm:p-6 text-left border-l border-slate-200/80 lg:border-l-0 luxe-metric-tile cursor-pointer group"
               >
                 <div className="text-xs font-medium text-slate-500">อาจารย์แพทย์ประจำกลุ่มงาน</div>
                 <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#08347A] group-hover:text-[#0D58CF] transition-colors tabular-nums">
@@ -663,7 +666,7 @@ export function OverviewSection({
               <button
                 type="button"
                 onClick={() => onOpenPersonnelDirectory('intern', 'ทั้งหมด')}
-                className="p-5 sm:p-6 text-left hover:bg-sky-50/70 transition-colors cursor-pointer group"
+                className="p-5 sm:p-6 text-left luxe-metric-tile cursor-pointer group"
               >
                 <div className="text-xs font-medium text-slate-500">แพทย์ Intern & แพทย์ประจำบ้าน</div>
                 <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#08347A] group-hover:text-[#0D58CF] transition-colors tabular-nums">
@@ -676,7 +679,7 @@ export function OverviewSection({
               <button
                 type="button"
                 onClick={() => onSelectHomeSubSection('usage')}
-                className="p-5 sm:p-6 text-left border-l border-sky-100 lg:border-l-0 hover:bg-sky-50/70 transition-colors cursor-pointer group"
+                className="p-5 sm:p-6 text-left border-l border-slate-200/80 lg:border-l-0 luxe-metric-tile cursor-pointer group"
               >
                 <div className="text-xs font-medium text-slate-500">ยอดเข้าใช้งานพอร์ทัลสะสม</div>
                 <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#0284C7] group-hover:text-[#08347A] transition-colors tabular-nums">

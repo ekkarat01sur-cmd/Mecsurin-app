@@ -137,7 +137,7 @@ export function HeroCoverShowcase({ orgProfile, siteBranding }: HeroCoverShowcas
             >
               {slide.isArchitecturalCutout && (
                 <div
-                  className="absolute inset-x-0 top-0 h-44 bg-[radial-gradient(ellipse_at_78%_12%,rgba(255,255,255,0.75),transparent_58%)] pointer-events-none"
+                  className="absolute inset-x-0 top-0 h-44 bg-[radial-gradient(ellipse_at_78%_12%,rgba(255,255,255,0.85),transparent_58%)] pointer-events-none"
                   aria-hidden="true"
                 />
               )}
@@ -152,6 +152,12 @@ export function HeroCoverShowcase({ orgProfile, siteBranding }: HeroCoverShowcas
           );
         })}
 
+        {/* Specular Top Edge Glass Reflection */}
+        <div
+          className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/75 to-transparent z-20 pointer-events-none"
+          aria-hidden="true"
+        />
+
         {/* Left Edge Integration Scrim */}
         <div
           className="hidden lg:block absolute inset-y-0 left-0 w-24 med-hero-blend z-20 pointer-events-none"
@@ -165,7 +171,7 @@ export function HeroCoverShowcase({ orgProfile, siteBranding }: HeroCoverShowcas
             onClick={() => setIsPaused((prev) => !prev)}
             aria-label={isPaused ? 'เล่นภาพปกอัตโนมัติ' : 'หยุดภาพปกชั่วคราว'}
             title={isPaused ? 'เล่นภาพปกอัตโนมัติ' : 'หยุดภาพปกชั่วคราว'}
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-950/60 hover:bg-slate-950/85 text-white border border-white/25 backdrop-blur-sm transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-950/60 hover:bg-slate-950/85 text-white border border-amber-200/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md transition-colors cursor-pointer"
           >
             {isPaused ? (
               <Play className="w-4 h-4" aria-hidden="true" />
@@ -178,25 +184,25 @@ export function HeroCoverShowcase({ orgProfile, siteBranding }: HeroCoverShowcas
             onClick={() => setLightboxOpen(true)}
             aria-label="ขยายดูภาพหน้าปกขนาดเต็ม"
             title="ขยายดูภาพเต็ม"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-950/60 hover:bg-slate-950/85 text-white border border-white/25 backdrop-blur-sm transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-950/60 hover:bg-slate-950/85 text-white border border-amber-200/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md transition-colors cursor-pointer"
           >
             <Expand className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Measured Bottom Contrast Scrim with Caption + Thumbnail Strip */}
-        <div className="absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-slate-950/92 via-slate-950/65 to-transparent pt-14 pb-4 px-4 sm:px-6 text-white">
+        <div className="absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-slate-950/95 via-slate-950/72 to-transparent pt-14 pb-4 px-4 sm:px-6 text-white">
           <div className="flex flex-col gap-3">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-2 text-[11px] sm:text-xs text-white/80">
-                  <span className="font-mono font-semibold tabular-nums text-amber-300">
+                <div className="flex items-center gap-2 text-[11px] sm:text-xs text-white/85">
+                  <span className="font-mono font-semibold tabular-nums text-[#F7DF92]">
                     {String(safeIndex + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span className="font-medium truncate">{activeSlide.category}</span>
                 </div>
-                <h2 className="text-sm sm:text-base font-semibold text-white leading-snug line-clamp-1">
+                <h2 className="text-sm sm:text-base font-semibold text-white leading-snug line-clamp-1 drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
                   {activeSlide.title}
                 </h2>
                 <p className="text-[11px] sm:text-xs text-white/80 line-clamp-1">
@@ -209,7 +215,7 @@ export function HeroCoverShowcase({ orgProfile, siteBranding }: HeroCoverShowcas
                   type="button"
                   onClick={handlePrev}
                   aria-label="ภาพก่อนหน้า"
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-white/15 hover:bg-white/30 text-white border border-white/20 transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-white/15 hover:bg-white/30 text-white border border-white/25 backdrop-blur-sm transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -217,14 +223,14 @@ export function HeroCoverShowcase({ orgProfile, siteBranding }: HeroCoverShowcas
                   type="button"
                   onClick={handleNext}
                   aria-label="ภาพถัดไป"
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-white/15 hover:bg-white/30 text-white border border-white/20 transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-white/15 hover:bg-white/30 text-white border border-white/25 backdrop-blur-sm transition-colors cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            {/* 5-Photo Interactive Thumbnail Filmstrip */}
+            {/* Interactive Thumbnail Filmstrip */}
             <div
               className="flex items-center gap-2 overflow-x-auto pb-0.5"
               role="tablist"
@@ -245,8 +251,8 @@ export function HeroCoverShowcase({ orgProfile, siteBranding }: HeroCoverShowcas
                     }}
                     className={`relative w-16 h-10 sm:w-20 sm:h-11 rounded-md overflow-hidden shrink-0 transition-all duration-200 cursor-pointer border-2 ${
                       isSelected
-                        ? 'border-amber-300 shadow-[0_0_0_1px_rgba(253,224,71,0.5)] opacity-100'
-                        : 'border-white/30 opacity-70 hover:opacity-100 hover:border-white/65'
+                        ? 'border-[#F7DF92] shadow-[0_0_14px_rgba(247,223,146,0.55)] opacity-100'
+                        : 'border-white/30 opacity-70 hover:opacity-100 hover:border-white/75'
                     } ${
                       slide.isArchitecturalCutout
                         ? 'bg-[linear-gradient(180deg,#7CBCEB_0%,#D9EEFC_38%,#FFFFFF_55%)]'

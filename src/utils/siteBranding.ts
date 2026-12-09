@@ -16,11 +16,23 @@ export interface PortalTemplateMeta {
 
 export const PORTAL_TEMPLATE_CATALOG: PortalTemplateMeta[] = [
   {
+    id: 'royal_sapphire_luxe',
+    nameTh: 'รอยัล แซฟไฟร์ & แชมเปญโกลด์ (หรูหรา วิบวับ)',
+    nameEn: 'Royal Sapphire & Champagne Luxe',
+    description:
+      'เทมเพลตเรือธงดีไซน์ใหม่ล่าสุด ผสานพื้นผิวกระจกมันวาว แสงสะท้อนขอบทองแชมเปญ และมิติเงาลึกหรูหราคุมโทนระดับพรีเมียม',
+    badgeHint: 'แนะนำ · เทมเพลตหรูหราใหม่',
+    themeColor: '#04122B',
+    primaryHex: '#0A2558',
+    accentHex: '#E5C158',
+    canvasHex: '#EEF4FC',
+  },
+  {
     id: 'royal_navy',
-    nameTh: 'รอยัลเนวีคลินิก (ค่าเริ่มต้น)',
+    nameTh: 'รอยัลเนวีคลินิก',
     nameEn: 'Royal Navy & Ice Cyan',
     description: 'โทนน้ำเงินกรมท่าและฟ้าคริสตัล มาตรฐานสถาบันแพทยศาสตร์ชั้นนำ',
-    badgeHint: 'ค่าเริ่มต้นมาตรฐาน ศพค.',
+    badgeHint: 'มาตรฐาน ศพค.',
     themeColor: '#04183B',
     primaryHex: '#08347A',
     accentHex: '#38BDF8',
@@ -73,7 +85,7 @@ export const PORTAL_TEMPLATE_CATALOG: PortalTemplateMeta[] = [
 ];
 
 export const DEFAULT_SITE_BRANDING: SiteBrandingConfig = {
-  templateId: 'royal_navy',
+  templateId: 'royal_sapphire_luxe',
   siteName: 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
   siteShortName: 'ศพค. โรงพยาบาลสุรินทร์',
   siteSubtitle: 'โครงการผลิตแพทย์เพิ่มเพื่อชาวชนบท (CPIRD) · โรงพยาบาลสุรินทร์',
@@ -85,6 +97,7 @@ export const DEFAULT_SITE_BRANDING: SiteBrandingConfig = {
 
 export function isValidPortalTemplateId(raw: unknown): raw is PortalTemplateId {
   return (
+    raw === 'royal_sapphire_luxe' ||
     raw === 'royal_navy' ||
     raw === 'clinical_emerald' ||
     raw === 'academic_crimson' ||

@@ -996,6 +996,7 @@ export interface PdpaDataRequest {
 }
 
 export type PortalTemplateId =
+  | 'royal_sapphire_luxe'
   | 'royal_navy'
   | 'clinical_emerald'
   | 'academic_crimson'
@@ -1010,6 +1011,31 @@ export interface SiteBrandingConfig {
   footerAddress: string;
   logoUrl: string;
   faviconUrl: string;
+}
+
+export type EntryPromoMediaMode = 'both' | 'video' | 'image' | 'text_only';
+export type EntryPromoFrequency = 'every_visit' | 'once_per_session' | 'once_per_day';
+export type EntryPromoThemeVariant = 'sapphire_gold' | 'pearl_glass' | 'obsidian_luxe';
+
+export interface EntryPromoPopupConfig {
+  enabled: boolean;
+  mediaMode: EntryPromoMediaMode;
+  themeVariant: EntryPromoThemeVariant;
+  displayFrequency: EntryPromoFrequency;
+  kicker: string;
+  headline: string;
+  bodyText: string;
+  imageUrl: string;
+  imageCaption?: string;
+  videoUrl: string;
+  videoAutoplay?: boolean;
+  videoMuted?: boolean;
+  ctaLabel: string;
+  ctaActionType: 'enter_site' | 'navigate_tab' | 'external_url';
+  ctaTargetTab?: ActiveTab;
+  ctaTargetSubSection?: HomeSubSection;
+  ctaExternalUrl?: string;
+  updatedAtLabel?: string;
 }
 
 export interface AcademicAdvisingNote {
