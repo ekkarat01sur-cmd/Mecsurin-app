@@ -1115,14 +1115,19 @@ export const CSV_ENTITY_CONFIGS: Record<CsvImportPresetKey, CsvEntityConfig<unkn
             .map((x) => x.trim())
             .filter(Boolean)
         : ['กระดานไวท์บอร์ด', 'Wi-Fi ความเร็วสูง'];
+      const roomCode = pickField(raw, ['roomCode', 'รหัสห้อง']);
+      const description = pickField(raw, ['description', 'รายละเอียด']);
       return {
         item: {
           id: `room-csv-${rowNumber}-${Date.now().toString().slice(-4)}`,
+          ...(roomCode ? { roomCode } : {}),
+          roomStatus: 'พร้อมใช้งาน',
           name,
           location: pickField(raw, ['location', 'สถานที่']) || 'อาคารศูนย์แพทยฯ รพ.สุรินทร์',
           capacity: Number(pickField(raw, ['capacity', 'ความจุ']) || '20') || 20,
           roomType,
           equipment,
+          ...(description ? { description } : {}),
         },
       };
     },

@@ -82,7 +82,7 @@ import {
   WelfareRequest,
 } from '../types/medicalSchool';
 import { PRESET_INSTITUTIONAL_IMAGES } from '../data/initialInstitutionalData';
-import { PRESET_MEMBER_PORTRAITS } from '../data/initialMedicalData';
+import { PRESET_MEMBER_PORTRAITS, ROOM_TIME_SLOTS } from '../data/initialMedicalData';
 import { createDefaultEnabledItemsMap } from '../data/evaluationFormsSchema';
 import { sanitizeAttachmentUrl } from '../utils/attachmentUtils';
 import { sanitizeAvatarUrlInput, sanitizeExternalLinkUrl } from '../utils/imageUtils';
@@ -92,7 +92,13 @@ import {
   fetchPortalSnapshots,
   restorePortalSnapshot,
 } from '../utils/portalSyncClient';
-import { DURATION_MODE_LABELS, formatBookingDateSpan } from '../utils/roomBookingUtils';
+import {
+  DURATION_MODE_LABELS,
+  findBookingConflicts,
+  formatBookingDateSpan,
+  getBookingCoveredDates,
+  getBookingCoveredSlots,
+} from '../utils/roomBookingUtils';
 import { AuthPortalModal } from './AuthPortalModal';
 import { FacultyQrGeneratorModal } from './FacultyQrGeneratorModal';
 import { GoogleSheetsSyncModal, PortalSyncPayload } from './GoogleSheetsSyncModal';
@@ -3548,10 +3554,41 @@ export function AdminBackOfficeModal({
                 };
               }}
               onCreate={(item) => {
+                if (item.status === 'ยืนยันการจอง' || item.status === 'รออนุมัติ') {
+                  const hits = findBookingConflicts({
+                    roomId: item.roomId,
+                    dates: getBookingCoveredDates(item),
+                    slots: getBookingCoveredSlots(item, ROOM_TIME_SLOTS),
+                    existingBookings: roomBookings,
+                    allSlots: ROOM_TIME_SLOTS,
+                  });
+                  if (hits.length > 0) {
+                    onNotify(
+                      `ไม่สามารถเพิ่มได้: พบช่วงเวลาซ้ำกับ "${hits[0].booking.title}" (${hits[0].dateIso} ${hits[0].slot})`
+                    );
+                    return;
+                  }
+                }
                 onSaveRoomBookings([item, ...roomBookings]);
                 onNotify('เพิ่มการจองห้องเรียบร้อยแล้ว');
               }}
               onUpdate={(item) => {
+                if (item.status === 'ยืนยันการจอง' || item.status === 'รออนุมัติ') {
+                  const hits = findBookingConflicts({
+                    roomId: item.roomId,
+                    dates: getBookingCoveredDates(item),
+                    slots: getBookingCoveredSlots(item, ROOM_TIME_SLOTS),
+                    existingBookings: roomBookings,
+                    allSlots: ROOM_TIME_SLOTS,
+                    excludeBookingId: item.id,
+                  });
+                  if (hits.length > 0) {
+                    onNotify(
+                      `ไม่สามารถบันทึกได้: พบช่วงเวลาซ้ำกับ "${hits[0].booking.title}" (${hits[0].dateIso} ${hits[0].slot})`
+                    );
+                    return;
+                  }
+                }
                 onSaveRoomBookings(roomBookings.map((x) => (x.id === item.id ? item : x)));
                 onNotify('อัปเดตการจองห้องเรียบร้อยแล้ว');
               }}
@@ -3567,20 +3604,52 @@ export function AdminBackOfficeModal({
               <AdminAccordionSection
                 sectionId="rooms"
                 title="ข้อมูลห้องประชุมและห้องฝึกทักษะ (Clinical Rooms)"
-                subtitle="เพิ่ม แก้ไข หรือลบห้องที่เปิดให้จองในระบบจองทรัพยากร"
+                subtitle="เพิ่ม แก้ไข ภาพตัวอย่าง รายละเอียด จุดเด่น หรือลบห้องที่เปิดให้จองในระบบ"
                 countText={`${rooms.length} ห้อง`}
                 isExpanded={isSectionExpanded('rooms')}
                 onToggle={toggleSection}
               >
             <AdminEntityCrudList<RoomResource>
               title="ข้อมูลห้องประชุมและห้องฝึกทักษะ (Clinical Rooms)"
-              subtitle="เพิ่ม แก้ไข หรือลบห้องที่เปิดให้จองในระบบจองทรัพยากร"
+              subtitle="เพิ่ม แก้ไข ภาพตัวอย่าง รายละเอียด สิ่งอำนวยความสะดวก สถานะเปิดใช้งาน หรือลบห้องในระบบจอง"
               items={rooms}
               getId={(r) => r.id}
-              getBadge={(r) => `${r.roomType} · ${r.capacity} ที่นั่ง`}
+              getAvatarUrl={(r) => r.photoUrl}
+              getAvatarName={(r) => r.name}
+              getBadge={(r) =>
+                `${r.roomCode ? `${r.roomCode} · ` : ''}${r.roomType} · ${r.capacity} ที่นั่ง${
+                  r.roomStatus === 'ปิดปรับปรุง' ? ' · ปิดปรับปรุง' : ''
+                }`
+              }
               getTitle={(r) => r.name}
-              getMeta={(r) => `${r.location} · อุปกรณ์: ${r.equipment.join(', ')}`}
+              getMeta={(r) =>
+                `${r.location} · อุปกรณ์: ${r.equipment.join(', ')}${
+                  r.description ? ` · ${r.description}` : ''
+                }`
+              }
               fields={[
+                {
+                  key: 'photoUrl',
+                  label: 'ภาพหน้าปกห้องตัวอย่าง (แสดงในการ์ดเลือกห้อง)',
+                  type: 'image',
+                  imageVariant: 'cover',
+                  colSpan: 2,
+                },
+                {
+                  key: 'roomCode',
+                  label: 'รหัสห้อง (เช่น MEC-CONF-301)',
+                  type: 'text',
+                  placeholder: 'MEC-ROOM-01',
+                },
+                {
+                  key: 'roomStatus',
+                  label: 'สถานะการเปิดให้จอง',
+                  type: 'select',
+                  options: [
+                    { value: 'พร้อมใช้งาน', label: 'พร้อมใช้งาน (เปิดให้จอง)' },
+                    { value: 'ปิดปรับปรุง', label: 'ปิดปรับปรุงชั่วคราว (งดจอง)' },
+                  ],
+                },
                 { key: 'name', label: 'ชื่อห้อง', type: 'text', required: true },
                 { key: 'location', label: 'อาคาร / ชั้น', type: 'text', required: true },
                 { key: 'capacity', label: 'ความจุ (คน)', type: 'number', min: 1, max: 300 },
@@ -3589,32 +3658,90 @@ export function AdminBackOfficeModal({
                   label: 'ประเภทห้อง',
                   type: 'select',
                   options: [
-                    { value: 'Conference Room', label: 'Conference Room' },
-                    { value: 'Study Group Room', label: 'Study Group Room' },
-                    { value: 'Simulation Briefing', label: 'Simulation Briefing' },
+                    { value: 'Conference Room', label: 'Conference Room (ห้องประชุม)' },
+                    { value: 'Study Group Room', label: 'Study Group Room (ห้องติวกลุ่มย่อย)' },
+                    { value: 'Simulation Briefing', label: 'Simulation Briefing (OSCE / Sim)' },
                   ],
                 },
-                { key: 'equipment', label: 'อุปกรณ์ภายในห้อง (คั่นด้วยจุลภาค ,)', type: 'text', colSpan: 2 },
+                {
+                  key: 'recommendedFor',
+                  label: 'กิจกรรมที่แนะนำ (เช่น Grand Round, สอบ OSCE, ติวกลุ่ม)',
+                  type: 'text',
+                  colSpan: 2,
+                },
+                {
+                  key: 'description',
+                  label: 'รายละเอียดห้องและบรรยากาศ',
+                  type: 'textarea',
+                  colSpan: 2,
+                },
+                {
+                  key: 'highlights',
+                  label: 'จุดเด่น / สิ่งอำนวยความสะดวกเพิ่มเติม (บรรทัดละ 1 ข้อ)',
+                  type: 'lines',
+                },
+                {
+                  key: 'galleryUrls',
+                  label: 'ลิงก์ภาพแกลเลอรีเพิ่มเติม (URL บรรทัดละ 1 รูป)',
+                  type: 'lines',
+                },
+                {
+                  key: 'equipment',
+                  label: 'อุปกรณ์มาตรฐานภายในห้อง (คั่นด้วยจุลภาค ,)',
+                  type: 'text',
+                  colSpan: 2,
+                },
               ]}
               createDefaults={() => ({
+                roomCode: '',
+                roomStatus: 'พร้อมใช้งาน',
                 name: '',
                 location: 'อาคารศูนย์แพทยฯ ชั้น 2',
                 capacity: 20,
                 roomType: 'Conference Room',
+                photoUrl: '',
+                recommendedFor: '',
+                description: '',
+                highlights: '',
+                galleryUrls: '',
                 equipment: 'Projector, Whiteboard, Wi-Fi',
               })}
               toFormValues={(r) => ({
                 ...r,
+                roomCode: r.roomCode ?? '',
+                roomStatus: r.roomStatus ?? 'พร้อมใช้งาน',
+                photoUrl: r.photoUrl ?? '',
+                recommendedFor: r.recommendedFor ?? '',
+                description: r.description ?? '',
+                highlights: (r.highlights ?? []).join('\n'),
+                galleryUrls: (r.galleryUrls ?? []).join('\n'),
                 equipment: r.equipment.join(', '),
               })}
-              fromFormValues={(v, existing) => ({
-                id: existing?.id ?? `room-${Date.now()}`,
-                name: String(v.name).trim(),
-                location: String(v.location).trim(),
-                capacity: Number(v.capacity) || 10,
-                roomType: v.roomType as RoomResource['roomType'],
-                equipment: parseCommaList(v.equipment),
-              })}
+              fromFormValues={(v, existing) => {
+                const safePhoto = sanitizeAvatarUrlInput(String(v.photoUrl ?? ''));
+                const safeGallery = parseLines(v.galleryUrls)
+                  .map((u) => sanitizeAvatarUrlInput(u))
+                  .filter((u): u is string => Boolean(u));
+                const parsedHighlights = parseLines(v.highlights);
+                return {
+                  id: existing?.id ?? `room-${Date.now()}`,
+                  roomCode: String(v.roomCode ?? '').trim() || undefined,
+                  roomStatus:
+                    String(v.roomStatus ?? 'พร้อมใช้งาน') === 'ปิดปรับปรุง'
+                      ? 'ปิดปรับปรุง'
+                      : 'พร้อมใช้งาน',
+                  name: String(v.name).trim(),
+                  location: String(v.location).trim(),
+                  capacity: Number(v.capacity) || 10,
+                  roomType: v.roomType as RoomResource['roomType'],
+                  photoUrl: safePhoto || undefined,
+                  galleryUrls: safeGallery.length > 0 ? safeGallery : undefined,
+                  recommendedFor: String(v.recommendedFor ?? '').trim() || undefined,
+                  description: String(v.description ?? '').trim() || undefined,
+                  highlights: parsedHighlights.length > 0 ? parsedHighlights : undefined,
+                  equipment: parseCommaList(v.equipment),
+                };
+              }}
               onCreate={(item) => {
                 onSaveRooms([...rooms, item]);
                 onNotify('เพิ่มห้องประชุมใหม่เรียบร้อยแล้ว');

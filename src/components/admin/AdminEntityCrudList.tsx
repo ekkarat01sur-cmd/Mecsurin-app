@@ -285,8 +285,14 @@ export function AdminEntityCrudList<T>({
                 const currentUrl = String(value ?? '');
                 const isCover = field.imageVariant === 'cover' || field.key === 'imageUrl';
                 const previewName =
-                  String(draft.title ?? draft.fullName ?? draft.studentName ?? draft.displayName ?? '') ||
-                  'สมาชิก';
+                  String(
+                    draft.title ??
+                      draft.name ??
+                      draft.fullName ??
+                      draft.studentName ??
+                      draft.displayName ??
+                      ''
+                  ) || 'สมาชิก';
                 const activePresets = isCover ? PRESET_INSTITUTIONAL_IMAGES : PRESET_MEMBER_PORTRAITS;
 
                 return (

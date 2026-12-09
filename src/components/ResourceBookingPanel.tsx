@@ -2,8 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   AlertTriangle,
+  ArrowRight,
+  BarChart3,
   BellRing,
   BookMarked,
+  Building2,
   Calendar,
   CalendarPlus,
   CalendarRange,
@@ -14,6 +17,7 @@ import {
   DoorOpen,
   ExternalLink,
   FileText,
+  LayoutGrid,
   Lock,
   Mail,
   MapPin,
@@ -51,6 +55,7 @@ import {
   addDaysIso,
   buildGoogleCalendarUrl,
   buildTimeSlotDisplayLabel,
+  computeRoomUsageAnalytics,
   downloadBookingIcs,
   DURATION_MODE_LABELS,
   expandConsecutiveDates,
@@ -67,6 +72,9 @@ import {
   resolveCoveredTimeSlots,
   ROOM_BOOKING_STAGE_LABELS,
 } from '../utils/roomBookingUtils';
+import { ResilientImage } from './ResilientImage';
+import { RoomDetailBookingView } from './RoomDetailBookingView';
+import { RoomUsageDashboardPanel } from './RoomUsageDashboardPanel';
 
 export type NewRoomBookingInput = Omit<
   RoomBooking,
@@ -152,9 +160,16 @@ export function ResourceBookingPanel({
   onRequireLogin,
 }: ResourceBookingPanelProps) {
   const [activeSubTab, setActiveSubTab] = useState<'rooms' | 'materials'>('rooms');
-  const [roomViewMode, setRoomViewMode] = useState<'daily' | 'weekly' | 'queue'>('daily');
+  const [roomViewMode, setRoomViewMode] = useState<
+    'cards' | 'daily' | 'weekly' | 'stats' | 'queue'
+  >('cards');
+  const [selectedDetailRoomId, setSelectedDetailRoomId] = useState<string | null>(null);
+  const [detailPresetMode, setDetailPresetMode] =
+    useState<RoomBookingDurationMode>('single_slot');
+  const [detailPresetSlot, setDetailPresetSlot] = useState<string | undefined>(undefined);
   const [selectedDate, setSelectedDate] = useState<string>('2026-11-24');
   const [roomTypeFilter, setRoomTypeFilter] = useState<'all' | RoomResource['roomType']>('all');
+  const [roomSearch, setRoomSearch] = useState<string>('');
   const [bookingListFilter, setBookingListFilter] = useState<'active' | 'pending' | 'all'>('active');
   const [bookingSearch, setBookingSearch] = useState<string>('');
 
@@ -269,9 +284,44 @@ export function ResourceBookingPanel({
   }, [bookings, activeBookings, bookingListFilter, bookingSearch, rooms]);
 
   const filteredRooms = useMemo(() => {
-    if (roomTypeFilter === 'all') return rooms;
-    return rooms.filter((r) => r.roomType === roomTypeFilter);
-  }, [rooms, roomTypeFilter]);
+    const q = roomSearch.trim().toLowerCase();
+    return rooms.filter((r) => {
+      const matchType = roomTypeFilter === 'all' || r.roomType === roomTypeFilter;
+      if (!matchType) return false;
+      if (!q) return true;
+      return (
+        r.name.toLowerCase().includes(q) ||
+        (r.roomCode ?? '').toLowerCase().includes(q) ||
+        r.location.toLowerCase().includes(q) ||
+        (r.description ?? '').toLowerCase().includes(q) ||
+        r.equipment.some((eq) => eq.toLowerCase().includes(q))
+      );
+    });
+  }, [rooms, roomTypeFilter, roomSearch]);
+
+  const perRoomStatsMap = useMemo(() => {
+    const analytics = computeRoomUsageAnalytics({
+      rooms,
+      bookings,
+      allSlots: timeSlots,
+    });
+    return new Map(analytics.roomStats.map((s) => [s.room.id, s]));
+  }, [rooms, bookings, timeSlots]);
+
+  const selectedDetailRoom = useMemo(
+    () => (selectedDetailRoomId ? rooms.find((r) => r.id === selectedDetailRoomId) ?? null : null),
+    [rooms, selectedDetailRoomId]
+  );
+
+  const openRoomDetailPage = (
+    roomId: string,
+    presetMode: RoomBookingDurationMode = 'single_slot',
+    presetSlot?: string
+  ) => {
+    setDetailPresetMode(presetMode);
+    setDetailPresetSlot(presetSlot);
+    setSelectedDetailRoomId(roomId);
+  };
 
   const findBookingForSlot = (roomId: string, dateIso: string, slot: string) =>
     activeBookings.find((b) => {
@@ -331,7 +381,7 @@ export function ResourceBookingPanel({
     if (draftMultiPattern === 'weekly') {
       return expandWeeklyDates(draftDateIso, draftWeeklyCount);
     }
-    return expandConsecutiveDates(draftDateIso, draftEndDateIso, 30);
+    return expandConsecutiveDates(draftDateIso, draftEndDateIso, 180);
   }, [
     draftDurationMode,
     draftDateIso,
@@ -394,6 +444,10 @@ export function ResourceBookingPanel({
       return;
     }
     const room = rooms.find((r) => r.id === roomId);
+    if (room?.roomStatus === 'ปิดปรับปรุง') {
+      openRoomDetailPage(roomId, presetMode, timeSlot);
+      return;
+    }
     setDraftRoomId(roomId);
     setDraftDurationMode(presetMode);
     setDraftDateIso(dateIso);
@@ -449,6 +503,10 @@ export function ResourceBookingPanel({
     }
 
     const targetRoom = rooms.find((r) => r.id === draftRoomId);
+    if (targetRoom?.roomStatus === 'ปิดปรับปรุง') {
+      setBookingError('ห้องนี้กำลังปิดปรับปรุงชั่วคราว ไม่สามารถจองได้');
+      return;
+    }
     if (targetRoom && draftAttendees > targetRoom.capacity) {
       setBookingError(`จำนวนผู้เข้าร่วมเกินความจุของห้อง (${targetRoom.capacity} ที่นั่ง)`);
       return;
@@ -802,21 +860,37 @@ export function ResourceBookingPanel({
                 <option value="Simulation Briefing">ห้องเตรียม OSCE / Sim</option>
               </select>
 
+              <div className="relative">
+                <Search
+                  className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  value={roomSearch}
+                  onChange={(e) => setRoomSearch(e.target.value)}
+                  placeholder="ค้นหาชื่อห้อง อาคาร อุปกรณ์..."
+                  className="w-44 sm:w-52 pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                />
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
-                  const firstFreeRoom =
-                    filteredRooms.find((r) =>
-                      timeSlots.some((slot) => !findBookingForSlot(r.id, selectedDate, slot))
+                  const firstAvailableRoom =
+                    filteredRooms.find(
+                      (r) =>
+                        r.roomStatus !== 'ปิดปรับปรุง' &&
+                        timeSlots.some((slot) => !findBookingForSlot(r.id, selectedDate, slot))
                     ) ?? filteredRooms[0];
                   const firstFreeSlot =
-                    (firstFreeRoom &&
+                    (firstAvailableRoom &&
                       timeSlots.find(
-                        (slot) => !findBookingForSlot(firstFreeRoom.id, selectedDate, slot)
+                        (slot) => !findBookingForSlot(firstAvailableRoom.id, selectedDate, slot)
                       )) ??
                     timeSlots[0];
-                  if (firstFreeRoom) {
-                    openBookingModal(firstFreeRoom.id, selectedDate, firstFreeSlot, 'single_slot');
+                  if (firstAvailableRoom) {
+                    openRoomDetailPage(firstAvailableRoom.id, 'single_slot', firstFreeSlot);
                   }
                 }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold med-btn-primary rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
@@ -826,7 +900,7 @@ export function ResourceBookingPanel({
                 ) : (
                   <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
-                <span>{isAuthenticated ? 'จองห้องเรียน/ประชุม' : 'เข้าสู่ระบบเพื่อจองห้อง'}</span>
+                <span>{isAuthenticated ? 'เลือกห้องเพื่อจอง' : 'เข้าสู่ระบบเพื่อจองห้อง'}</span>
               </button>
 
               {isAuthenticated && filteredRooms[0] && (
@@ -1020,9 +1094,45 @@ export function ResourceBookingPanel({
             </div>
           )}
 
+          {/* Dedicated Room Detail & Direct Booking View (Hotel-Style Suite Page) */}
+          {selectedDetailRoom ? (
+            <RoomDetailBookingView
+              room={selectedDetailRoom}
+              role={role}
+              isAuthenticated={isAuthenticated}
+              currentUserName={currentUserName}
+              defaultUserEmail={defaultUserEmail}
+              timeSlots={timeSlots}
+              bookings={bookings}
+              equipmentCatalog={equipmentCatalog}
+              selectedDate={selectedDate}
+              initialPresetMode={detailPresetMode}
+              initialPresetSlot={detailPresetSlot}
+              notificationSettings={notificationSettings}
+              onBack={() => setSelectedDetailRoomId(null)}
+              onBookRoom={onBookRoom}
+              onCancelBooking={onCancelBooking}
+              onOpenQrModal={(r) => setQrModalRoom(r)}
+              onOpenAdminRooms={onOpenAdminRooms}
+              onRequireLogin={onRequireLogin}
+            />
+          ) : (
+          <>
           {/* Room View Switcher */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
+            <div className="flex flex-wrap items-center p-1 med-submenu-rail rounded-lg gap-1">
+              <button
+                type="button"
+                onClick={() => setRoomViewMode('cards')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  roomViewMode === 'cards'
+                    ? 'bg-white med-text-deep shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>เลือกห้องแบบการ์ด ({filteredRooms.length})</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setRoomViewMode('daily')}
@@ -1032,7 +1142,7 @@ export function ResourceBookingPanel({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                ตารางรายวัน (รายช่วงเวลา)
+                ตารางรายวัน
               </button>
               <button
                 type="button"
@@ -1043,7 +1153,19 @@ export function ResourceBookingPanel({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                ปฏิทิน 7 วัน (ดูภาพรวมระยะยาว)
+                ปฏิทิน 7 วัน
+              </button>
+              <button
+                type="button"
+                onClick={() => setRoomViewMode('stats')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  roomViewMode === 'stats'
+                    ? 'bg-white med-text-deep shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>แดชบอร์ดสถิติการใช้งานห้อง</span>
               </button>
               <button
                 type="button"
@@ -1054,11 +1176,11 @@ export function ResourceBookingPanel({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                คิวอนุมัติและรายการจอง ({pendingBookingsCount > 0 ? `รอตรวจ ${pendingBookingsCount}` : activeBookings.length})
+                คิวอนุมัติ ({pendingBookingsCount > 0 ? `รอ ${pendingBookingsCount}` : activeBookings.length})
               </button>
             </div>
 
-            {roomViewMode !== 'queue' && (
+            {(roomViewMode === 'daily' || roomViewMode === 'weekly') && (
               <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-emerald-100 border border-emerald-300" />
@@ -1075,6 +1197,143 @@ export function ResourceBookingPanel({
               </div>
             )}
           </div>
+
+          {/* VIEW 0: Hotel-Style Room Cards Showcase */}
+          {roomViewMode === 'cards' && (
+            <div className="space-y-4">
+              {filteredRooms.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-500 border border-dashed border-slate-300 rounded-xl">
+                  ไม่พบห้องที่ตรงกับคำค้นหาหรือตัวกรองที่เลือก
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                  {filteredRooms.map((room) => {
+                    const isMaintenance = room.roomStatus === 'ปิดปรับปรุง';
+                    const occupiedCount = timeSlots.filter((slot) =>
+                      Boolean(findBookingForSlot(room.id, selectedDate, slot))
+                    ).length;
+                    const freeCount = Math.max(0, timeSlots.length - occupiedCount);
+                    const stat = perRoomStatsMap.get(room.id);
+
+                    return (
+                      <article
+                        key={room.id}
+                        className="group rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col hover:border-[var(--portal-primary)] hover:-translate-y-0.5 hover:shadow-md transition-all"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => openRoomDetailPage(room.id)}
+                          className="relative aspect-[4/3] w-full bg-slate-100 overflow-hidden cursor-pointer text-left"
+                        >
+                          {room.photoUrl ? (
+                            <ResilientImage
+                              src={room.photoUrl}
+                              alt={room.name}
+                              fallbackTitle={room.name}
+                              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex flex-col items-center justify-center med-hero-surface text-white/90 p-5 text-center">
+                              <Building2
+                                className="w-10 h-10 mb-2 med-text-accent-soft"
+                                aria-hidden="true"
+                              />
+                              <span className="font-serif text-sm font-semibold">{room.name}</span>
+                            </div>
+                          )}
+
+                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-black/20" />
+
+                          <div className="absolute top-3 left-3 bg-slate-950/75 backdrop-blur-xs text-white text-[11px] font-mono px-2.5 py-1 rounded-md border border-white/15">
+                            {room.roomCode || ROOM_TYPE_LABELS[room.roomType]}
+                          </div>
+
+                          <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 text-white">
+                            <span className="text-[11px] font-medium flex items-center gap-1 truncate">
+                              <MapPin className="w-3 h-3 text-amber-200 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{room.location}</span>
+                            </span>
+                            <span className="text-[11px] font-semibold tabular-nums bg-black/50 px-2 py-0.5 rounded shrink-0">
+                              {room.capacity} ที่นั่ง
+                            </span>
+                          </div>
+                        </button>
+
+                        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                              <span className="font-medium med-text-primary">
+                                {ROOM_TYPE_LABELS[room.roomType]}
+                              </span>
+                              {stat && (
+                                <span className="tabular-nums text-slate-500">
+                                  ใช้งานแล้ว {stat.totalHours} ชม.
+                                </span>
+                              )}
+                            </div>
+
+                            <h3 className="font-serif text-base font-bold med-text-deep leading-snug line-clamp-1">
+                              <button
+                                type="button"
+                                onClick={() => openRoomDetailPage(room.id)}
+                                className="text-left hover:underline cursor-pointer"
+                              >
+                                {room.name}
+                              </button>
+                            </h3>
+
+                            <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                              {room.description ||
+                                room.recommendedFor ||
+                                `รองรับการจัดกิจกรรมและการเรียนการสอนสำหรับ ${room.capacity} ที่นั่ง`}
+                            </p>
+
+                            <div className="text-[11px] text-slate-500 line-clamp-1 pt-0.5">
+                              <strong className="text-slate-700">อุปกรณ์:</strong>{' '}
+                              {(room.equipment ?? []).join(' · ')}
+                            </div>
+                          </div>
+
+                          <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <div className="text-xs font-semibold tabular-nums">
+                              {isMaintenance ? (
+                                <span className="text-rose-700">ปิดปรับปรุงชั่วคราว</span>
+                              ) : freeCount > 0 ? (
+                                <span className="text-emerald-700">
+                                  ว่าง {freeCount}/{timeSlots.length} ช่วง
+                                </span>
+                              ) : (
+                                <span className="text-slate-500">เต็มแล้วในวันที่เลือก</span>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => openRoomDetailPage(room.id)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              <span>ดูรายละเอียดและจอง</span>
+                              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* VIEW 4: Per-Room Usage Statistics Dashboard */}
+          {roomViewMode === 'stats' && (
+            <RoomUsageDashboardPanel
+              rooms={rooms}
+              bookings={bookings}
+              timeSlots={timeSlots}
+              onSelectRoomDetail={(rId) => openRoomDetailPage(rId)}
+            />
+          )}
 
           {/* VIEW 1: Daily Matrix Table */}
           {roomViewMode === 'daily' && (
@@ -1098,9 +1357,13 @@ export function ResourceBookingPanel({
                     <tr key={room.id} className="align-top">
                       <td className="py-3.5 px-4 bg-white">
                         <div className="flex items-start justify-between gap-2">
-                          <div className="font-semibold text-slate-900 leading-snug">
+                          <button
+                            type="button"
+                            onClick={() => openRoomDetailPage(room.id)}
+                            className="font-semibold text-slate-900 hover:med-text-primary hover:underline text-left leading-snug cursor-pointer"
+                          >
                             {room.name}
-                          </div>
+                          </button>
                           <button
                             type="button"
                             onClick={() => setQrModalRoom(room)}
@@ -1727,6 +1990,8 @@ export function ResourceBookingPanel({
               </div>
             )}
           </div>
+          </>
+          )}
         </div>
       )}
 
@@ -2085,7 +2350,7 @@ export function ResourceBookingPanel({
                       {draftMultiPattern === 'consecutive' ? (
                         <div>
                           <label className="block text-xs font-medium text-slate-700 mb-1">
-                            วันที่สิ้นสุด (สูงสุด 30 วัน)
+                            วันที่สิ้นสุด (สูงสุด 180 วัน)
                           </label>
                           <input
                             type="date"
@@ -2108,7 +2373,7 @@ export function ResourceBookingPanel({
                             onChange={(e) => setDraftWeeklyCount(Number(e.target.value))}
                             className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg tabular-nums"
                           >
-                            {[2, 4, 6, 8, 10, 12, 16].map((w) => (
+                            {[2, 4, 6, 8, 10, 12, 16, 24, 36, 52].map((w) => (
                               <option key={w} value={w}>
                                 ต่อเนื่อง {w} สัปดาห์
                               </option>

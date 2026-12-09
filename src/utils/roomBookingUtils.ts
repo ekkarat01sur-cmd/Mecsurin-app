@@ -52,7 +52,7 @@ export function addDaysIso(isoDate: string, deltaDays: number): string {
   return `${y}-${m}-${d}`;
 }
 
-export function expandConsecutiveDates(startIso: string, endIso: string, maxDays = 30): string[] {
+export function expandConsecutiveDates(startIso: string, endIso: string, maxDays = 180): string[] {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(startIso)) return [];
   if (!/^\d{4}-\d{2}-\d{2}$/.test(endIso) || endIso < startIso) {
     return [startIso];
@@ -68,7 +68,7 @@ export function expandConsecutiveDates(startIso: string, endIso: string, maxDays
 
 export function expandWeeklyDates(startIso: string, weeksCount: number): string[] {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(startIso)) return [];
-  const safeWeeks = Math.max(1, Math.min(24, Math.round(weeksCount)));
+  const safeWeeks = Math.max(1, Math.min(52, Math.round(weeksCount)));
   const dates: string[] = [];
   for (let i = 0; i < safeWeeks; i += 1) {
     dates.push(addDaysIso(startIso, i * 7));
@@ -122,7 +122,7 @@ export function getBookingCoveredDates(
     return booking.bookingDates;
   }
   if (booking.endDateIso && booking.endDateIso > booking.dateIso) {
-    return expandConsecutiveDates(booking.dateIso, booking.endDateIso, 60);
+    return expandConsecutiveDates(booking.dateIso, booking.endDateIso, 180);
   }
   return booking.dateIso ? [booking.dateIso] : [];
 }
@@ -628,4 +628,229 @@ export function buildBatchRoomBookingReminderDigest(
     );
   });
   return { subject, body: lines.join('\n') };
+}
+
+export function parseTimeSlotDurationHours(slot: string): number {
+  const m = slot.match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+  if (!m) return 2;
+  const startMin = Number(m[1]) * 60 + Number(m[2]);
+  const endMin = Number(m[3]) * 60 + Number(m[4]);
+  const diff = (endMin - startMin) / 60;
+  return diff > 0 && diff <= 14 ? diff : 2;
+}
+
+export interface RoomUsageStatItem {
+  room: RoomResource;
+  totalBookings: number;
+  confirmedCount: number;
+  pendingCount: number;
+  cancelledOrRejectedCount: number;
+  checkedInCount: number;
+  multiDayBookingsCount: number;
+  uniqueBookedDays: number;
+  totalSlotSessions: number;
+  totalHours: number;
+  occupancyPercent: number;
+  totalAttendees: number;
+  avgAttendees: number;
+  capacityFillPercent: number;
+  peakSlot: string | null;
+  peakSlotCount: number;
+  purposeCounts: {
+    study: number;
+    conference: number;
+    osce: number;
+  };
+}
+
+export interface RoomUsageAnalyticsSummary {
+  roomStats: RoomUsageStatItem[];
+  totalBookings: number;
+  confirmedCount: number;
+  pendingCount: number;
+  totalHours: number;
+  totalSlotSessions: number;
+  totalAttendees: number;
+  avgOccupancyPercent: number;
+  topUtilizedRoom: RoomUsageStatItem | null;
+  slotDemand: Array<{ slot: string; count: number }>;
+  purposeTotals: { study: number; conference: number; osce: number };
+  benchmarkDays: number;
+}
+
+export function computeRoomUsageAnalytics(params: {
+  rooms: RoomResource[];
+  bookings: RoomBooking[];
+  allSlots: string[];
+  filterStartIso?: string;
+  filterEndIso?: string;
+}): RoomUsageAnalyticsSummary {
+  const { rooms, bookings, allSlots, filterStartIso, filterEndIso } = params;
+  const hasRange = Boolean(filterStartIso && filterEndIso && filterEndIso >= filterStartIso);
+
+  const inRangeDate = (d: string) => {
+    if (!hasRange) return true;
+    return d >= (filterStartIso as string) && d <= (filterEndIso as string);
+  };
+
+  let benchmarkDays = 14;
+  if (hasRange && filterStartIso && filterEndIso) {
+    const span = expandConsecutiveDates(filterStartIso, filterEndIso, 365).length;
+    benchmarkDays = Math.max(1, span);
+  } else {
+    const uniqueAllDates = new Set<string>();
+    for (const b of bookings) {
+      if (b.status === 'ยกเลิกแล้ว' || b.status === 'ไม่อนุมัติ') continue;
+      for (const d of getBookingCoveredDates(b)) uniqueAllDates.add(d);
+    }
+    benchmarkDays = Math.max(7, uniqueAllDates.size);
+  }
+
+  const globalSlotMap = new Map<string, number>();
+  allSlots.forEach((s) => globalSlotMap.set(s, 0));
+
+  const roomStats: RoomUsageStatItem[] = rooms.map((room) => {
+    const roomBookings = bookings.filter((b) => b.roomId === room.id);
+    let confirmedCount = 0;
+    let pendingCount = 0;
+    let cancelledOrRejectedCount = 0;
+    let checkedInCount = 0;
+    let multiDayBookingsCount = 0;
+    let totalSlotSessions = 0;
+    let totalHours = 0;
+    let totalAttendees = 0;
+    let activeAttendeeCountDivisor = 0;
+    const uniqueDaySet = new Set<string>();
+    const slotCountMap = new Map<string, number>();
+    const purposeCounts = { study: 0, conference: 0, osce: 0 };
+
+    for (const booking of roomBookings) {
+      const coveredDates = getBookingCoveredDates(booking).filter(inRangeDate);
+      if (coveredDates.length === 0) continue;
+
+      if (booking.status === 'ยกเลิกแล้ว' || booking.status === 'ไม่อนุมัติ') {
+        cancelledOrRejectedCount += 1;
+        continue;
+      }
+
+      if (booking.status === 'ยืนยันการจอง') confirmedCount += 1;
+      else if (booking.status === 'รออนุมัติ') pendingCount += 1;
+
+      if (booking.checkedInAt) checkedInCount += 1;
+      if (coveredDates.length > 1 || booking.durationMode === 'multi_day') {
+        multiDayBookingsCount += 1;
+      }
+
+      totalAttendees += Math.max(0, Number(booking.attendeesCount) || 0);
+      activeAttendeeCountDivisor += 1;
+
+      if (booking.purpose === 'กลุ่มติว / Study Group') purposeCounts.study += 1;
+      else if (booking.purpose === 'ประชุมวิชาการ / Journal Club') purposeCounts.conference += 1;
+      else purposeCounts.osce += 1;
+
+      const slots = getBookingCoveredSlots(booking, allSlots);
+      for (const d of coveredDates) {
+        uniqueDaySet.add(d);
+      }
+
+      const dayWeight = coveredDates.length;
+      for (const slot of slots) {
+        totalSlotSessions += dayWeight;
+        totalHours += parseTimeSlotDurationHours(slot) * dayWeight;
+        slotCountMap.set(slot, (slotCountMap.get(slot) ?? 0) + dayWeight);
+        globalSlotMap.set(slot, (globalSlotMap.get(slot) ?? 0) + dayWeight);
+      }
+    }
+
+    let peakSlot: string | null = null;
+    let peakSlotCount = 0;
+    for (const [slot, cnt] of slotCountMap.entries()) {
+      if (cnt > peakSlotCount) {
+        peakSlot = slot;
+        peakSlotCount = cnt;
+      }
+    }
+
+    const totalPossibleSlots = Math.max(1, benchmarkDays * Math.max(1, allSlots.length));
+    const occupancyPercent = Math.min(
+      100,
+      Math.round((totalSlotSessions / totalPossibleSlots) * 1000) / 10
+    );
+    const avgAttendees =
+      activeAttendeeCountDivisor > 0
+        ? Math.round(totalAttendees / activeAttendeeCountDivisor)
+        : 0;
+    const capacityFillPercent =
+      room.capacity > 0 ? Math.min(100, Math.round((avgAttendees / room.capacity) * 100)) : 0;
+
+    return {
+      room,
+      totalBookings: confirmedCount + pendingCount,
+      confirmedCount,
+      pendingCount,
+      cancelledOrRejectedCount,
+      checkedInCount,
+      multiDayBookingsCount,
+      uniqueBookedDays: uniqueDaySet.size,
+      totalSlotSessions,
+      totalHours: Math.round(totalHours * 10) / 10,
+      occupancyPercent,
+      totalAttendees,
+      avgAttendees,
+      capacityFillPercent,
+      peakSlot,
+      peakSlotCount,
+      purposeCounts,
+    };
+  });
+
+  const sortedByUsage = [...roomStats].sort(
+    (a, b) => b.totalHours - a.totalHours || b.totalBookings - a.totalBookings
+  );
+  const topUtilizedRoom =
+    sortedByUsage.length > 0 && sortedByUsage[0].totalSlotSessions > 0
+      ? sortedByUsage[0]
+      : null;
+
+  const totalBookings = roomStats.reduce((sum, r) => sum + r.totalBookings, 0);
+  const confirmedCount = roomStats.reduce((sum, r) => sum + r.confirmedCount, 0);
+  const pendingCount = roomStats.reduce((sum, r) => sum + r.pendingCount, 0);
+  const totalHours = Math.round(roomStats.reduce((sum, r) => sum + r.totalHours, 0) * 10) / 10;
+  const totalSlotSessions = roomStats.reduce((sum, r) => sum + r.totalSlotSessions, 0);
+  const totalAttendees = roomStats.reduce((sum, r) => sum + r.totalAttendees, 0);
+  const avgOccupancyPercent =
+    roomStats.length > 0
+      ? Math.round(
+          (roomStats.reduce((sum, r) => sum + r.occupancyPercent, 0) / roomStats.length) * 10
+        ) / 10
+      : 0;
+
+  const slotDemand = allSlots.map((slot) => ({
+    slot,
+    count: globalSlotMap.get(slot) ?? 0,
+  }));
+
+  const purposeTotals = roomStats.reduce(
+    (acc, r) => ({
+      study: acc.study + r.purposeCounts.study,
+      conference: acc.conference + r.purposeCounts.conference,
+      osce: acc.osce + r.purposeCounts.osce,
+    }),
+    { study: 0, conference: 0, osce: 0 }
+  );
+
+  return {
+    roomStats,
+    totalBookings,
+    confirmedCount,
+    pendingCount,
+    totalHours,
+    totalSlotSessions,
+    totalAttendees,
+    avgOccupancyPercent,
+    topUtilizedRoom,
+    slotDemand,
+    purposeTotals,
+    benchmarkDays,
+  };
 }

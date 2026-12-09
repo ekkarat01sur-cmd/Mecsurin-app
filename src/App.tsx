@@ -632,9 +632,32 @@ export default function App() {
     const saved = loadSavedState<CourseGrade[]>('courseGrades', INITIAL_COURSE_GRADES);
     return Array.isArray(saved) && saved.length > 0 ? saved : INITIAL_COURSE_GRADES;
   });
+  const normalizeLegacyRooms = (rawRooms: RoomResource[]): RoomResource[] => {
+    const defaultById = new Map(CLINICAL_ROOMS.map((r) => [r.id, r]));
+    return rawRooms.map((item) => {
+      const def = defaultById.get(item.id);
+      if (!def) return item;
+      const needsHydrate =
+        item.photoUrl === undefined &&
+        item.description === undefined &&
+        item.roomCode === undefined;
+      if (!needsHydrate) return item;
+      return {
+        ...def,
+        ...item,
+        roomCode: item.roomCode ?? def.roomCode,
+        photoUrl: item.photoUrl ?? def.photoUrl,
+        galleryUrls: item.galleryUrls ?? def.galleryUrls,
+        description: item.description ?? def.description,
+        highlights: item.highlights ?? def.highlights,
+        recommendedFor: item.recommendedFor ?? def.recommendedFor,
+        roomStatus: item.roomStatus ?? def.roomStatus,
+      };
+    });
+  };
   const [rooms, setRooms] = useState<RoomResource[]>(() => {
     const saved = loadSavedState<RoomResource[]>('rooms', CLINICAL_ROOMS);
-    return Array.isArray(saved) && saved.length > 0 ? saved : CLINICAL_ROOMS;
+    return Array.isArray(saved) && saved.length > 0 ? normalizeLegacyRooms(saved) : CLINICAL_ROOMS;
   });
   const [cpgProtocols, setCpgProtocols] = useState<CpgProtocol[]>(() => {
     const saved = loadSavedState<CpgProtocol[]>('cpgProtocols', SURIN_CPG_PROTOCOLS);
@@ -1184,7 +1207,7 @@ export default function App() {
         setDepartments(s.departments as ClinicalDepartment[]);
       }
       if (Array.isArray(s.rooms) && s.rooms.length > 0) {
-        setRooms(s.rooms as RoomResource[]);
+        setRooms(normalizeLegacyRooms(s.rooms as RoomResource[]));
       }
       if (Array.isArray(s.cpgProtocols) && s.cpgProtocols.length > 0) {
         setCpgProtocols(s.cpgProtocols as CpgProtocol[]);
@@ -1283,7 +1306,7 @@ export default function App() {
         setDepartments(publicSlices.departments as ClinicalDepartment[]);
       }
       if (Array.isArray(publicSlices.rooms) && publicSlices.rooms.length > 0) {
-        setRooms(publicSlices.rooms as RoomResource[]);
+        setRooms(normalizeLegacyRooms(publicSlices.rooms as RoomResource[]));
       }
       if (Array.isArray(publicSlices.roomEquipment) && publicSlices.roomEquipment.length > 0) {
         setRoomEquipment(publicSlices.roomEquipment as RoomEquipmentItem[]);
@@ -1668,7 +1691,7 @@ export default function App() {
       if (Array.isArray(s.leaveRequests) && s.leaveRequests.length > 0) setLeaveRequests(s.leaveRequests as LeaveRequest[]);
       if (Array.isArray(s.roomBookings) && s.roomBookings.length > 0) setRoomBookings(s.roomBookings as RoomBooking[]);
       if (Array.isArray(s.roomEquipment) && s.roomEquipment.length > 0) setRoomEquipment(s.roomEquipment as RoomEquipmentItem[]);
-      if (Array.isArray(s.rooms) && s.rooms.length > 0) setRooms(s.rooms as RoomResource[]);
+      if (Array.isArray(s.rooms) && s.rooms.length > 0) setRooms(normalizeLegacyRooms(s.rooms as RoomResource[]));
       if (Array.isArray(s.quotas) && s.quotas.length > 0) setQuotas(s.quotas as ProcedureQuota[]);
       if (Array.isArray(s.clinicalSkills) && s.clinicalSkills.length > 0) setClinicalSkills(s.clinicalSkills as ClinicalSkillMasteryItem[]);
       if (Array.isArray(s.logbookEntries) && s.logbookEntries.length > 0) setLogbookEntries(s.logbookEntries as LogbookEntry[]);
@@ -2912,6 +2935,11 @@ export default function App() {
     if (!authUser) {
       handleOpenAuthModal('login');
       showToast('กรุณาเข้าสู่ระบบสมาชิก ศพค. ก่อนจองห้องเรียน/ห้องประชุม');
+      return false;
+    }
+    const targetRoom = rooms.find((r) => r.id === booking.roomId);
+    if (targetRoom?.roomStatus === 'ปิดปรับปรุง') {
+      showToast(`${targetRoom.name} กำลังปิดปรับปรุงชั่วคราว ไม่สามารถทำรายการจองได้`);
       return false;
     }
     const candidateDates = getBookingCoveredDates(booking);

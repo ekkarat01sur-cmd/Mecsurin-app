@@ -139,6 +139,11 @@ export const INSTITUTIONAL_GALLERY_ASSETS = {
   clinicalSim: IMAGE_ASSETS.clinicalSkillsSim,
   wardRound: IMAGE_ASSETS.wardRoundTeaching,
   libraryStudy: IMAGE_ASSETS.medicalLibraryStudy,
+  roomGrandConference: `${ASSET_BASE}src/assets/images/room_grand_conference_hall_1796809174510.jpg`,
+  roomSeminarSuite: `${ASSET_BASE}src/assets/images/room_seminar_suite_1796809177108.jpg`,
+  roomStudyPodA: `${ASSET_BASE}src/assets/images/room_study_pod_alpha_1796809175289.jpg`,
+  roomStudyPodB: `${ASSET_BASE}src/assets/images/room_study_pod_beta_1796809175092.jpg`,
+  roomOsceSim: `${ASSET_BASE}src/assets/images/room_osce_sim_briefing_1796809175886.jpg`,
 } as const;
 
 export const HERO_COVER_SLIDES: HeroCoverSlide[] = [
@@ -193,6 +198,11 @@ export const PRESET_INSTITUTIONAL_IMAGES: Array<{ label: string; url: string }> 
   { label: 'การสอนหัตถการกู้ชีพในห้องฝึก', url: INSTITUTIONAL_GALLERY_ASSETS.simTraumaChestLecture },
   { label: 'โปสเตอร์อบรม Simulation', url: INSTITUTIONAL_GALLERY_ASSETS.simulationPoster },
   { label: 'ห้องสมุดทางการแพทย์', url: INSTITUTIONAL_GALLERY_ASSETS.libraryStudy },
+  { label: 'ห้องประชุมใหญ่ (60 ที่นั่ง)', url: INSTITUTIONAL_GALLERY_ASSETS.roomGrandConference },
+  { label: 'ห้องสัมมนา 2 ศูนย์แพทยฯ', url: INSTITUTIONAL_GALLERY_ASSETS.roomSeminarSuite },
+  { label: 'ห้องติวกลุ่มย่อย Study Pod A', url: INSTITUTIONAL_GALLERY_ASSETS.roomStudyPodA },
+  { label: 'ห้องติวกลุ่มย่อย Study Pod B', url: INSTITUTIONAL_GALLERY_ASSETS.roomStudyPodB },
+  { label: 'ห้องเตรียมสอบ OSCE / Sim', url: INSTITUTIONAL_GALLERY_ASSETS.roomOsceSim },
 ];
 
 export const INITIAL_ORG_PROFILE: OrganizationProfileConfig = {

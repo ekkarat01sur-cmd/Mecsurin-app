@@ -412,13 +412,22 @@ export interface ClinicalSkillMasteryItem {
   validatedAt?: string;
 }
 
+export type RoomAvailabilityStatus = 'พร้อมใช้งาน' | 'ปิดปรับปรุง';
+
 export interface RoomResource {
   id: string;
+  roomCode?: string;
   name: string;
   location: string;
   capacity: number;
   roomType: 'Conference Room' | 'Study Group Room' | 'Simulation Briefing';
   equipment: string[];
+  photoUrl?: string;
+  galleryUrls?: string[];
+  description?: string;
+  highlights?: string[];
+  recommendedFor?: string;
+  roomStatus?: RoomAvailabilityStatus;
 }
 
 export type RoomBookingDurationMode =
