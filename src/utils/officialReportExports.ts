@@ -80,12 +80,14 @@ function drawInstitutionalBanner(
 ): number {
   let y = MARGIN_TOP;
 
-  // Navy top accent bar
-  ctx.fillStyle = '#0F2A4A';
+  // MOPH Jade & Champagne Gold top accent bar
+  ctx.fillStyle = '#032C22';
   ctx.fillRect(MARGIN_X, y, CONTENT_W, 8);
-  y += 28;
+  ctx.fillStyle = '#C89B3C';
+  ctx.fillRect(MARGIN_X, y + 8, CONTENT_W, 3);
+  y += 30;
 
-  ctx.fillStyle = '#0F766E';
+  ctx.fillStyle = '#006B52';
   ctx.font = `600 18px ${FONT_SANS}`;
   ctx.textAlign = 'left';
   ctx.fillText(
@@ -262,7 +264,7 @@ function renderPaginatedTablePdf<T>(options: {
       ctx.font = `500 15px ${FONT_SANS}`;
       ctx.fillText(fitText(ctx, box.label, boxW - 24), bx + 14, y + 25);
 
-      ctx.fillStyle = box.accent ?? '#0F2A4A';
+      ctx.fillStyle = box.accent ?? '#032C22';
       ctx.font = `700 24px ${FONT_SANS}`;
       ctx.fillText(fitText(ctx, box.value, boxW - 24), bx + 14, y + 57);
     });
@@ -281,7 +283,7 @@ function renderPaginatedTablePdf<T>(options: {
 
   const drawTableHeader = (currentCtx: CanvasRenderingContext2D, topY: number): number => {
     const headerH = 40;
-    currentCtx.fillStyle = '#0F2A4A';
+    currentCtx.fillStyle = '#032C22';
     currentCtx.fillRect(MARGIN_X, topY, CONTENT_W, headerH);
 
     currentCtx.fillStyle = '#FFFFFF';
@@ -411,7 +413,7 @@ export async function exportGradeReportPdf(params: {
       align: 'center',
       mono: true,
       getValue: (r) => r.res.grade,
-      getColor: (r) => (r.res.passed ? '#0F2A4A' : '#B91C1C'),
+      getColor: (r) => (r.res.passed ? '#032C22' : '#B91C1C'),
     },
     {
       header: 'ผลการพิจารณา MPL',
@@ -434,7 +436,7 @@ export async function exportGradeReportPdf(params: {
       {
         label: 'ไม่ผ่านเกณฑ์ / แก้ไข',
         value: `${evaluated.length - passCount} คน`,
-        accent: evaluated.length - passCount > 0 ? '#B91C1C' : '#0F2A4A',
+        accent: evaluated.length - passCount > 0 ? '#B91C1C' : '#032C22',
       },
       { label: 'คะแนนเฉลี่ยรวมทั้งกลุ่ม', value: `${avgScore}%` },
     ],
@@ -942,7 +944,7 @@ export function exportDutyRosterPdf(params: {
           : s.swapStatus === 'approved'
             ? '#047857'
             : s.checkedInAt
-              ? '#0369A1'
+              ? '#006B52'
               : '#334155',
     },
   ];
@@ -954,7 +956,7 @@ export function exportDutyRosterPdf(params: {
     generatedBy,
     summaryBoxes: [
       { label: 'จำนวนเวรในเดือนนี้', value: `${shifts.length} เวร` },
-      { label: 'ลงเวลาขึ้นเวรแล้ว', value: `${checkedInCount} เวร`, accent: '#0369A1' },
+      { label: 'ลงเวลาขึ้นเวรแล้ว', value: `${checkedInCount} เวร`, accent: '#006B52' },
       { label: 'รออนุมัติแลกเวร', value: `${swapRequestedCount} คำขอ`, accent: '#B45309' },
       { label: 'อนุมัติแลกเวรแล้ว', value: `${swapApprovedCount} รายการ`, accent: '#047857' },
     ],
@@ -975,7 +977,7 @@ function drawSectionHeading(
   label: string,
   sublabel?: string
 ): number {
-  ctx.fillStyle = '#0F2A4A';
+  ctx.fillStyle = '#006B52';
   ctx.fillRect(MARGIN_X, y, 6, 24);
   ctx.fillStyle = '#0F172A';
   ctx.font = `700 18px ${FONT_SANS}`;
@@ -1006,7 +1008,7 @@ function drawCompactTable<T>(
 
   const drawHeader = (targetCtx: CanvasRenderingContext2D, topY: number): number => {
     const headerH = 36;
-    targetCtx.fillStyle = '#0F2A4A';
+    targetCtx.fillStyle = '#032C22';
     targetCtx.fillRect(MARGIN_X, topY, CONTENT_W, headerH);
     targetCtx.fillStyle = '#FFFFFF';
     targetCtx.font = `600 14px ${FONT_SANS}`;
@@ -1225,9 +1227,9 @@ export async function exportStudentPortfolioPdf(params: {
 
   // Student summary metrics row
   const summaryBoxes = [
-    { label: 'เกรดเฉลี่ยสะสม (GPAX)', value: gpax, accent: '#0F2A4A' },
-    { label: 'คะแนน OSCE รวม', value: `${oscePct}% (${osceTotal}/${osceMax})`, accent: '#0F766E' },
-    { label: 'หัตถการบังคับสะสม', value: `${quotaPct}% (${quotaDone}/${quotaTotal})`, accent: '#1D4ED8' },
+    { label: 'เกรดเฉลี่ยสะสม (GPAX)', value: gpax, accent: '#032C22' },
+    { label: 'คะแนน OSCE รวม', value: `${oscePct}% (${osceTotal}/${osceMax})`, accent: '#006B52' },
+    { label: 'หัตถการบังคับสะสม', value: `${quotaPct}% (${quotaDone}/${quotaTotal})`, accent: '#047857' },
     { label: 'ชั่วโมงฝึกปฏิบัติจริง', value: `${totalPracticeHours} ชม.`, accent: '#B45309' },
   ];
   const gap = 14;

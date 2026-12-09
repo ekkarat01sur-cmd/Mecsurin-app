@@ -195,10 +195,10 @@ export function PreceptorFeedbackPanel({
 
   return (
     <div className="space-y-8">
-      <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="clinical-surface rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-            <MessageSquareHeart className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+          <h2 className="text-lg font-semibold med-text-deep flex items-center gap-2">
+            <MessageSquareHeart className="w-5 h-5 med-text-primary" aria-hidden="true" />
             ระบบประเมินอาจารย์แพทย์และหลักสูตรแบบไม่ระบุตัวตน (WFME Two-Way QA)
           </h2>
           <p className="text-xs text-slate-500 mt-1">
@@ -206,9 +206,9 @@ export function PreceptorFeedbackPanel({
           </p>
         </div>
 
-        <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 text-right shrink-0">
+        <div className="med-soft-panel rounded-lg px-4 py-2.5 text-right shrink-0">
           <div className="text-xs text-slate-500">คะแนนความพึงพอใจรวม</div>
-          <div className="text-xl font-bold text-[#0F2A4A] tabular-nums">
+          <div className="text-xl font-bold med-text-deep tabular-nums">
             {dimensionAverages.overall.toFixed(2)} / 5.00
           </div>
         </div>
@@ -216,11 +216,11 @@ export function PreceptorFeedbackPanel({
 
       {/* Aggregated Analytics Breakdown */}
       {canViewAnalytics && (
-        <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <section className="clinical-surface rounded-2xl p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b med-soft-divider pb-4">
             <div>
-              <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                <BarChart3 className="w-4.5 h-4.5 text-[#0D9488]" aria-hidden="true" />
+              <h3 className="text-base font-semibold med-text-deep flex items-center gap-2">
+                <BarChart3 className="w-4.5 h-4.5 med-text-primary" aria-hidden="true" />
                 ผลวิเคราะห์คุณภาพการสอนรายด้านและรายกลุ่มงาน (QA Analytics)
               </h3>
               <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
@@ -264,13 +264,13 @@ export function PreceptorFeedbackPanel({
                   <div key={dim.label} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-700 font-medium">{dim.label}</span>
-                      <span className="font-semibold text-[#0F2A4A] tabular-nums">
+                      <span className="font-semibold med-text-deep tabular-nums">
                         {dim.value.toFixed(2)} / 5.00
                       </span>
                     </div>
                     <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#0D9488] rounded-full"
+                        className="h-full med-bg-primary rounded-full"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -293,7 +293,7 @@ export function PreceptorFeedbackPanel({
                           {item.count} แบบประเมิน
                         </div>
                       </div>
-                      <div className="font-bold text-[#0F2A4A] tabular-nums shrink-0">
+                      <div className="font-bold med-text-deep tabular-nums shrink-0">
                         {item.avg.toFixed(2)}
                       </div>
                     </div>
@@ -309,7 +309,7 @@ export function PreceptorFeedbackPanel({
         {/* Submit Anonymous Evaluation Form */}
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+          className="lg:col-span-5 clinical-surface rounded-2xl p-6 space-y-4"
         >
           <div className="flex items-center justify-between border-b border-slate-200 pb-3">
             <h3 className="text-base font-semibold text-slate-900">
@@ -389,7 +389,7 @@ export function PreceptorFeedbackPanel({
                         onClick={() => item.setter(score)}
                         className={`w-7 h-7 rounded-md font-semibold tabular-nums cursor-pointer transition-colors ${
                           item.val >= score
-                            ? 'bg-[#0F2A4A] text-white'
+                            ? 'med-bg-deep text-white'
                             : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                         }`}
                       >
@@ -417,16 +417,16 @@ export function PreceptorFeedbackPanel({
 
           <button
             type="submit"
-            className="w-full py-2.5 text-sm font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer"
+            className="w-full py-2.5 text-sm font-medium med-btn-primary rounded-lg cursor-pointer"
           >
             ส่งแบบประเมินแบบไม่ระบุตัวตน (Anonymous)
           </button>
         </form>
 
         {/* Aggregated Feedback Feed */}
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-            <h3 className="text-base font-semibold text-slate-900">
+        <div className="lg:col-span-7 clinical-surface rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between border-b med-soft-divider pb-3">
+            <h3 className="text-base font-semibold med-text-deep">
               ข้อเสนอแนะเชิงสร้างสรรค์ล่าสุด ({filteredFeedbacks.length} รายการ)
             </h3>
             <span className="text-xs text-slate-500">
@@ -435,9 +435,9 @@ export function PreceptorFeedbackPanel({
           </div>
 
           {!commentStreamAllowed ? (
-            <div className="p-6 bg-slate-50 border border-slate-200 rounded-lg text-center space-y-2">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F2A4A]">
-                <Lock className="w-4 h-4 text-[#0D9488]" aria-hidden="true" />
+            <div className="p-6 med-soft-panel rounded-lg text-center space-y-2">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold med-text-deep">
+                <Lock className="w-4 h-4 med-text-primary" aria-hidden="true" />
                 คุ้มครองความเป็นส่วนตัวผู้ประเมิน (Anonymity Threshold)
               </div>
               <p className="text-xs text-slate-600 max-w-md mx-auto">

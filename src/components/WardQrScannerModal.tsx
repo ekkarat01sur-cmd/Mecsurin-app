@@ -513,7 +513,7 @@ export function WardQrScannerModal({
             const dataUrl = await QRCode.toDataURL(serializeWardQr(st), {
               width: 220,
               margin: 2,
-              color: { dark: '#0F2A4A', light: '#FFFFFF' },
+              color: { dark: '#032C22', light: '#FFFFFF' },
             });
             return [st.wardCode, dataUrl] as const;
           })
@@ -523,7 +523,7 @@ export function WardQrScannerModal({
             const dataUrl = await QRCode.toDataURL(serializeBedsideQr(bp), {
               width: 220,
               margin: 2,
-              color: { dark: '#0F766E', light: '#FFFFFF' },
+              color: { dark: '#006B52', light: '#FFFFFF' },
             });
             return [bp.bedsideCode, dataUrl] as const;
           })
@@ -534,7 +534,7 @@ export function WardQrScannerModal({
               width: 220,
               margin: 2,
               color: {
-                dark: fq.kind === 'procedure' ? '#0F766E' : '#091A32',
+                dark: fq.kind === 'procedure' ? '#006B52' : '#032C22',
                 light: '#FFFFFF',
               },
             });
@@ -657,23 +657,23 @@ export function WardQrScannerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="ระบบสแกน QR Code เข้าหอผู้ป่วยและข้างเตียงผู้ป่วย"
     >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-white border med-border-soft rounded-xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 bg-slate-50/70">
+        <div className="px-6 py-4 flex items-center justify-between gap-4 med-modal-header">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-[#0F2A4A] text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-white/15 border border-white/25 med-text-accent-soft flex items-center justify-center shrink-0">
               <QrCode className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-slate-900 truncate">
+              <h2 className="text-lg font-semibold text-white truncate">
                 สแกน QR Code เข้าหอผู้ป่วย ข้างเตียงผู้ป่วย และราวด์วอร์ด
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5 truncate">
+              <p className="text-xs text-white/80 mt-0.5 truncate">
                 ผู้ลงเวลา: {currentStudentName} · รองรับทั้งลงเวลาขึ้นเวรหอผู้ป่วย และบันทึกเคสข้างเตียงพร้อม Clinical Reflection
               </p>
             </div>
@@ -685,23 +685,24 @@ export function WardQrScannerModal({
               stopCamera();
               onClose();
             }}
-            className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 cursor-pointer shrink-0"
+            className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
             aria-label="ปิดหน้าต่างสแกน QR"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
+        <div className="med-gold-hairline shrink-0" aria-hidden="true" />
 
         {/* Sub-tab Switcher */}
-        <div className="px-6 py-3 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
+        <div className="px-6 py-3 border-b med-soft-divider bg-white flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
             <button
               type="button"
               onClick={() => setActiveMode('scan')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeMode === 'scan'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'med-submenu-active'
+                  : 'text-slate-600 med-hover-text-deep'
               }`}
             >
               <ScanLine className="w-3.5 h-3.5" aria-hidden="true" />
@@ -712,8 +713,8 @@ export function WardQrScannerModal({
               onClick={() => setActiveMode('stations')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeMode === 'stations'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'med-submenu-active'
+                  : 'text-slate-600 med-hover-text-deep'
               }`}
             >
               <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
@@ -736,7 +737,7 @@ export function WardQrScannerModal({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Camera Scanner Box */}
               <div className="lg:col-span-6 space-y-3">
-                <div className="relative aspect-[4/3] bg-slate-950 rounded-xl overflow-hidden border border-slate-200 flex items-center justify-center">
+                <div className="relative aspect-[4/3] med-bg-deep rounded-xl overflow-hidden border med-border-soft flex items-center justify-center">
                   <video
                     ref={videoRef}
                     muted
@@ -748,20 +749,20 @@ export function WardQrScannerModal({
                   {cameraActive ? (
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                       <div className="w-52 h-52 sm:w-60 sm:h-60 relative">
-                        <span className="absolute top-0 left-0 w-7 h-7 border-t-4 border-l-4 border-teal-400 rounded-tl-md" />
-                        <span className="absolute top-0 right-0 w-7 h-7 border-t-4 border-r-4 border-teal-400 rounded-tr-md" />
-                        <span className="absolute bottom-0 left-0 w-7 h-7 border-b-4 border-l-4 border-teal-400 rounded-bl-md" />
-                        <span className="absolute bottom-0 right-0 w-7 h-7 border-b-4 border-r-4 border-teal-400 rounded-br-md" />
+                        <span className="absolute top-0 left-0 w-7 h-7 border-t-4 border-l-4 border-[var(--portal-accent-vivid)] rounded-tl-md" />
+                        <span className="absolute top-0 right-0 w-7 h-7 border-t-4 border-r-4 border-[var(--portal-accent-vivid)] rounded-tr-md" />
+                        <span className="absolute bottom-0 left-0 w-7 h-7 border-b-4 border-l-4 border-[var(--portal-accent-vivid)] rounded-bl-md" />
+                        <span className="absolute bottom-0 right-0 w-7 h-7 border-b-4 border-r-4 border-[var(--portal-accent-vivid)] rounded-br-md" />
                       </div>
                       <div className="absolute bottom-3 inset-x-0 text-center">
-                        <span className="inline-block px-3 py-1 rounded-md bg-slate-950/75 text-white text-xs">
+                        <span className="inline-block px-3 py-1 rounded-md bg-[var(--portal-deep)]/80 text-white text-xs">
                           วาง QR ประจำหอผู้ป่วย หรือ QR ข้างเตียงให้อยู่ภายในกรอบ
                         </span>
                       </div>
                     </div>
                   ) : (
                     <div className="p-6 text-center space-y-3 max-w-sm">
-                      <div className="w-12 h-12 rounded-xl bg-slate-800 text-teal-400 flex items-center justify-center mx-auto">
+                      <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 med-text-accent-soft flex items-center justify-center mx-auto">
                         {cameraError ? (
                           <VideoOff className="w-6 h-6" aria-hidden="true" />
                         ) : (
@@ -773,14 +774,14 @@ export function WardQrScannerModal({
                           ? 'ไม่สามารถเปิดกล้องถ่ายภาพได้'
                           : 'พร้อมสแกน QR Code หอผู้ป่วยหรือข้างเตียง'}
                       </div>
-                      <p className="text-xs text-slate-300 leading-relaxed">
+                      <p className="text-xs text-white/75 leading-relaxed">
                         {cameraError ??
                           'สแกนป้าย QR ประจำหอผู้ป่วยเพื่อลงเวลา หรือสแกน QR ข้างเตียง/ราวด์วอร์ดเพื่อเข้าเคสและจดบันทึก Reflection'}
                       </p>
                       <button
                         type="button"
                         onClick={() => void startCamera(facingMode)}
-                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold med-cta-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <Camera className="w-4 h-4" aria-hidden="true" />
                         <span>เปิดกล้องสแกน QR</span>
@@ -822,7 +823,7 @@ export function WardQrScannerModal({
                       <button
                         type="button"
                         onClick={() => void startCamera(facingMode)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2A4A] bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-text-deep med-bg-soft med-hover-soft border med-border-soft rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <Camera className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>เปิดกล้องถ่ายภาพสด</span>
@@ -845,7 +846,7 @@ export function WardQrScannerModal({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-text-deep bg-white border med-border-soft rounded-lg med-hover-soft cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>อัปโหลดรูปภาพ QR Code</span>
@@ -854,10 +855,10 @@ export function WardQrScannerModal({
                 </div>
 
                 {/* Quick Bedside QR Presets for Immediate Testing */}
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+                <div className="med-soft-panel rounded-xl p-3.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                      <BedDouble className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
+                    <span className="text-xs font-semibold med-text-deep flex items-center gap-1.5">
+                      <BedDouble className="w-3.5 h-3.5 med-text-primary" aria-hidden="true" />
                       ทดสอบสแกน QR ข้างเตียง / ราวด์วอร์ดด่วน
                     </span>
                     <button
@@ -866,7 +867,7 @@ export function WardQrScannerModal({
                         setStationCategory('bedside');
                         setActiveMode('stations');
                       }}
-                      className="text-[11px] font-medium text-[#0F2A4A] hover:underline cursor-pointer"
+                      className="text-[11px] font-medium med-text-primary hover:underline cursor-pointer"
                     >
                       ดูป้าย QR ทั้งหมด →
                     </button>
@@ -877,7 +878,7 @@ export function WardQrScannerModal({
                         key={preset.bedsideCode}
                         type="button"
                         onClick={() => handleSimulateBedsideScan(preset)}
-                        className="px-2.5 py-1.5 text-[11px] font-medium text-[#0F2A4A] bg-white border border-slate-300 rounded-md hover:bg-teal-50 hover:border-teal-300 cursor-pointer whitespace-nowrap shrink-0"
+                        className="px-2.5 py-1.5 text-[11px] font-medium med-text-deep bg-white border med-border-soft rounded-md med-hover-soft cursor-pointer whitespace-nowrap shrink-0"
                       >
                         {preset.bedsideCode} · {preset.diagnosis.split(' ')[0]}
                       </button>
@@ -970,56 +971,56 @@ export function WardQrScannerModal({
                           stopCamera();
                           onClose();
                         }}
-                        className="px-3 py-1.5 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
+                        className="px-3 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                       >
                         เสร็จสิ้น
                       </button>
                     </div>
                   </div>
                 ) : lastBedsideResult ? (
-                  <div className="border border-teal-200 bg-teal-50/50 rounded-xl p-5 space-y-4">
+                  <div className="med-soft-panel rounded-xl p-5 space-y-4">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="inline-flex items-center gap-2 text-teal-900 font-semibold text-sm">
-                        <Stethoscope className="w-5 h-5 text-[#0F766E] shrink-0" aria-hidden="true" />
+                      <div className="inline-flex items-center gap-2 med-text-deep font-semibold text-sm">
+                        <Stethoscope className="w-5 h-5 med-text-primary shrink-0" aria-hidden="true" />
                         <span>
                           {lastBedsideResult.scanKind === 'ward_round'
                             ? 'เข้าสู่การราวด์วอร์ดสำเร็จ (Ward Round Check-in)'
                             : 'เข้าสู่เคสผู้ป่วยข้างเตียงสำเร็จ (Bedside Case Check-in)'}
                         </span>
                       </div>
-                      <span className="font-mono text-xs font-semibold text-teal-900 bg-white border border-teal-200 px-2 py-0.5 rounded tabular-nums shrink-0">
+                      <span className="font-mono text-xs font-semibold med-soft-chip border px-2 py-0.5 rounded tabular-nums shrink-0">
                         {lastBedsideResult.checkedInAt}
                       </span>
                     </div>
 
-                    <dl className="space-y-1.5 text-xs border-t border-teal-200/80 pt-3">
+                    <dl className="space-y-1.5 text-xs border-t med-soft-divider pt-3">
                       <div className="flex justify-between gap-2">
-                        <dt className="text-teal-800">รหัสเคส / จุดสแกน</dt>
+                        <dt className="med-text-primary">รหัสเคส / จุดสแกน</dt>
                         <dd className="font-mono font-semibold text-slate-900">
                           {lastBedsideResult.caseCode} · {lastBedsideResult.bedsideCode}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <dt className="text-teal-800">หอผู้ป่วย / เตียง</dt>
+                        <dt className="med-text-primary">หอผู้ป่วย / เตียง</dt>
                         <dd className="font-medium text-slate-900 text-right">
                           {lastBedsideResult.wardOrUnit} ({lastBedsideResult.bedOrRoom})
                         </dd>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <dt className="text-teal-800">การวินิจฉัย (ICD-10)</dt>
-                        <dd className="font-semibold text-[#0F2A4A] text-right">
+                        <dt className="med-text-primary">การวินิจฉัย (ICD-10)</dt>
+                        <dd className="font-semibold med-text-deep text-right">
                           {lastBedsideResult.diagnosis} ({lastBedsideResult.icd10})
                         </dd>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <dt className="text-teal-800">อาจารย์ผู้ดูแล</dt>
+                        <dt className="med-text-primary">อาจารย์ผู้ดูแล</dt>
                         <dd className="text-slate-900 text-right">
                           {lastBedsideResult.supervisingStaff}
                         </dd>
                       </div>
                     </dl>
 
-                    <div className="bg-white border border-teal-200/80 rounded-lg p-3 text-xs text-slate-700 leading-relaxed">
+                    <div className="bg-white border med-border-soft rounded-lg p-3 text-xs text-slate-700 leading-relaxed">
                       <span className="font-semibold text-slate-900">ข้อมูลผู้ป่วยโดยย่อ: </span>
                       {lastBedsideResult.patientSummary}
                     </div>
@@ -1045,8 +1046,8 @@ export function WardQrScannerModal({
                         className="bg-white border border-slate-200 rounded-xl p-4 space-y-3"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <h4 className="text-xs sm:text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-                            <ClipboardPenLine className="w-4 h-4 text-[#0F2A4A]" aria-hidden="true" />
+                          <h4 className="text-xs sm:text-sm font-semibold med-text-deep flex items-center gap-1.5">
+                            <ClipboardPenLine className="w-4 h-4 med-text-primary" aria-hidden="true" />
                             <span>บันทึก Reflection / Case Note ด่วนข้างเตียง</span>
                           </h4>
                           <span className="text-[11px] text-slate-500">บังคับระบุบันทึก</span>
@@ -1102,7 +1103,7 @@ export function WardQrScannerModal({
                             type="checkbox"
                             checked={syncToLogbook}
                             onChange={(e) => setSyncToLogbook(e.target.checked)}
-                            className="rounded border-slate-300 text-[#0F2A4A] focus:ring-[#0F2A4A]"
+                            className="rounded border-slate-300 med-accent-input"
                           />
                           <span>ส่งบันทึกเคสนี้เข้าสู่ E-Logbook เพื่อรออาจารย์รับรองอัตโนมัติ</span>
                         </label>
@@ -1110,7 +1111,7 @@ export function WardQrScannerModal({
                         <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                           <button
                             type="submit"
-                            className="px-4 py-2 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                            className="px-4 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                           >
                             บันทึก Reflection / Case Note
                           </button>
@@ -1126,7 +1127,7 @@ export function WardQrScannerModal({
                           lastDecodedRawRef.current = '';
                           void startCamera(facingMode);
                         }}
-                        className="px-3 py-1.5 text-xs font-medium text-teal-900 bg-white border border-teal-300 rounded-lg hover:bg-teal-100 cursor-pointer whitespace-nowrap shrink-0"
+                        className="px-3 py-1.5 text-xs font-medium med-text-deep bg-white border med-border-soft rounded-lg med-hover-soft cursor-pointer whitespace-nowrap shrink-0"
                       >
                         สแกนเคสถัดไป
                       </button>
@@ -1136,7 +1137,7 @@ export function WardQrScannerModal({
                           stopCamera();
                           onClose();
                         }}
-                        className="px-3 py-1.5 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
+                        className="px-3 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                       >
                         เสร็จสิ้นและกลับหน้าหลักสูตร
                       </button>
@@ -1207,15 +1208,15 @@ export function WardQrScannerModal({
                           stopCamera();
                           onClose();
                         }}
-                        className="px-3 py-1.5 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
+                        className="px-3 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                       >
                         กลับไปดูตารางเวร
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-3">
-                    <h3 className="text-sm font-semibold text-slate-900">
+                  <div className="med-soft-panel rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-semibold med-text-deep">
                       ขั้นตอนการสแกน QR เข้าหอผู้ป่วยและข้างเตียงผู้ป่วย
                     </h3>
                     <ol className="space-y-2 text-xs text-slate-600 list-decimal list-inside leading-relaxed">
@@ -1229,14 +1230,14 @@ export function WardQrScannerModal({
                         <strong>บันทึก Reflection ด่วน:</strong> หลังสแกน QR ข้างเตียง ระบบจะเปิดช่องให้บันทึก Clinical Reflection / Case Note และส่งเข้า E-Logbook ได้ทันที
                       </li>
                     </ol>
-                    <div className="pt-2 border-t border-slate-200 text-xs text-slate-500 flex flex-wrap gap-3">
+                    <div className="pt-2 border-t med-soft-divider text-xs text-slate-500 flex flex-wrap gap-3">
                       <button
                         type="button"
                         onClick={() => {
                           setStationCategory('bedside');
                           setActiveMode('stations');
                         }}
-                        className="text-[#0F766E] font-medium hover:underline cursor-pointer"
+                        className="med-text-primary font-medium hover:underline cursor-pointer"
                       >
                         เปิดคลัง QR ข้างเตียง / ราวด์วอร์ด →
                       </button>
@@ -1246,7 +1247,7 @@ export function WardQrScannerModal({
                           setStationCategory('ward');
                           setActiveMode('stations');
                         }}
-                        className="text-[#0F2A4A] font-medium hover:underline cursor-pointer"
+                        className="med-text-deep font-medium hover:underline cursor-pointer"
                       >
                         เปิดคลัง QR หอผู้ป่วย →
                       </button>
@@ -1258,14 +1259,14 @@ export function WardQrScannerModal({
           ) : (
             <div className="space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="inline-flex flex-wrap items-center p-1 bg-slate-100 border border-slate-200 rounded-lg self-start">
+                <div className="inline-flex flex-wrap items-center p-1 med-submenu-rail rounded-lg self-start">
                   <button
                     type="button"
                     onClick={() => setStationCategory('faculty')}
                     className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       stationCategory === 'faculty'
-                        ? 'bg-white text-[#091A32] shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'med-submenu-active'
+                        : 'text-slate-600 med-hover-text-deep'
                     }`}
                   >
                     QR อาจารย์สร้าง ({activeFacultyQrStations.length})
@@ -1275,8 +1276,8 @@ export function WardQrScannerModal({
                     onClick={() => setStationCategory('bedside')}
                     className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       stationCategory === 'bedside'
-                        ? 'bg-white text-[#0F766E] shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'med-submenu-active'
+                        : 'text-slate-600 med-hover-text-deep'
                     }`}
                   >
                     QR ข้างเตียง & ราวด์วอร์ด ({BEDSIDE_CASE_PRESETS.length})
@@ -1286,8 +1287,8 @@ export function WardQrScannerModal({
                     onClick={() => setStationCategory('ward')}
                     className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       stationCategory === 'ward'
-                        ? 'bg-white text-[#0F2A4A] shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'med-submenu-active'
+                        : 'text-slate-600 med-hover-text-deep'
                     }`}
                   >
                     QR เคาน์เตอร์หอผู้ป่วย ({stationsList.length})
@@ -1303,7 +1304,7 @@ export function WardQrScannerModal({
                         onClose();
                         onOpenFacultyQrGenerator();
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#0F766E] rounded-lg hover:bg-[#0D625C] cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-cta-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>สร้าง QR ใหม่ (อาจารย์)</span>
@@ -1312,7 +1313,7 @@ export function WardQrScannerModal({
                   <button
                     type="button"
                     onClick={() => setActiveMode('scan')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <ScanLine className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>กลับไปหน้าสแกน QR</span>
@@ -1331,7 +1332,7 @@ export function WardQrScannerModal({
                           onClose();
                           onOpenFacultyQrGenerator();
                         }}
-                        className="px-3.5 py-2 text-xs font-medium text-white bg-[#0F766E] rounded-lg cursor-pointer"
+                        className="px-3.5 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer"
                       >
                         เปิดเครื่องมือสร้าง QR สำหรับอาจารย์
                       </button>
@@ -1344,11 +1345,11 @@ export function WardQrScannerModal({
                       return (
                         <div
                           key={fq.id}
-                          className="border border-slate-200 rounded-xl p-4 bg-white flex flex-col justify-between gap-3"
+                          className="border med-border-soft rounded-xl p-4 bg-white flex flex-col justify-between gap-3"
                         >
                           <div className="space-y-1">
                             <div className="flex items-center justify-between gap-2 text-[11px]">
-                              <span className="font-mono font-semibold text-[#0F766E]">
+                              <span className="font-mono font-semibold med-text-primary">
                                 {fq.code}
                               </span>
                               <span className="text-slate-500">
@@ -1387,7 +1388,7 @@ export function WardQrScannerModal({
                                 setActiveMode('scan');
                                 handleDecodedPayload(serializeFacultyStationQr(fq));
                               }}
-                              className="inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                              className="inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <ScanLine className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>เช็กอินทันที</span>
@@ -1402,7 +1403,7 @@ export function WardQrScannerModal({
                                 link.click();
                               }}
                               disabled={!qrUrl}
-                              className="inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-medium text-[#0F2A4A] bg-slate-50 border border-slate-300 rounded-lg hover:bg-slate-100 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                              className="inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-medium med-text-deep med-bg-soft border med-border-soft rounded-lg med-hover-soft disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <Download className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>โหลด PNG</span>
@@ -1420,11 +1421,11 @@ export function WardQrScannerModal({
                     return (
                       <div
                         key={preset.bedsideCode}
-                        className="border border-slate-200 rounded-xl p-4 bg-white flex flex-col justify-between gap-3"
+                        className="border med-border-soft rounded-xl p-4 bg-white flex flex-col justify-between gap-3"
                       >
                         <div className="space-y-1">
                           <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="font-mono font-semibold text-[#0F766E]">
+                            <span className="font-mono font-semibold med-text-primary">
                               {preset.bedsideCode}
                             </span>
                             <span className="text-slate-500">
@@ -1462,7 +1463,7 @@ export function WardQrScannerModal({
                           <button
                             type="button"
                             onClick={() => handleSimulateBedsideScan(preset)}
-                            className="inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                            className="inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                           >
                             <ScanLine className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>ทดสอบสแกน</span>
@@ -1471,7 +1472,7 @@ export function WardQrScannerModal({
                             type="button"
                             onClick={() => handleDownloadBedsideQr(preset)}
                             disabled={!qrUrl}
-                            className="inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-medium text-[#0F2A4A] bg-slate-50 border border-slate-300 rounded-lg hover:bg-slate-100 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                            className="inline-flex items-center justify-center gap-1 px-2.5 py-2 text-xs font-medium med-text-deep med-bg-soft border med-border-soft rounded-lg med-hover-soft disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
                           >
                             <Download className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>โหลด PNG</span>
@@ -1488,11 +1489,11 @@ export function WardQrScannerModal({
                     return (
                       <div
                         key={`${station.wardCode}-${station.wardOrUnit}`}
-                        className="border border-slate-200 rounded-xl p-4 bg-white flex flex-col justify-between gap-3"
+                        className="border med-border-soft rounded-xl p-4 bg-white flex flex-col justify-between gap-3"
                       >
                         <div className="space-y-1">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-xs font-semibold text-[#0F766E]">
+                            <span className="font-mono text-xs font-semibold med-text-primary">
                               {station.wardCode}
                             </span>
                             <span className="text-[11px] text-slate-500 truncate">
@@ -1524,7 +1525,7 @@ export function WardQrScannerModal({
                             type="button"
                             onClick={() => handleDownloadStationQr(station)}
                             disabled={!qrUrl}
-                            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F2A4A] bg-slate-50 border border-slate-300 rounded-lg hover:bg-slate-100 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium med-text-deep med-bg-soft border med-border-soft rounded-lg med-hover-soft disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
                           >
                             <Download className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>ดาวน์โหลดป้าย QR (PNG)</span>

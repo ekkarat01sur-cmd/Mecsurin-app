@@ -48,7 +48,7 @@ function getRequestStatusBadgeClass(status: PdpaRightRequestStatus): string {
     case 'ดำเนินการแล้ว':
       return 'bg-emerald-50 text-emerald-800 border-emerald-200';
     case 'กำลังตรวจสอบ':
-      return 'bg-sky-50 text-[#08347A] border-sky-200';
+      return 'med-soft-chip';
     case 'ปฏิเสธคำร้อง':
       return 'bg-rose-50 text-rose-800 border-rose-200';
     default:
@@ -175,19 +175,19 @@ export function PdpaConsentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pdpa-modal-title"
     >
-      <div className="bg-white border border-sky-200 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-med-fade-up">
-        <div className="px-6 py-4 bg-gradient-to-r from-[#04183B] to-[#08347A] text-white flex items-center justify-between gap-3">
+      <div className="bg-white border med-border-soft rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-med-fade-up">
+        <div className="px-6 py-4 med-modal-header flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#0D9488] text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-white/15 border border-white/25 med-text-accent-soft flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] text-[#7DD3FC]">
+              <div className="text-[11px] med-text-accent-soft">
                 พระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) · ฉบับที่{' '}
                 {PDPA_POLICY_VERSION}
               </div>
@@ -203,21 +203,22 @@ export function PdpaConsentModal({
             type="button"
             onClick={onClose}
             aria-label="ปิดหน้าต่างนโยบาย PDPA"
-            className="p-1.5 text-sky-200 hover:text-white rounded-lg cursor-pointer"
+            className="p-1.5 text-white/80 hover:text-white hover:bg-white/10 rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
+        <div className="med-gold-hairline shrink-0" aria-hidden="true" />
 
         {/* Sub-navigation Tabs */}
-        <div className="px-6 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2">
+        <div className="px-6 py-2.5 bg-slate-50 border-b med-soft-divider flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('consent')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'consent'
-                ? 'bg-[#08347A] text-white border-[#08347A]'
-                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                ? 'med-submenu-active border-transparent'
+                : 'bg-white text-slate-700 border-slate-300 med-hover-soft'
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -228,8 +229,8 @@ export function PdpaConsentModal({
             onClick={() => setActiveTab('rights')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'rights'
-                ? 'bg-[#08347A] text-white border-[#08347A]'
-                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                ? 'med-submenu-active border-transparent'
+                : 'bg-white text-slate-700 border-slate-300 med-hover-soft'
             }`}
           >
             <History className="w-3.5 h-3.5" aria-hidden="true" />
@@ -251,9 +252,9 @@ export function PdpaConsentModal({
         <div className="p-6 overflow-y-auto space-y-5 text-xs sm:text-sm text-slate-700 leading-relaxed">
           {activeTab === 'consent' ? (
             <>
-              <div className="rounded-xl bg-sky-50/80 border border-sky-200 p-4 space-y-2">
-                <div className="font-semibold text-[#04183B] flex items-center gap-1.5">
-                  <Lock className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+              <div className="rounded-xl med-soft-panel p-4 space-y-2">
+                <div className="font-semibold med-text-deep flex items-center gap-1.5">
+                  <Lock className="w-4 h-4 med-text-primary" aria-hidden="true" />
                   <span>ขอบเขตการเปิดเผยและคุ้มครองข้อมูลของศูนย์แพทยฯ โรงพยาบาลสุรินทร์</span>
                 </div>
                 <ul className="space-y-1.5 text-xs text-slate-600 list-disc pl-5">
@@ -276,7 +277,7 @@ export function PdpaConsentModal({
               </div>
 
               <div className="space-y-3">
-                <div className="text-xs font-semibold text-[#04183B]">
+                <div className="text-xs font-semibold med-text-deep">
                   การตั้งค่าความยินยอมในการใช้งานระบบสารสนเทศ
                 </div>
 
@@ -296,12 +297,12 @@ export function PdpaConsentModal({
                   </div>
                 </div>
 
-                <label className="rounded-xl border border-slate-200 bg-white p-3.5 flex items-start gap-3 cursor-pointer hover:border-[#0284C7] transition-colors">
+                <label className="rounded-xl border border-slate-200 bg-white p-3.5 flex items-start gap-3 cursor-pointer hover:border-[var(--portal-primary)] transition-colors">
                   <input
                     type="checkbox"
                     checked={clinicalDataAccepted}
                     onChange={(e) => setClinicalDataAccepted(e.target.checked)}
-                    className="mt-1 h-4 w-4 accent-[#08347A] rounded"
+                    className="mt-1 h-4 w-4 med-accent-input rounded"
                   />
                   <div>
                     <div className="text-xs font-semibold text-slate-900">
@@ -314,12 +315,12 @@ export function PdpaConsentModal({
                   </div>
                 </label>
 
-                <label className="rounded-xl border border-slate-200 bg-white p-3.5 flex items-start gap-3 cursor-pointer hover:border-[#0284C7] transition-colors">
+                <label className="rounded-xl border border-slate-200 bg-white p-3.5 flex items-start gap-3 cursor-pointer hover:border-[var(--portal-primary)] transition-colors">
                   <input
                     type="checkbox"
                     checked={analyticsAccepted}
                     onChange={(e) => setAnalyticsAccepted(e.target.checked)}
-                    className="mt-1 h-4 w-4 accent-[#08347A] rounded"
+                    className="mt-1 h-4 w-4 med-accent-input rounded"
                   />
                   <div>
                     <div className="text-xs font-semibold text-slate-900">
@@ -347,7 +348,7 @@ export function PdpaConsentModal({
             </>
           ) : !isAuthenticated ? (
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-6 text-center space-y-2.5">
-              <div className="w-10 h-10 rounded-lg bg-[#08347A]/10 text-[#08347A] inline-flex items-center justify-center mx-auto">
+              <div className="w-10 h-10 rounded-lg med-soft-chip border inline-flex items-center justify-center mx-auto">
                 <Lock className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="text-sm font-semibold text-slate-900">
@@ -363,15 +364,15 @@ export function PdpaConsentModal({
               {/* Access Audit Trail */}
               <section className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#04183B]">
-                    <ClipboardList className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                  <div className="flex items-center gap-1.5 text-xs font-semibold med-text-deep">
+                    <ClipboardList className="w-4 h-4 med-text-primary" aria-hidden="true" />
                     <span>บันทึกประวัติการเข้าถึงและแก้ไขข้อมูล (Access Audit Trail)</span>
                   </div>
                   {role === 'admin' && (
                     <button
                       type="button"
                       onClick={() => setShowAllAuditLogs((prev) => !prev)}
-                      className="px-2.5 py-1 text-[11px] font-medium text-[#08347A] bg-sky-50 border border-sky-200 rounded-md cursor-pointer"
+                      className="px-2.5 py-1 text-[11px] font-medium med-soft-chip border rounded-md cursor-pointer"
                     >
                       {showAllAuditLogs ? 'แสดงเฉพาะบัญชีของฉัน' : 'ดูบันทึกทั้งหมดทั้งระบบ'}
                     </button>
@@ -392,7 +393,7 @@ export function PdpaConsentModal({
                         >
                           <div className="min-w-0">
                             <div className="font-semibold text-slate-900 truncate">
-                              {log.action} · <span className="text-[#08347A]">{log.targetLabel}</span>
+                              {log.action} · <span className="med-text-primary">{log.targetLabel}</span>
                             </div>
                             <div className="text-[11px] text-slate-500 truncate">
                               ผู้ทำรายการ: {log.actorName} ({log.actorRole}) · {log.detail}
@@ -409,9 +410,9 @@ export function PdpaConsentModal({
               </section>
 
               {/* Submit Data Subject Rights Request */}
-              <section className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#04183B]">
-                  <FileCheck2 className="w-4 h-4 text-[#0D9488]" aria-hidden="true" />
+              <section className="rounded-xl med-soft-panel p-4 space-y-3">
+                <div className="flex items-center gap-1.5 text-xs font-semibold med-text-deep">
+                  <FileCheck2 className="w-4 h-4 med-text-primary" aria-hidden="true" />
                   <span>ยื่นคำร้องขอใช้สิทธิเจ้าของข้อมูลส่วนบุคคล (PDPA Rights Request)</span>
                 </div>
 
@@ -489,7 +490,7 @@ export function PdpaConsentModal({
                     <button
                       type="submit"
                       disabled={submittingRequest}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] disabled:opacity-60 rounded-lg cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold med-btn-primary disabled:opacity-60 rounded-lg cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{submittingRequest ? 'กำลังส่งคำร้อง...' : 'ส่งคำร้องถึงเจ้าหน้าที่ DPO'}</span>
@@ -500,7 +501,7 @@ export function PdpaConsentModal({
 
               {/* Submitted PDPA Requests Tracking */}
               <section className="space-y-2.5">
-                <div className="text-xs font-semibold text-[#04183B]">
+                <div className="text-xs font-semibold med-text-deep">
                   ติดตามสถานะคำร้อง PDPA ({visibleRequests.length})
                 </div>
                 <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
@@ -562,7 +563,7 @@ export function PdpaConsentModal({
               <button
                 type="button"
                 onClick={handleConfirm}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
               >
                 บันทึกการตั้งค่าและรับทราบ PDPA
               </button>

@@ -21,6 +21,8 @@ import {
   CourseGradeSignOff,
   CourseGradingConfig,
   CpgProtocol,
+  CustomExternalPage,
+  CustomNavMenuItem,
   DutyShift,
   EntryPromoPopupConfig,
   EpaMilestone,
@@ -228,12 +230,20 @@ import {
   DEFAULT_ENTRY_PROMO_POPUP,
   sanitizeEntryPromoPopupConfig,
 } from './utils/promoVideoStorage';
+import { CustomExternalPageView } from './components/CustomExternalPageView';
+import {
+  INITIAL_CUSTOM_EXTERNAL_PAGES,
+  INITIAL_CUSTOM_NAV_MENUS,
+  sanitizeCustomExternalPages,
+  sanitizeCustomNavMenus,
+} from './utils/externalMenuUtils';
 
 const STAFF_QR_ROLES: readonly UserRole[] = ['faculty', 'course_officer', 'admin'];
 const ADMIN_ONLY_ROLES: readonly UserRole[] = ['admin'];
 const LANG_STORAGE_KEY = 'surin_mec_lang_v1';
 const IDLE_MINS_STORAGE_KEY = 'surin_mec_idle_mins_v1';
-const LUXE_TEMPLATE_APPLIED_KEY = 'surin_mec_luxe_v2_applied';
+const LUXE_TEMPLATE_APPLIED_KEY = 'surin_mec_jade_luxe_v3_applied';
+const JADE_PROMO_APPLIED_KEY = 'surin_mec_jade_promo_v1_applied';
 const PROMO_SESSION_SEEN_KEY = 'surin_mec_promo_seen_session_v1';
 const PROMO_DAY_SEEN_KEY = 'surin_mec_promo_seen_day_v1';
 
@@ -371,11 +381,17 @@ const ALLOWED_TABS: readonly ActiveTab[] = [
   'logbook',
   'assessment',
   'library',
+  'custom_page',
 ];
 
 function getRequestedShortcutTab(): ActiveTab {
   if (typeof window === 'undefined') return 'overview';
-  const param = new URLSearchParams(window.location.search).get('tab');
+  const params = new URLSearchParams(window.location.search);
+  const pageParam = params.get('page');
+  if (pageParam && pageParam.trim().length > 0) {
+    return 'custom_page';
+  }
+  const param = params.get('tab');
   if (param && (ALLOWED_TABS as readonly string[]).includes(param)) {
     return param as ActiveTab;
   }
@@ -483,8 +499,8 @@ export default function App() {
     try {
       if (localStorage.getItem(LUXE_TEMPLATE_APPLIED_KEY) !== '1') {
         localStorage.setItem(LUXE_TEMPLATE_APPLIED_KEY, '1');
-        if (base.templateId === 'royal_navy') {
-          return { ...base, templateId: 'royal_sapphire_luxe' };
+        if (base.templateId === 'royal_navy' || base.templateId === 'royal_sapphire_luxe') {
+          return { ...base, templateId: 'moph_jade_luxe' };
         }
       }
     } catch {
@@ -493,13 +509,52 @@ export default function App() {
     return base;
   });
 
-  const [entryPromoPopup, setEntryPromoPopup] = useState<EntryPromoPopupConfig>(() =>
-    sanitizeEntryPromoPopupConfig(
+  const [entryPromoPopup, setEntryPromoPopup] = useState<EntryPromoPopupConfig>(() => {
+    const base = sanitizeEntryPromoPopupConfig(
       loadSavedState<EntryPromoPopupConfig>('entryPromoPopup', DEFAULT_ENTRY_PROMO_POPUP)
-    )
-  );
+    );
+    try {
+      if (localStorage.getItem(JADE_PROMO_APPLIED_KEY) !== '1') {
+        localStorage.setItem(JADE_PROMO_APPLIED_KEY, '1');
+        if (base.themeVariant === 'sapphire_gold') {
+          return { ...base, themeVariant: 'jade_gold' };
+        }
+      }
+    } catch {
+      // ignore storage access issues
+    }
+    return base;
+  });
   const [entryPromoDismissedInMount, setEntryPromoDismissedInMount] = useState(false);
   const [previewPromoConfig, setPreviewPromoConfig] = useState<EntryPromoPopupConfig | null>(null);
+
+  const [customExternalPages, setCustomExternalPages] = useState<CustomExternalPage[]>(() => {
+    const saved = loadSavedState<unknown>('customExternalPages', null);
+    return Array.isArray(saved)
+      ? sanitizeCustomExternalPages(saved)
+      : INITIAL_CUSTOM_EXTERNAL_PAGES;
+  });
+
+  const [customNavMenus, setCustomNavMenus] = useState<CustomNavMenuItem[]>(() => {
+    const saved = loadSavedState<unknown>('customNavMenus', null);
+    return Array.isArray(saved)
+      ? sanitizeCustomNavMenus(saved)
+      : INITIAL_CUSTOM_NAV_MENUS;
+  });
+
+  const [activeCustomPageId, setActiveCustomPageId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const pageParam = new URLSearchParams(window.location.search).get('page');
+    if (!pageParam || !pageParam.trim()) return null;
+    const saved = loadSavedState<unknown>('customExternalPages', null);
+    const pages = Array.isArray(saved)
+      ? sanitizeCustomExternalPages(saved)
+      : INITIAL_CUSTOM_EXTERNAL_PAGES;
+    const matched = pages.find(
+      (p) => p.slug === pageParam.trim() || p.id === pageParam.trim()
+    );
+    return matched?.id ?? pageParam.trim();
+  });
 
   useEffect(() => {
     applySiteBrandingToDocument(siteBranding);
@@ -905,6 +960,8 @@ export default function App() {
           notificationSettings,
           siteBranding,
           entryPromoPopup,
+          customExternalPages,
+          customNavMenus,
           orgProfile,
           historyMilestones,
           executives,
@@ -960,6 +1017,8 @@ export default function App() {
     notificationSettings,
     siteBranding,
     entryPromoPopup,
+    customExternalPages,
+    customNavMenus,
     orgProfile,
     historyMilestones,
     executives,
@@ -1010,6 +1069,8 @@ export default function App() {
         notificationSettings,
         siteBranding,
         entryPromoPopup,
+        customExternalPages,
+        customNavMenus,
         orgProfile,
         historyMilestones,
         executives,
@@ -1061,6 +1122,8 @@ export default function App() {
     notificationSettings,
     siteBranding,
     entryPromoPopup,
+    customExternalPages,
+    customNavMenus,
     orgProfile,
     historyMilestones,
     executives,
@@ -1081,6 +1144,12 @@ export default function App() {
       }
       if (s.entryPromoPopup && typeof s.entryPromoPopup === 'object') {
         setEntryPromoPopup(sanitizeEntryPromoPopupConfig(s.entryPromoPopup));
+      }
+      if (Array.isArray(s.customExternalPages)) {
+        setCustomExternalPages(sanitizeCustomExternalPages(s.customExternalPages));
+      }
+      if (Array.isArray(s.customNavMenus)) {
+        setCustomNavMenus(sanitizeCustomNavMenus(s.customNavMenus));
       }
       if (s.orgProfile && typeof s.orgProfile === 'object') {
         setOrgProfile(
@@ -1171,6 +1240,12 @@ export default function App() {
       }
       if (publicSlices.entryPromoPopup && typeof publicSlices.entryPromoPopup === 'object') {
         setEntryPromoPopup(sanitizeEntryPromoPopupConfig(publicSlices.entryPromoPopup));
+      }
+      if (Array.isArray(publicSlices.customExternalPages)) {
+        setCustomExternalPages(sanitizeCustomExternalPages(publicSlices.customExternalPages));
+      }
+      if (Array.isArray(publicSlices.customNavMenus)) {
+        setCustomNavMenus(sanitizeCustomNavMenus(publicSlices.customNavMenus));
       }
       if (publicSlices.orgProfile && typeof publicSlices.orgProfile === 'object') {
         setOrgProfile(
@@ -1282,6 +1357,8 @@ export default function App() {
       const slices = sanitizePublicSlicesForFirestore({
         siteBranding,
         entryPromoPopup,
+        customExternalPages,
+        customNavMenus,
         orgProfile,
         historyMilestones,
         executives,
@@ -1309,6 +1386,8 @@ export default function App() {
     authUser?.displayName,
     siteBranding,
     entryPromoPopup,
+    customExternalPages,
+    customNavMenus,
     orgProfile,
     historyMilestones,
     executives,
@@ -1486,6 +1565,23 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenCustomPage = (pageIdOrSlug: string) => {
+    const matched = customExternalPages.find(
+      (p) => p.id === pageIdOrSlug || p.slug === pageIdOrSlug
+    );
+    const resolvedId = matched?.id ?? pageIdOrSlug;
+    setActiveCustomPageId(resolvedId);
+    setActiveTab('custom_page');
+    if (authUser) {
+      recordUsageEvent(
+        'navigation',
+        'custom_page',
+        `เปิดหน้าเชื่อมโยงภายนอก: ${matched?.title ?? resolvedId}`
+      );
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleOpenAdminSection = (domain: string, subEntity: string) => {
     if (!authUser || !hasRoleAccess(authUser.role, true, ADMIN_ONLY_ROLES)) {
       showToast('จำกัดสิทธิ์: ระบบหลังบ้านเข้าถึงได้เฉพาะบัญชีแอดมิน (ระดับ 3B) เท่านั้น');
@@ -1610,6 +1706,12 @@ export default function App() {
       }
       if (s.entryPromoPopup && typeof s.entryPromoPopup === 'object') {
         setEntryPromoPopup(sanitizeEntryPromoPopupConfig(s.entryPromoPopup));
+      }
+      if (Array.isArray(s.customExternalPages)) {
+        setCustomExternalPages(sanitizeCustomExternalPages(s.customExternalPages));
+      }
+      if (Array.isArray(s.customNavMenus)) {
+        setCustomNavMenus(sanitizeCustomNavMenus(s.customNavMenus));
       }
       if (s.orgProfile && typeof s.orgProfile === 'object') {
         setOrgProfile(
@@ -3506,6 +3608,8 @@ export default function App() {
       const slices = sanitizePublicSlicesForFirestore({
         siteBranding,
         entryPromoPopup,
+        customExternalPages,
+        customNavMenus,
         orgProfile,
         historyMilestones,
         executives,
@@ -3548,6 +3652,8 @@ export default function App() {
     const slices = sanitizePublicSlicesForFirestore({
       siteBranding,
       entryPromoPopup,
+      customExternalPages,
+      customNavMenus,
       orgProfile,
       historyMilestones,
       executives,
@@ -3862,6 +3968,12 @@ export default function App() {
     if (data.entryPromoPopup && typeof data.entryPromoPopup === 'object') {
       setEntryPromoPopup(sanitizeEntryPromoPopupConfig(data.entryPromoPopup));
     }
+    if (Array.isArray(data.customExternalPages)) {
+      setCustomExternalPages(sanitizeCustomExternalPages(data.customExternalPages));
+    }
+    if (Array.isArray(data.customNavMenus)) {
+      setCustomNavMenus(sanitizeCustomNavMenus(data.customNavMenus));
+    }
     if (data.orgProfile && typeof data.orgProfile === 'object') {
       setOrgProfile(
         normalizeOrgProfile(data.orgProfile as OrganizationProfileConfig, INITIAL_ORG_PROFILE)
@@ -4065,6 +4177,8 @@ export default function App() {
         studentPhotos,
         siteBranding,
         entryPromoPopup,
+        customExternalPages,
+        customNavMenus,
         orgProfile,
         historyMilestones,
         executives,
@@ -4155,6 +4269,14 @@ export default function App() {
         setEntryPromoPopup(sanitizeEntryPromoPopupConfig(data.entryPromoPopup));
         restoredSections += 1;
       }
+      if (Array.isArray(data.customExternalPages)) {
+        setCustomExternalPages(sanitizeCustomExternalPages(data.customExternalPages));
+        restoredSections += 1;
+      }
+      if (Array.isArray(data.customNavMenus)) {
+        setCustomNavMenus(sanitizeCustomNavMenus(data.customNavMenus));
+        restoredSections += 1;
+      }
       if (data.orgProfile && typeof data.orgProfile === 'object') {
         setOrgProfile(
           normalizeOrgProfile(data.orgProfile as OrganizationProfileConfig, INITIAL_ORG_PROFILE)
@@ -4218,6 +4340,8 @@ export default function App() {
     setPeerReviewEntries(INITIAL_PEER_REVIEW_ENTRIES);
     setSiteBranding(DEFAULT_SITE_BRANDING);
     setEntryPromoPopup(DEFAULT_ENTRY_PROMO_POPUP);
+    setCustomExternalPages(INITIAL_CUSTOM_EXTERNAL_PAGES);
+    setCustomNavMenus(INITIAL_CUSTOM_NAV_MENUS);
     setOrgProfile(INITIAL_ORG_PROFILE);
     setHistoryMilestones(INITIAL_HISTORY_MILESTONES);
     setExecutives(INITIAL_EXECUTIVES);
@@ -4354,8 +4478,12 @@ export default function App() {
         siteName={siteBranding.siteName}
         siteShortName={siteBranding.siteShortName}
         logoUrl={siteBranding.logoUrl}
+        customNavMenus={customNavMenus}
+        customExternalPages={customExternalPages}
+        activeCustomPageId={activeCustomPageId}
         onSelectTab={handleSelectTab}
         onSelectHomeSubSection={handleSelectHomeSubSection}
+        onOpenCustomPage={handleOpenCustomPage}
         onOpenNewLogbook={() => {
           if (!isAuthenticated) {
             setActiveTab('logbook');
@@ -4436,8 +4564,12 @@ export default function App() {
         <PortalSubmenuBar
           activeTab={activeTab}
           homeSubSection={homeSubSection}
+          customNavMenus={customNavMenus}
+          customExternalPages={customExternalPages}
+          activeCustomPageId={activeCustomPageId}
           onSelectHomeSubSection={handleSelectHomeSubSection}
           onSelectTab={handleSelectTab}
+          onOpenCustomPage={handleOpenCustomPage}
           onOpenAdminSection={
             isAuthenticated && activeRole === 'admin' ? handleOpenAdminSection : undefined
           }
@@ -4564,6 +4696,9 @@ export default function App() {
                   setVerifyModalMode(isAuthenticated ? 'issue' : 'verify');
                   setVerifyModalOpen(true);
                 }}
+                customNavMenus={customNavMenus}
+                customExternalPages={customExternalPages}
+                onOpenCustomPage={handleOpenCustomPage}
               />
             )}
 
@@ -4765,6 +4900,30 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'custom_page' && (
+              <CustomExternalPageView
+                page={
+                  customExternalPages.find(
+                    (p) => p.id === activeCustomPageId || p.slug === activeCustomPageId
+                  ) ?? null
+                }
+                allPages={customExternalPages}
+                isAdmin={isAuthenticated && activeRole === 'admin'}
+                onSelectPage={handleOpenCustomPage}
+                onBackHome={() => {
+                  setActiveTab('overview');
+                  setHomeSubSection('all');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onOpenAdminEditor={
+                  isAuthenticated && activeRole === 'admin'
+                    ? () => handleOpenAdminSection('institutional', 'externalMenuPages')
+                    : undefined
+                }
+                onNotify={showToast}
+              />
+            )}
+
             {activeTab === 'admin' && isAuthenticated && (
               <AdminBackOfficeModal
                 isOpen
@@ -4794,6 +4953,19 @@ export default function App() {
                     setEntryPromoPopup(sanitizeEntryPromoPopupConfig(next))
                 )}
                 onPreviewEntryPromoPopup={(previewCfg) => setPreviewPromoConfig(previewCfg)}
+                customExternalPages={customExternalPages}
+                onSaveCustomExternalPages={runAdminOnly(
+                  'จัดการหน้าเว็บจากลิงก์ภายนอก',
+                  (next: CustomExternalPage[]) =>
+                    setCustomExternalPages(sanitizeCustomExternalPages(next))
+                )}
+                customNavMenus={customNavMenus}
+                onSaveCustomNavMenus={runAdminOnly(
+                  'จัดการเมนูเชื่อมโยงลิงก์ภายนอก',
+                  (next: CustomNavMenuItem[]) =>
+                    setCustomNavMenus(sanitizeCustomNavMenus(next))
+                )}
+                onPreviewCustomPage={handleOpenCustomPage}
                 orgProfile={orgProfile}
                 onSaveOrgProfile={runAdminOnly(
                   'แก้ไขภาพหน้าปก ประวัติ วิสัยทัศน์ พันธกิจ อัตลักษณ์ และค่านิยมองค์กร',
@@ -4910,8 +5082,11 @@ export default function App() {
         siteName={siteBranding.siteName}
         footerAddress={siteBranding.footerAddress}
         logoUrl={siteBranding.logoUrl}
+        customNavMenus={customNavMenus}
+        customExternalPages={customExternalPages}
         onSelectTab={handleSelectTab}
         onSelectHomeSubSection={handleSelectHomeSubSection}
+        onOpenCustomPage={handleOpenCustomPage}
         onOpenPdpaCenter={() => setPdpaModalOpen(true)}
         onOpenDocumentVerify={() => {
           setVerifyModalCode(null);
@@ -5193,17 +5368,17 @@ export default function App() {
       {!pdpaConsent && !pdpaNoticeDismissed && (
         <aside
           aria-label="ประกาศคุ้มครองข้อมูลส่วนบุคคล PDPA"
-          className="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:right-auto sm:max-w-lg z-40 rounded-xl bg-white/95 backdrop-blur-md border border-sky-200 shadow-[0_14px_30px_-8px_rgba(4,24,59,0.28)] px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3"
+          className="fixed bottom-20 lg:bottom-4 left-4 right-4 sm:right-auto sm:max-w-lg z-40 rounded-xl bg-white/95 backdrop-blur-md border border-amber-300/60 shadow-[0_14px_30px_-8px_rgba(3,44,34,0.28)] px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3"
         >
           <div className="min-w-0 flex-1 text-xs text-slate-600 leading-relaxed">
-            <span className="font-semibold text-[#04183B]">คุ้มครองข้อมูลส่วนบุคคล (PDPA):</span>{' '}
+            <span className="font-semibold med-text-deep">คุ้มครองข้อมูลส่วนบุคคล (PDPA):</span>{' '}
             พอร์ทัลแยกสิทธิ์ข้อมูลสาธารณะและข้อมูลการศึกษาอย่างเคร่งครัด
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setPdpaModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-lg border border-sky-200 text-[11px] font-medium text-[#08347A] hover:bg-sky-50 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg border med-soft-divider text-[11px] font-medium med-text-primary hover:bg-slate-50 cursor-pointer"
             >
               อ่าน/ตั้งค่า PDPA
             </button>
@@ -5219,7 +5394,7 @@ export default function App() {
                   role: authUser ? authUser.role : 'visitor',
                 })
               }
-              className="px-3 py-1.5 rounded-lg bg-[#08347A] hover:bg-[#0D58CF] text-white text-[11px] font-semibold cursor-pointer"
+              className="px-3 py-1.5 rounded-lg med-btn-primary text-[11px] font-semibold cursor-pointer"
             >
               รับทราบ
             </button>
@@ -5322,7 +5497,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 lg:bottom-5 right-4 lg:right-5 z-50 max-w-[calc(100vw-2rem)] bg-[#04183B] text-white text-sm font-medium px-4 py-3 rounded-xl shadow-[0_14px_30px_-8px_rgba(4,24,59,0.6)] border border-[#38BDF8]/40 animate-med-fade-up"
+          className="fixed bottom-20 lg:bottom-5 right-4 lg:right-5 z-50 max-w-[calc(100vw-2rem)] med-bg-deep text-white text-sm font-medium px-4 py-3 rounded-xl shadow-[0_14px_30px_-8px_rgba(3,44,34,0.6)] border border-amber-300/45 animate-med-fade-up"
         >
           {toastMessage}
         </div>

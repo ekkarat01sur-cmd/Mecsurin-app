@@ -101,16 +101,16 @@ export function OfficialReportPreviewModal(props: OfficialReportPreviewProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-5 print:static print:bg-white print:p-0"
+      className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-3 sm:p-5 print:static print:bg-white print:p-0"
       role="dialog"
       aria-modal="true"
       aria-label="ตัวอย่างเอกสารรายงานราชการ ศูนย์แพทยศาสตรศึกษาชั้นคลินิก"
     >
-      <div className="bg-slate-100 border border-slate-200 rounded-xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden print:border-0 print:shadow-none print:max-h-none print:bg-white">
+      <div className="bg-slate-100 border med-border-soft rounded-xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden print:border-0 print:shadow-none print:max-h-none print:bg-white">
         {/* Top Action Bar (hidden when printing) */}
-        <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="px-5 py-3.5 bg-white border-b med-soft-divider flex flex-wrap items-center justify-between gap-3 print:hidden">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-slate-900 truncate">
+            <h2 className="text-base font-semibold med-text-deep truncate">
               {reportKind === 'grades'
                 ? `ตัวอย่างรายงานผลการศึกษาและตัดเกรด (${props.config.courseCode})`
                 : 'ตัวอย่างรายงานสรุปประสบการณ์ทางคลินิก (E-Logbook Summary)'}
@@ -125,7 +125,7 @@ export function OfficialReportPreviewModal(props: OfficialReportPreviewProps) {
               type="button"
               disabled={isExportingPdf}
               onClick={() => void handleDownloadPdf()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] disabled:opacity-60 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-btn-primary disabled:opacity-60 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
               <FileText className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{isExportingPdf ? 'กำลังสร้าง PDF...' : 'ดาวน์โหลด PDF (.pdf)'}</span>
@@ -134,7 +134,7 @@ export function OfficialReportPreviewModal(props: OfficialReportPreviewProps) {
             <button
               type="button"
               onClick={() => handleDownloadExcel(false)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold med-cta-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
               <span>ดาวน์โหลด Excel (.xlsx)</span>
@@ -144,7 +144,7 @@ export function OfficialReportPreviewModal(props: OfficialReportPreviewProps) {
               <button
                 type="button"
                 onClick={() => handleDownloadExcel(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F766E] bg-teal-50 border border-teal-200 hover:bg-teal-100 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium med-soft-chip border med-hover-soft rounded-lg cursor-pointer whitespace-nowrap shrink-0"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Excel รวมทุกรายวิชา</span>
@@ -175,9 +175,9 @@ export function OfficialReportPreviewModal(props: OfficialReportPreviewProps) {
         <div className="flex-1 overflow-y-auto p-4 sm:p-8 print:overflow-visible print:p-0">
           <div className="official-report-printable bg-white border border-slate-200 shadow-sm max-w-[900px] mx-auto p-6 sm:p-10 space-y-6 text-slate-900 print:border-0 print:shadow-none print:max-w-none print:p-0">
             {/* Official Header */}
-            <div className="border-t-4 border-[#0F2A4A] pt-4 pb-4 border-b border-slate-300 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+            <div className="border-t-4 border-[#032C22] pt-4 pb-4 border-b border-slate-300 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
               <div className="space-y-1">
-                <div className="text-xs font-semibold text-[#0F766E]">
+                <div className="text-xs font-semibold text-[#006B52]">
                   ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์ · โครงการผลิตแพทย์เพิ่มเพื่อชาวชนบท (CPIRD)
                 </div>
                 <h3 className="font-serif text-xl font-bold text-slate-900">
@@ -246,7 +246,7 @@ export function OfficialReportPreviewModal(props: OfficialReportPreviewProps) {
                       </div>
                       <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
                         <div className="text-slate-500">คะแนนเฉลี่ยรวม</div>
-                        <div className="text-lg font-bold tabular-nums text-[#0F2A4A] mt-0.5">
+                        <div className="text-lg font-bold tabular-nums text-[#032C22] mt-0.5">
                           {avg}%
                         </div>
                       </div>
@@ -255,7 +255,7 @@ export function OfficialReportPreviewModal(props: OfficialReportPreviewProps) {
                     <div className="overflow-x-auto border border-slate-200 rounded-lg">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="bg-[#0F2A4A] text-white">
+                          <tr className="bg-[#032C22] text-white border-b-2 border-[#C89B3C]">
                             <th className="py-2.5 px-3">รหัสนักศึกษา</th>
                             <th className="py-2.5 px-3">ชื่อ-สกุล</th>
                             <th className="py-2.5 px-2 text-right">A ({props.config.weights.formA}%)</th>
@@ -287,7 +287,7 @@ export function OfficialReportPreviewModal(props: OfficialReportPreviewProps) {
                               </td>
                               <td
                                 className={`py-2 px-2.5 text-center font-mono font-bold ${
-                                  res.passed ? 'text-[#0F2A4A]' : 'text-rose-700'
+                                  res.passed ? 'text-[#032C22]' : 'text-rose-700'
                                 }`}
                               >
                                 {res.grade}
@@ -370,7 +370,7 @@ export function OfficialReportPreviewModal(props: OfficialReportPreviewProps) {
                     <div className="overflow-x-auto border border-slate-200 rounded-lg">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="bg-[#0F2A4A] text-white">
+                          <tr className="bg-[#032C22] text-white border-b-2 border-[#C89B3C]">
                             <th className="py-2.5 px-3">วันที่</th>
                             <th className="py-2.5 px-3">รหัสเคส</th>
                             <th className="py-2.5 px-3">กลุ่มงาน / จุดฝึก</th>
@@ -389,7 +389,7 @@ export function OfficialReportPreviewModal(props: OfficialReportPreviewProps) {
                                 {e.department} ({e.setting})
                               </td>
                               <td className="py-2 px-3">
-                                <span className="font-mono mr-1.5 text-[#0F2A4A]">{e.icd10}</span>
+                                <span className="font-mono mr-1.5 text-[#032C22]">{e.icd10}</span>
                                 {e.diagnosis}
                               </td>
                               <td className="py-2 px-3">

@@ -53,13 +53,13 @@ const CATEGORIES: Array<'ทั้งหมด' | ActivityCalendarCategory> = [
 function getCategoryAccent(category: ActivityCalendarCategory): string {
   switch (category) {
     case 'วิชาการ':
-      return 'text-[#08347A] bg-sky-100/90 border-sky-200';
+      return 'med-soft-chip border';
     case 'ประชุม/อบรม':
-      return 'text-teal-800 bg-teal-50 border-teal-200';
+      return 'med-bg-soft med-text-deep border med-border-soft';
     case 'สอบ/ประเมินผล':
       return 'text-amber-900 bg-amber-50 border-amber-200';
     case 'พิธีการ/องค์กร':
-      return 'text-indigo-900 bg-indigo-50 border-indigo-200';
+      return 'text-amber-950 bg-amber-100/70 border-amber-300';
     case 'กิจการนักศึกษา':
       return 'text-emerald-800 bg-emerald-50 border-emerald-200';
   }
@@ -170,39 +170,39 @@ export function ActivityCalendarPanel({
       id="home-section-calendar"
       className="clinical-surface rounded-2xl p-6 sm:p-8 space-y-6 animate-med-fade-up"
     >
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-sky-100">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b med-soft-divider">
         <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-[#04183B] text-[#38BDF8] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl med-btn-primary med-text-accent-soft flex items-center justify-center shrink-0">
             <CalendarDays className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-[#0284C7]">
+            <div className="text-xs font-semibold med-text-accent">
               ตารางนัดหมายกิจกรรมองค์กร ประชุมวิชาการ อบรม และสอบ ({events.length} กิจกรรมหลัก)
             </div>
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#04183B] mt-0.5">
+            <h2 className="font-serif text-xl sm:text-2xl font-bold med-text-deep mt-0.5">
               ปฏิทินกิจกรรมศูนย์แพทยศาสตรศึกษาชั้นคลินิก
             </h2>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1 bg-sky-50 border border-sky-200 rounded-lg p-1">
+          <div className="inline-flex items-center gap-1 med-submenu-rail rounded-lg p-1">
             <button
               type="button"
               onClick={goPrevMonth}
               aria-label="เดือนก่อนหน้า"
-              className="p-1.5 text-[#08347A] hover:bg-white rounded cursor-pointer"
+              className="p-1.5 med-text-primary hover:bg-white rounded cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="px-3 text-xs sm:text-sm font-bold text-[#04183B] tabular-nums min-w-[140px] text-center">
+            <span className="px-3 text-xs sm:text-sm font-bold med-text-deep tabular-nums min-w-[140px] text-center">
               {THAI_MONTHS_FULL[viewMonthIdx]} {viewYear + 543}
             </span>
             <button
               type="button"
               onClick={goNextMonth}
               aria-label="เดือนถัดไป"
-              className="p-1.5 text-[#08347A] hover:bg-white rounded cursor-pointer"
+              className="p-1.5 med-text-primary hover:bg-white rounded cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -211,7 +211,7 @@ export function ActivityCalendarPanel({
           <button
             type="button"
             onClick={() => exportAcademicActivitiesToIcs(events, [], exams)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F766E] bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium med-soft-chip border med-hover-soft rounded-lg cursor-pointer whitespace-nowrap shrink-0"
           >
             <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>ส่งออกปฏิทิน (.ics)</span>
@@ -221,7 +221,7 @@ export function ActivityCalendarPanel({
             <button
               type="button"
               onClick={onOpenAdminCalendar}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold med-soft-chip border hover:brightness-95 rounded-lg cursor-pointer whitespace-nowrap"
             >
               <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>จัดการปฏิทิน (CRUD)</span>
@@ -240,8 +240,8 @@ export function ActivityCalendarPanel({
               onClick={() => setCategoryFilter(cat)}
               className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
                 categoryFilter === cat
-                  ? 'bg-[#08347A] text-white border-[#08347A]'
-                  : 'bg-white text-slate-700 border-sky-200 hover:bg-sky-50'
+                  ? 'med-submenu-active border-transparent'
+                  : 'bg-white text-slate-700 med-border-soft med-hover-soft'
               }`}
             >
               {cat}
@@ -253,7 +253,7 @@ export function ActivityCalendarPanel({
           <button
             type="button"
             onClick={() => setSelectedIsoDate(null)}
-            className="text-xs font-semibold text-[#0284C7] hover:underline cursor-pointer"
+            className="text-xs font-semibold med-text-accent hover:underline cursor-pointer"
           >
             แสดงทั้งเดือน {THAI_MONTHS_FULL[viewMonthIdx]} (ล้างการเลือกวันที่)
           </button>
@@ -262,8 +262,8 @@ export function ActivityCalendarPanel({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Monthly Grid */}
-        <div className="lg:col-span-7 rounded-xl border border-sky-200/80 overflow-hidden bg-white">
-          <div className="grid grid-cols-7 bg-sky-50/90 border-b border-sky-100 text-center text-xs font-semibold text-[#08347A]">
+        <div className="lg:col-span-7 rounded-xl border med-border-soft overflow-hidden bg-white">
+          <div className="grid grid-cols-7 med-bg-soft border-b med-soft-divider text-center text-xs font-semibold med-text-primary">
             {WEEKDAYS_TH.map((day) => (
               <div key={day} className="py-2.5">
                 {day}
@@ -289,9 +289,9 @@ export function ActivityCalendarPanel({
                   }
                   className={`min-h-[78px] p-1.5 text-left flex flex-col justify-between transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-[#08347A]/10 ring-2 ring-inset ring-[#08347A]'
+                      ? 'med-bg-soft ring-2 ring-inset ring-[var(--portal-primary)]'
                       : hasEvents
-                        ? 'bg-sky-50/50 hover:bg-sky-50'
+                        ? 'med-bg-soft med-hover-soft'
                         : 'bg-white hover:bg-slate-50'
                   }`}
                 >
@@ -299,16 +299,16 @@ export function ActivityCalendarPanel({
                     <span
                       className={`text-xs font-semibold tabular-nums ${
                         isSelected
-                          ? 'text-[#08347A]'
+                          ? 'med-text-primary'
                           : hasEvents
-                            ? 'text-[#04183B]'
+                            ? 'med-text-deep'
                             : 'text-slate-500'
                       }`}
                     >
                       {cell.day}
                     </span>
                     {dayEvents.length > 0 && (
-                      <span className="text-[10px] font-bold text-[#0284C7] tabular-nums">
+                      <span className="text-[10px] font-bold med-text-accent tabular-nums">
                         {dayEvents.length}
                       </span>
                     )}
@@ -325,7 +325,7 @@ export function ActivityCalendarPanel({
                       </div>
                     ))}
                     {dayEvents.length > 2 && (
-                      <div className="text-[10px] text-[#08347A] font-medium pl-0.5">
+                      <div className="text-[10px] med-text-primary font-medium pl-0.5">
                         +{dayEvents.length - 2} กิจกรรม
                       </div>
                     )}
@@ -337,9 +337,9 @@ export function ActivityCalendarPanel({
         </div>
 
         {/* Agenda List */}
-        <div className="lg:col-span-5 rounded-xl border border-sky-100 bg-white divide-y divide-slate-100 max-h-[520px] overflow-y-auto">
-          <div className="px-4 py-3 bg-sky-50/75 border-b border-sky-100 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#04183B]">
+        <div className="lg:col-span-5 rounded-xl border med-border-soft bg-white divide-y divide-slate-100 max-h-[520px] overflow-y-auto">
+          <div className="px-4 py-3 med-bg-soft border-b med-soft-divider flex items-center justify-between">
+            <h3 className="text-sm font-bold med-text-deep">
               {selectedIsoDate
                 ? `กำหนดการวันที่ ${selectedIsoDate}`
                 : `กำหนดการเดือน${THAI_MONTHS_FULL[viewMonthIdx]} (${eventsInMonth.length})`}
@@ -352,12 +352,12 @@ export function ActivityCalendarPanel({
             </div>
           ) : (
             displayedAgendaEvents.map((ev) => (
-              <article key={ev.id} className="p-4 space-y-2 hover:bg-sky-50/35 transition-colors">
+              <article key={ev.id} className="p-4 space-y-2 med-hover-soft transition-colors">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-mono font-semibold text-[#08347A] tabular-nums">
+                  <span className="font-mono font-semibold med-text-primary tabular-nums">
                     {ev.isoDate} · {ev.category}
                   </span>
-                  <span className="text-[11px] font-semibold text-[#0284C7]">
+                  <span className="text-[11px] font-semibold med-text-accent">
                     {ev.status}
                   </span>
                 </div>
@@ -365,15 +365,15 @@ export function ActivityCalendarPanel({
                 <p className="text-xs text-slate-600 leading-relaxed">{ev.description}</p>
                 <div className="space-y-1 pt-1 text-[11px] text-slate-500">
                   <div className="flex items-center gap-1.5 tabular-nums">
-                    <Clock className="w-3.5 h-3.5 text-[#0284C7] shrink-0" aria-hidden="true" />
+                    <Clock className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
                     <span>{ev.timeRange}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#0284C7] shrink-0" aria-hidden="true" />
+                    <MapPin className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
                     <span>{ev.location}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-[#0284C7] shrink-0" aria-hidden="true" />
+                    <Users className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
                     <span>กลุ่มเป้าหมาย: {ev.targetAudience}</span>
                   </div>
                 </div>

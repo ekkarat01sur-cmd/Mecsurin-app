@@ -26,10 +26,10 @@ interface CourseSeries {
 }
 
 const COURSE_PALETTE = [
-  '#0F2A4A', // Deep Medical Navy
-  '#0F766E', // Clinical Teal
-  '#B45309', // Warm Amber Ochre
-  '#4338CA', // Academic Indigo
+  'var(--portal-deep, #032c22)', // Deep Portal Tone
+  'var(--portal-primary, #006b52)', // Primary Jade/Portal Accent
+  'var(--portal-gold-mid, #c89b3c)', // Champagne Gold
+  'var(--portal-accent, #047857)', // Secondary Emerald/Accent
 ];
 
 const SHORT_COURSE_NAMES: Record<string, string> = {
@@ -146,15 +146,15 @@ export function StudentScoreChart({
   const mplY = mapY(avgMpl);
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+    <section className="clinical-surface rounded-2xl p-6 space-y-5">
       {/* Chart Header & Mode Toggle */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b med-soft-divider pb-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+          <h2 className="text-base font-semibold med-text-deep flex items-center gap-2">
             {chartMode === 'line' ? (
-              <TrendingUp className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+              <TrendingUp className="w-5 h-5 med-text-primary" aria-hidden="true" />
             ) : (
-              <BarChart3 className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+              <BarChart3 className="w-5 h-5 med-text-primary" aria-hidden="true" />
             )}
             พัฒนาการคะแนนรายวิชาตามรอบการประเมิน (Score Progression Visualization)
           </h2>
@@ -163,13 +163,13 @@ export function StudentScoreChart({
           </p>
         </div>
 
-        <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg self-start lg:self-auto">
+        <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg self-start lg:self-auto">
           <button
             type="button"
             onClick={() => setChartMode('line')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               chartMode === 'line'
-                ? 'bg-white text-[#0F2A4A] shadow-xs'
+                ? 'med-submenu-active'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -181,7 +181,7 @@ export function StudentScoreChart({
             onClick={() => setChartMode('bar')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               chartMode === 'bar'
-                ? 'bg-white text-[#0F2A4A] shadow-xs'
+                ? 'med-submenu-active'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -371,7 +371,7 @@ export function StudentScoreChart({
                 <div className="font-medium text-slate-900">
                   {hoveredPoint.courseName} · <span className="text-slate-600">{hoveredPoint.roundLabel}</span>
                 </div>
-                <div className="font-mono font-bold text-[#0F2A4A] tabular-nums">
+                <div className="font-mono font-bold med-text-deep tabular-nums">
                   คะแนน: {hoveredPoint.score.toFixed(1)}% (สูงกว่า MPL {hoveredPoint.mpl}% อยู่ +
                   {(hoveredPoint.score - hoveredPoint.mpl).toFixed(1)}%)
                 </div>
@@ -502,7 +502,7 @@ export function StudentScoreChart({
                 <div className="font-medium text-slate-900">
                   {hoveredBar.courseName} · <span className="text-slate-600">{hoveredBar.metricLabel}</span>
                 </div>
-                <div className="font-mono font-bold text-[#0F2A4A] tabular-nums">
+                <div className="font-mono font-bold med-text-deep tabular-nums">
                   คะแนน: {hoveredBar.score.toFixed(1)}% (MPL {hoveredBar.mpl}%)
                 </div>
               </>

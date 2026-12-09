@@ -273,18 +273,18 @@ export function GoogleSheetsSyncModal({
   };
 
   const cardContent = (
-      <div className={embedded ? 'bg-white rounded-xl border border-slate-200 w-full flex flex-col overflow-hidden' : 'bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden'}>
+      <div className={embedded ? 'bg-white rounded-xl border med-border-soft w-full flex flex-col overflow-hidden' : 'bg-white rounded-2xl border med-border-soft shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden'}>
         {/* Header */}
-        <div className="bg-[#091A32] text-white px-5 sm:px-6 py-4 flex items-center justify-between gap-4 border-b border-white/10">
+        <div className="med-modal-header px-5 sm:px-6 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#2DD4BF]/15 border border-[#2DD4BF]/30 flex items-center justify-center shrink-0">
-              <FileSpreadsheet className="w-5 h-5 text-[#2DD4BF]" aria-hidden="true" />
+            <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+              <FileSpreadsheet className="w-5 h-5 med-text-accent-soft" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h2 id="gs-sync-modal-title" className="text-base sm:text-lg font-bold truncate">
+              <h2 id="gs-sync-modal-title" className="text-base sm:text-lg font-bold text-white truncate">
                 เชื่อมต่อ Google Sheets & Apps Script
               </h2>
-              <p className="text-xs text-slate-300 font-mono truncate">
+              <p className="text-xs med-text-accent-soft font-mono truncate">
                 Sheet ID: {spreadsheetId}
               </p>
             </div>
@@ -293,23 +293,24 @@ export function GoogleSheetsSyncModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
               aria-label="ปิดหน้าต่าง"
             >
               <X className="w-5 h-5" />
             </button>
           )}
         </div>
+        <div className="med-gold-hairline shrink-0" aria-hidden="true" />
 
         {/* Sub-navigation */}
-        <div className="px-5 sm:px-6 pt-3 pb-2 bg-slate-50 border-b border-slate-200 flex items-center gap-2 overflow-x-auto">
+        <div className="px-5 sm:px-6 pt-3 pb-2 bg-slate-50 border-b med-soft-divider flex items-center gap-2 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveSubTab('sync')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === 'sync'
-                ? 'bg-[#091A32] text-white'
-                : 'text-slate-600 hover:bg-slate-200/70'
+                ? 'med-submenu-active'
+                : 'text-slate-600 med-hover-soft'
             }`}
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -320,8 +321,8 @@ export function GoogleSheetsSyncModal({
             onClick={() => setActiveSubTab('gs')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === 'gs'
-                ? 'bg-[#091A32] text-white'
-                : 'text-slate-600 hover:bg-slate-200/70'
+                ? 'med-submenu-active'
+                : 'text-slate-600 med-hover-soft'
             }`}
           >
             <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -332,8 +333,8 @@ export function GoogleSheetsSyncModal({
             onClick={() => setActiveSubTab('index')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === 'index'
-                ? 'bg-[#091A32] text-white'
-                : 'text-slate-600 hover:bg-slate-200/70'
+                ? 'med-submenu-active'
+                : 'text-slate-600 med-hover-soft'
             }`}
           >
             <FileCode2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -346,25 +347,25 @@ export function GoogleSheetsSyncModal({
           {activeSubTab === 'sync' && (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="p-4 rounded-xl med-soft-panel space-y-2">
                   <div className="text-xs font-semibold text-slate-500">
                     Google Spreadsheet ID
                   </div>
-                  <div className="font-mono text-xs sm:text-sm text-[#091A32] break-all font-semibold">
+                  <div className="font-mono text-xs sm:text-sm med-text-deep break-all font-semibold">
                     {spreadsheetId}
                   </div>
                   <a
                     href={`https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#0D9488] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-medium med-text-primary hover:underline"
                   >
                     เปิดไฟล์ Google Sheet
                     <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                   </a>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="p-4 rounded-xl med-soft-panel space-y-2">
                   <label
                     htmlFor="gas-url-input"
                     className="block text-xs font-semibold text-slate-500"
@@ -376,13 +377,13 @@ export function GoogleSheetsSyncModal({
                     type="url"
                     value={webAppUrl}
                     onChange={(e) => setWebAppUrl(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-[#0D9488]"
+                    className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-[var(--portal-primary)]/40"
                   />
                   <a
                     href={webAppUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#0D9488] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-medium med-text-primary hover:underline"
                   >
                     เปิดหน้าเว็บ Apps Script (/exec)
                     <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -396,7 +397,7 @@ export function GoogleSheetsSyncModal({
                   type="button"
                   disabled={busyAction !== null}
                   onClick={() => void handlePing()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-[#091A32] bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold med-text-deep med-bg-soft med-hover-soft border med-border-soft rounded-xl transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <RefreshCw
                     className={`w-4 h-4 ${busyAction === 'ping' ? 'animate-spin' : ''}`}
@@ -409,7 +410,7 @@ export function GoogleSheetsSyncModal({
                   type="button"
                   disabled={busyAction !== null}
                   onClick={() => void handlePush()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-xl transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold med-btn-primary rounded-xl transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <CloudUpload className="w-4 h-4" aria-hidden="true" />
                   <span>
@@ -423,7 +424,7 @@ export function GoogleSheetsSyncModal({
                   type="button"
                   disabled={busyAction !== null}
                   onClick={() => void handlePull()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-[#091A32] hover:bg-[#142F56] rounded-xl transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white med-bg-deep hover:opacity-95 rounded-xl transition-opacity disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <CloudDownload className="w-4 h-4" aria-hidden="true" />
                   <span>
@@ -447,7 +448,7 @@ export function GoogleSheetsSyncModal({
               )}
 
               {sheetSummary?.sheets && sheetSummary.sheets.length > 0 && (
-                <div className="border border-slate-200 rounded-xl p-4 space-y-2">
+                <div className="border med-border-soft rounded-xl p-4 space-y-2">
                   <div className="text-xs font-semibold text-slate-700">
                     แท็บข้อมูลที่พร้อมใช้งานใน "{sheetSummary.spreadsheetName}"
                   </div>
@@ -455,9 +456,9 @@ export function GoogleSheetsSyncModal({
                     {sheetSummary.sheets.map((s) => (
                       <div
                         key={s.name}
-                        className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs"
+                        className="px-3 py-2 rounded-lg med-bg-soft border med-border-soft text-xs"
                       >
-                        <div className="font-mono font-semibold text-[#091A32] truncate">
+                        <div className="font-mono font-semibold med-text-deep truncate">
                           {s.name}
                         </div>
                         <div className="text-slate-500 tabular-nums mt-0.5">
@@ -470,44 +471,44 @@ export function GoogleSheetsSyncModal({
               )}
 
               {/* Current local records overview */}
-              <div className="border border-slate-200 rounded-xl p-4 space-y-2">
+              <div className="border med-border-soft rounded-xl p-4 space-y-2">
                 <div className="text-xs font-semibold text-slate-700">
                   ข้อมูลปัจจุบันในพอร์ทัลที่พร้อมซิงค์ขึ้น Google Sheet
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
-                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <div className="p-2.5 rounded-lg luxe-metric-tile border med-border-soft">
                     <div className="text-slate-500">E-Logbook</div>
-                    <div className="text-base font-bold text-[#091A32] tabular-nums">
+                    <div className="text-base font-bold med-text-deep tabular-nums">
                       {currentPayload.logbookEntries.length}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <div className="p-2.5 rounded-lg luxe-metric-tile border med-border-soft">
                     <div className="text-slate-500">ตารางเวร</div>
-                    <div className="text-base font-bold text-[#091A32] tabular-nums">
+                    <div className="text-base font-bold med-text-deep tabular-nums">
                       {currentPayload.shifts.length}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <div className="p-2.5 rounded-lg luxe-metric-tile border med-border-soft">
                     <div className="text-slate-500">แบบประเมิน</div>
-                    <div className="text-base font-bold text-[#091A32] tabular-nums">
+                    <div className="text-base font-bold med-text-deep tabular-nums">
                       {currentPayload.facultySubmissions.length}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <div className="p-2.5 rounded-lg luxe-metric-tile border med-border-soft">
                     <div className="text-slate-500">คะแนนรายวิชา</div>
-                    <div className="text-base font-bold text-[#091A32] tabular-nums">
+                    <div className="text-base font-bold med-text-deep tabular-nums">
                       {currentPayload.studentScores.length}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <div className="p-2.5 rounded-lg luxe-metric-tile border med-border-soft">
                     <div className="text-slate-500">โครงสร้างเกรด</div>
-                    <div className="text-base font-bold text-[#091A32] tabular-nums">
+                    <div className="text-base font-bold med-text-deep tabular-nums">
                       {currentPayload.gradingConfigs.length}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <div className="p-2.5 rounded-lg luxe-metric-tile border med-border-soft">
                     <div className="text-slate-500">ประกาศ</div>
-                    <div className="text-base font-bold text-[#091A32] tabular-nums">
+                    <div className="text-base font-bold med-text-deep tabular-nums">
                       {currentPayload.announcements.length}
                     </div>
                   </div>
@@ -520,12 +521,12 @@ export function GoogleSheetsSyncModal({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs text-slate-600">
-                  นำโค้ดด้านล่างไปวางในไฟล์ <span className="font-mono font-semibold text-[#091A32]">Code.gs</span> ของ Google Apps Script แล้วกด Deploy → Manage deployments → New version (สิทธิ์ Anyone)
+                  นำโค้ดด้านล่างไปวางในไฟล์ <span className="font-mono font-semibold med-text-deep">Code.gs</span> ของ Google Apps Script แล้วกด Deploy → Manage deployments → New version (สิทธิ์ Anyone)
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleCopyCode('gs', codeGsTemplate)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold med-btn-primary rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {copiedKey === 'gs' ? (
                     <Check className="w-3.5 h-3.5" aria-hidden="true" />
@@ -535,7 +536,7 @@ export function GoogleSheetsSyncModal({
                   <span>{copiedKey === 'gs' ? 'คัดลอกแล้ว' : 'คัดลอก Code.gs'}</span>
                 </button>
               </div>
-              <pre className="p-4 rounded-xl bg-[#091A32] text-slate-100 text-xs font-mono overflow-x-auto max-h-[50vh] leading-relaxed">
+              <pre className="p-4 rounded-xl med-bg-deep text-slate-100 text-xs font-mono overflow-x-auto max-h-[50vh] leading-relaxed">
                 <code>{codeGsTemplate}</code>
               </pre>
             </div>
@@ -545,12 +546,12 @@ export function GoogleSheetsSyncModal({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs text-slate-600">
-                  สร้างไฟล์ HTML ชื่อ <span className="font-mono font-semibold text-[#091A32]">Index</span> (Google Apps Script จะบันทึกเป็น <span className="font-mono">Index.html</span>) แล้ววางโค้ดนี้
+                  สร้างไฟล์ HTML ชื่อ <span className="font-mono font-semibold med-text-deep">Index</span> (Google Apps Script จะบันทึกเป็น <span className="font-mono">Index.html</span>) แล้ววางโค้ดนี้
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleCopyCode('index', indexHtmlTemplate)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold med-btn-primary rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {copiedKey === 'index' ? (
                     <Check className="w-3.5 h-3.5" aria-hidden="true" />
@@ -560,7 +561,7 @@ export function GoogleSheetsSyncModal({
                   <span>{copiedKey === 'index' ? 'คัดลอกแล้ว' : 'คัดลอก Index.html'}</span>
                 </button>
               </div>
-              <pre className="p-4 rounded-xl bg-[#091A32] text-slate-100 text-xs font-mono overflow-x-auto max-h-[50vh] leading-relaxed">
+              <pre className="p-4 rounded-xl med-bg-deep text-slate-100 text-xs font-mono overflow-x-auto max-h-[50vh] leading-relaxed">
                 <code>{indexHtmlTemplate}</code>
               </pre>
             </div>
@@ -575,7 +576,7 @@ export function GoogleSheetsSyncModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#091A32]/65 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 luxe-modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="gs-sync-modal-title"

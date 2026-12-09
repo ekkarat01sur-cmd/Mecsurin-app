@@ -103,23 +103,23 @@ export function StudentDirectoryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="ทำเนียบนักศึกษาแพทย์และระบบอัปโหลดรูปถ่าย"
     >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-white border med-border-soft rounded-xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 bg-slate-50/70">
+        <div className="px-6 py-4 flex items-center justify-between gap-4 med-modal-header">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-[#0F2A4A] text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-white/15 border border-white/25 med-text-accent-soft flex items-center justify-center shrink-0">
               <Users className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-slate-900 truncate">
+              <h2 className="text-lg font-semibold text-white truncate">
                 ทำเนียบนักศึกษาแพทย์และจัดการรูปถ่ายประจำตัว
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+              <p className="text-xs med-text-accent-soft mt-0.5 tabular-nums">
                 มีรูปถ่ายประจำตัวแล้ว {uploadedCount} / {cohortStudents.length} คน · แสดงผลอัตโนมัติพร้อมเหรียญความสำเร็จทางคลินิก (Milestone Badges)
               </p>
             </div>
@@ -130,7 +130,7 @@ export function StudentDirectoryModal({
               <button
                 type="button"
                 onClick={onResetAllPhotos}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>คืนค่ารูปเริ่มต้น</span>
@@ -139,13 +139,14 @@ export function StudentDirectoryModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 cursor-pointer"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
               aria-label="ปิดหน้าต่าง"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
+        <div className="med-gold-hairline shrink-0" aria-hidden="true" />
 
         {/* Role Permission Banner */}
         <div
@@ -182,7 +183,7 @@ export function StudentDirectoryModal({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg">
+            <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
               {(
                 [
                   { id: 'all', label: 'ทุกชั้นปี' },
@@ -197,8 +198,8 @@ export function StudentDirectoryModal({
                   onClick={() => setYearFilter(y.id)}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap shrink-0 ${
                     yearFilter === y.id
-                      ? 'bg-white text-[#0F2A4A] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'med-submenu-active'
+                      : 'text-slate-600 med-hover-text-deep'
                   }`}
                 >
                   {y.label}
@@ -222,7 +223,7 @@ export function StudentDirectoryModal({
 
         {/* Active Upload Drawer (when Admin selects a student to upload photo) */}
         {isAdmin && activeUploadStudent && (
-          <div className="px-6 py-4 bg-[#0F2A4A]/5 border-b border-[#0F2A4A]/20">
+          <div className="px-6 py-4 med-bg-soft border-b med-soft-divider">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
                 <StudentAvatar
@@ -232,7 +233,7 @@ export function StudentDirectoryModal({
                   size="lg"
                 />
                 <div>
-                  <div className="text-xs font-medium text-[#0F2A4A]">
+                  <div className="text-xs font-medium med-text-primary">
                     อัปโหลดรูปประจำตัวนักศึกษา
                   </div>
                   <div className="text-sm font-semibold text-slate-900">
@@ -258,7 +259,7 @@ export function StudentDirectoryModal({
                 }}
                 className={`flex-1 max-w-md border-2 border-dashed rounded-lg px-4 py-3 text-center transition-colors ${
                   isDragging
-                    ? 'border-[#0F2A4A] bg-white'
+                    ? 'med-border-primary bg-white'
                     : 'border-slate-300 bg-white/80'
                 }`}
               >
@@ -277,7 +278,7 @@ export function StudentDirectoryModal({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                     เลือกไฟล์รูปจากเครื่อง
@@ -374,8 +375,8 @@ export function StudentDirectoryModal({
                                   badge.tier === 'gold'
                                     ? 'bg-amber-50 border-amber-200 text-amber-900'
                                     : badge.tier === 'teal'
-                                      ? 'bg-emerald-50/70 border-emerald-200 text-[#0F766E]'
-                                      : 'bg-slate-50 border-slate-200 text-[#0F2A4A]'
+                                      ? 'med-soft-chip'
+                                      : 'med-bg-soft med-border-soft med-text-deep'
                                 }`}
                               >
                                 <BadgeGlyph iconKey={badge.iconKey} className="w-3 h-3 shrink-0" />
@@ -399,7 +400,7 @@ export function StudentDirectoryModal({
                             setActiveUploadStudent(student);
                             setUploadError(null);
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2A4A] bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-text-deep med-bg-soft border med-border-soft rounded-lg med-hover-soft cursor-pointer whitespace-nowrap shrink-0"
                         >
                           <Camera className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{hasPhoto ? 'เปลี่ยนรูปถ่าย' : 'อัปโหลดรูปถ่าย'}</span>

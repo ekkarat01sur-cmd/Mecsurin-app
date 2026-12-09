@@ -17,7 +17,7 @@ const STATUS_DISPLAY: Record<
   },
   queued_relay: {
     label: 'ส่งต่อคิว Relay',
-    className: 'bg-sky-50 text-[#08347A] border-sky-200',
+    className: 'med-soft-chip',
   },
   unconfigured: {
     label: 'ยังไม่ตั้งค่า Webhook',
@@ -60,9 +60,9 @@ export function AdminNotificationLogPanel({
     <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
         <div className="flex items-start gap-2.5">
-          <Bell className="w-5 h-5 text-[#08347A] shrink-0 mt-0.5" aria-hidden="true" />
+          <Bell className="w-5 h-5 med-text-primary shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <h4 className="text-sm font-semibold text-[#091E42]">
+            <h4 className="text-sm font-semibold med-text-deep">
               ประวัติการส่งแจ้งเตือน Email และ LINE Notify (Notification Delivery Log)
             </h4>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -75,14 +75,14 @@ export function AdminNotificationLogPanel({
           type="button"
           disabled={loading}
           onClick={() => void loadDeliveries()}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-soft-chip border med-hover-soft rounded-lg cursor-pointer whitespace-nowrap shrink-0"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>อัปเดตสถานะ</span>
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 border border-slate-200 rounded-lg w-fit">
+      <div className="flex flex-wrap items-center gap-1.5 p-1 med-submenu-rail rounded-lg w-fit">
         {(
           [
             { id: 'all', label: `ทั้งหมด (${deliveries.length})` },
@@ -96,7 +96,7 @@ export function AdminNotificationLogPanel({
             type="button"
             onClick={() => setChannelFilter(tab.id)}
             className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer whitespace-nowrap ${
-              channelFilter === tab.id ? 'bg-white text-[#08347A] shadow-xs' : 'text-slate-600'
+              channelFilter === tab.id ? 'bg-white med-text-deep shadow-xs' : 'text-slate-600'
             }`}
           >
             {tab.label}
@@ -119,7 +119,7 @@ export function AdminNotificationLogPanel({
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#08347A]">
+                    <span className="inline-flex items-center gap-1 font-semibold med-text-deep">
                       {item.channel === 'email' ? (
                         <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                       ) : item.channel === 'line' ? (

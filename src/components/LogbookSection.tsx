@@ -150,16 +150,16 @@ export function LogbookSection({
                 <button
                   type="button"
                   onClick={onOpenFacultyQrGenerator}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-white bg-[#091A32] hover:bg-[#0F2A4A] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-white med-bg-deep hover:opacity-95 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <QrCode className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+                  <QrCode className="w-4 h-4 med-text-accent-soft" aria-hidden="true" />
                   <span>สร้าง QR หัตถการ (อาจารย์)</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setReportPreviewOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-[#0F2A4A] bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium med-text-deep med-bg-soft border med-border-soft hover:opacity-90 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Printer className="w-4 h-4" aria-hidden="true" />
                 <span>ตัวอย่างรายงาน A4</span>
@@ -180,7 +180,7 @@ export function LogbookSection({
                     })
                     .finally(() => setIsExportingPdf(false));
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] disabled:opacity-60 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium med-btn-primary disabled:opacity-60 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
               >
                 <FileText className="w-4 h-4" aria-hidden="true" />
                 <span>{isExportingPdf ? 'กำลังสร้าง PDF...' : 'ส่งออก PDF (.pdf)'}</span>
@@ -196,7 +196,7 @@ export function LogbookSection({
                   });
                   onNotify?.('ส่งออกรายงานสรุป E-Logbook เป็น Excel (.xlsx) เรียบร้อยแล้ว');
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-emerald-900 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
               >
                 <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
                 <span>ส่งออก Excel (.xlsx)</span>
@@ -216,7 +216,7 @@ export function LogbookSection({
           <button
             type="button"
             onClick={onOpenNewLogbook}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold med-cta-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>เพิ่มรายการใหม่</span>
@@ -225,13 +225,13 @@ export function LogbookSection({
       </div>
 
       {/* Mode Switcher: Personal E-Logbook vs Anonymized Peer-Review */}
-      <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 rounded-xl">
+      <div className="inline-flex flex-wrap items-center gap-1 p-1 med-submenu-rail rounded-xl">
         <button
           type="button"
           onClick={() => setSubView('logbook')}
           className={`inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             subView === 'logbook'
-              ? 'bg-white text-[#0F2A4A] shadow-xs'
+              ? 'med-submenu-active'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
@@ -243,11 +243,11 @@ export function LogbookSection({
           onClick={() => setSubView('peer_review')}
           className={`inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
             subView === 'peer_review'
-              ? 'bg-white text-[#0F2A4A] shadow-xs'
+              ? 'med-submenu-active'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Users className="w-4 h-4 text-[#0F766E]" aria-hidden="true" />
+          <Users className="w-4 h-4" aria-hidden="true" />
           <span className="tabular-nums">
             Peer-Review เพื่อนร่วมรุ่น ({scopedPeerCount})
           </span>
@@ -266,10 +266,10 @@ export function LogbookSection({
       ) : (
         <>
           {/* Procedure Quotas Summary Grid */}
-          <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+          <section className="clinical-surface rounded-xl p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-lg font-semibold med-text-deep">
               ความคืบหน้าหัตถการบังคับก่อนสำเร็จการศึกษา (Procedure Quotas)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -308,7 +308,7 @@ export function LogbookSection({
                   <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full ${
-                        isComplete ? 'bg-emerald-600' : 'bg-[#0F2A4A]'
+                        isComplete ? 'bg-emerald-600' : 'med-bg-primary'
                       }`}
                       style={{ width: `${pct}%` }}
                     />
@@ -321,9 +321,9 @@ export function LogbookSection({
       </section>
 
       {/* Filter Toolbar & Logbook Table */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="inline-flex flex-wrap items-center p-1 bg-slate-100 rounded-lg self-start">
+      <section className="clinical-surface rounded-xl overflow-hidden">
+        <div className="p-5 border-b med-soft-divider flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="inline-flex flex-wrap items-center p-1 med-submenu-rail rounded-lg self-start">
             {(
               [
                 { id: 'all', label: `ทั้งหมด (${entries.length})` },
@@ -338,7 +338,7 @@ export function LogbookSection({
                 onClick={() => setStatusFilter(tab.id)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   statusFilter === tab.id
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'med-submenu-active'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -381,7 +381,7 @@ export function LogbookSection({
             <button
               type="button"
               onClick={onOpenNewLogbook}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
             >
               บันทึกเคสแรกของคุณ
             </button>
@@ -403,7 +403,7 @@ export function LogbookSection({
                     </div>
 
                     <h3 className="text-base font-semibold text-slate-900">
-                      <span className="font-mono text-sm text-[#0F2A4A] mr-2">{entry.icd10}</span>
+                      <span className="font-mono text-sm med-text-primary mr-2">{entry.icd10}</span>
                       {entry.diagnosis}
                     </h3>
                   </div>

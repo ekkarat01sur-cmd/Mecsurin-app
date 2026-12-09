@@ -49,27 +49,27 @@ export function IdleAutoLockOverlay({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#04183B]/92 backdrop-blur-md p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
       role="dialog"
       aria-modal="true"
       aria-label="หน้าจอถูกล็อกเพื่อความปลอดภัยข้อมูล PDPA"
     >
-      <div className="bg-white rounded-2xl border border-sky-200 shadow-2xl w-full max-w-md p-6 sm:p-8 space-y-5 animate-med-fade-up">
-        <div className="flex items-start gap-3.5 pb-4 border-b border-slate-200">
-          <div className="w-11 h-11 rounded-xl bg-[#04183B] text-[#38BDF8] flex items-center justify-center shrink-0">
+      <div className="bg-white rounded-2xl border med-border-soft shadow-2xl w-full max-w-md p-6 sm:p-8 space-y-5 animate-med-fade-up">
+        <div className="flex items-start gap-3.5 pb-4 border-b med-soft-divider">
+          <div className="w-11 h-11 rounded-xl med-bg-deep med-text-accent-soft flex items-center justify-center shrink-0">
             <Lock className="w-5 h-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-[#0284C7] truncate">{siteName}</div>
-            <h2 className="font-serif text-lg font-bold text-[#091E42] mt-0.5">
+            <div className="text-xs font-semibold med-text-primary truncate">{siteName}</div>
+            <h2 className="font-serif text-lg font-bold med-text-deep mt-0.5">
               ล็อกหน้าจอเครื่องปฏิบัติงานคลินิก (Terminal Lock)
             </h2>
           </div>
         </div>
 
-        <div className="bg-sky-50/70 border border-sky-200 rounded-xl p-4 space-y-1 text-xs text-slate-700">
-          <div className="flex items-center gap-1.5 font-semibold text-[#08347A]">
-            <ShieldCheck className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+        <div className="med-soft-panel rounded-xl p-4 space-y-1 text-xs text-slate-700">
+          <div className="flex items-center gap-1.5 font-semibold med-text-deep">
+            <ShieldCheck className="w-4 h-4 med-text-primary" aria-hidden="true" />
             <span>
               {lockReason === 'manual'
                 ? 'ท่านได้กดล็อกหน้าจอชั่วคราวด้วยตนเอง'
@@ -100,7 +100,7 @@ export function IdleAutoLockOverlay({
                 setErrorMsg(null);
               }}
               placeholder="กรอกรหัสผ่านของบัญชีนี้..."
-              className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0284C7]/40"
+              className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)]/40"
             />
           </div>
 
@@ -127,7 +127,7 @@ export function IdleAutoLockOverlay({
             <button
               type="submit"
               disabled={checking}
-              className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D47A1] rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-60"
             >
               <Lock className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{checking ? 'กำลังตรวจสอบ...' : 'ปลดล็อกใช้งานต่อ'}</span>

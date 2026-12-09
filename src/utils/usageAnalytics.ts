@@ -33,6 +33,7 @@ export const MODULE_THAI_LABELS: Record<ActiveTab | 'auth' | 'admin', string> = 
   logbook: 'E-Logbook',
   assessment: 'ประเมินผล OSCE / EPA',
   library: 'คลังความรู้และวิจัย',
+  custom_page: 'หน้าเชื่อมโยงภายนอก',
   auth: 'ระบบยืนยันตัวตน',
   admin: 'ระบบหลังบ้าน (Admin)',
 };

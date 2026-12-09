@@ -239,13 +239,13 @@ export function CurriculumRosterSection({
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 self-start">
-          <div className="inline-flex items-center p-1 bg-slate-200/75 rounded-lg">
+          <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
             <button
               type="button"
               onClick={() => setCurriculumSubTab('overview')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 curriculumSubTab === 'overview'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
+                  ? 'med-submenu-active'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -256,7 +256,7 @@ export function CurriculumRosterSection({
               onClick={() => setCurriculumSubTab('scheduler')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 curriculumSubTab === 'scheduler'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
+                  ? 'med-submenu-active'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -267,7 +267,7 @@ export function CurriculumRosterSection({
               onClick={() => setCurriculumSubTab('directory')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 curriculumSubTab === 'directory'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
+                  ? 'med-submenu-active'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -276,7 +276,7 @@ export function CurriculumRosterSection({
           </div>
 
           {curriculumSubTab === 'overview' && (
-            <div className="inline-flex items-center p-1 bg-slate-200/75 rounded-lg">
+            <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
               {(
                 [
                   { id: 'all', label: 'ทุกชั้นปี (4–6)' },
@@ -291,7 +291,7 @@ export function CurriculumRosterSection({
                   onClick={() => setSelectedYear(tab.id)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     selectedYear === tab.id
-                      ? 'bg-white text-[#0F2A4A] shadow-xs'
+                      ? 'med-submenu-active'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -304,9 +304,9 @@ export function CurriculumRosterSection({
       </div>
 
       {curriculumSubTab === 'directory' ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7">
-          <div className="mb-5 pb-4 border-b border-slate-200">
-            <h2 className="text-lg font-semibold text-slate-900">
+        <div className="clinical-surface rounded-2xl p-6 sm:p-7">
+          <div className="mb-5 pb-4 border-b med-soft-divider">
+            <h2 className="text-lg font-semibold med-text-deep">
               ทำเนียบรายชื่อและข้อมูลพื้นฐาน (แพทย์ Intern · แพทย์พี่เลี้ยง · แพทย์ประจำบ้าน · นศพ.)
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -342,9 +342,9 @@ export function CurriculumRosterSection({
         <>
       {/* Curriculum Table + Department Syllabus Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-900">
+        <div className="lg:col-span-7 clinical-surface rounded-xl overflow-hidden">
+          <div className="px-6 py-4 border-b med-soft-divider flex items-center justify-between">
+            <h2 className="text-base font-semibold med-text-deep">
               รายวิชาและระยะเวลาหมุนเวียนกลุ่มงาน ({filteredDepts.length} กลุ่มงาน)
             </h2>
             <span className="text-xs text-slate-500">คลิกแถวเพื่อดูรายละเอียด</span>
@@ -369,7 +369,7 @@ export function CurriculumRosterSection({
                       onClick={() => setSelectedDept(dept)}
                       className={`cursor-pointer transition-colors ${
                         isSelected
-                          ? 'bg-[#0F2A4A]/6'
+                          ? 'med-bg-soft'
                           : 'hover:bg-slate-50'
                       }`}
                     >
@@ -396,14 +396,14 @@ export function CurriculumRosterSection({
         </div>
 
         {/* Selected Department Syllabus Panel */}
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+        <div className="lg:col-span-5 clinical-surface rounded-xl p-6 space-y-5">
           {selectedDept ? (
             <>
-              <div className="border-b border-slate-200 pb-4 space-y-1.5">
+              <div className="border-b med-soft-divider pb-4 space-y-1.5">
                 <div className="text-xs font-mono text-slate-500">
                   {selectedDept.code} · {selectedDept.nameEn}
                 </div>
-                <h2 className="text-xl font-semibold text-[#0F2A4A]">
+                <h2 className="text-xl font-semibold med-text-deep">
                   {selectedDept.nameTh}
                 </h2>
                 <div className="text-xs text-slate-600">
@@ -438,7 +438,7 @@ export function CurriculumRosterSection({
                 <ul className="space-y-1.5 text-sm text-slate-700">
                   {selectedDept.requiredProcedures.map((proc) => (
                     <li key={proc} className="flex items-start gap-2">
-                      <span className="text-[#0F2A4A] font-medium" aria-hidden="true">•</span>
+                      <span className="med-text-primary font-medium" aria-hidden="true">•</span>
                       <span>{proc}</span>
                     </li>
                   ))}
@@ -488,9 +488,9 @@ export function CurriculumRosterSection({
           onOpenStudentDirectory={onOpenStudentDirectory}
         />
       ) : (
-        <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="clinical-surface rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#0F2A4A]/10 text-[#0F2A4A] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg med-bg-soft med-text-primary border med-border-soft flex items-center justify-center shrink-0">
               <Lock className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="space-y-1">
@@ -506,7 +506,7 @@ export function CurriculumRosterSection({
             <button
               type="button"
               onClick={onRequireLogin}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
             >
               <Lock className="w-3.5 h-3.5" aria-hidden="true" />
               <span>เข้าสู่ระบบ</span>
@@ -516,10 +516,10 @@ export function CurriculumRosterSection({
       )}
 
       {/* Duty Roster & Monthly Calendar */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <section className="clinical-surface rounded-xl overflow-hidden">
+        <div className="px-6 py-5 border-b med-soft-divider flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-lg font-semibold med-text-deep">
               ตารางเวรปฏิบัติงานหอผู้ป่วยและห้องฉุกเฉิน
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -537,7 +537,7 @@ export function CurriculumRosterSection({
                 }
                 setQrModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-btn-primary rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
             >
               {isAuthenticated ? (
                 <QrCode className="w-4 h-4" aria-hidden="true" />
@@ -557,21 +557,21 @@ export function CurriculumRosterSection({
                 <button
                   type="button"
                   onClick={() => onOpenFacultyQrGenerator('ward')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#091A32] hover:bg-[#0F2A4A] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white med-bg-deep hover:opacity-95 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                 >
-                  <QrCode className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+                  <QrCode className="w-4 h-4 med-text-accent-soft" aria-hidden="true" />
                   <span>สร้าง QR เช็กอิน (อาจารย์)</span>
                 </button>
               )}
 
             {/* Calendar vs Table View Switcher */}
-            <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
+            <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
               <button
                 type="button"
                 onClick={() => setRosterViewMode('calendar')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   rosterViewMode === 'calendar'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'med-submenu-active'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -583,7 +583,7 @@ export function CurriculumRosterSection({
                 onClick={() => setRosterViewMode('table')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   rosterViewMode === 'table'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'med-submenu-active'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -594,13 +594,13 @@ export function CurriculumRosterSection({
 
             {/* Scope Filter: All vs Mine */}
             {isAuthenticated && (
-              <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
+              <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
                 <button
                   type="button"
                   onClick={() => setShiftScope('all')}
                   className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     shiftScope === 'all'
-                      ? 'bg-white text-[#0F2A4A] shadow-xs'
+                      ? 'med-submenu-active'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -611,7 +611,7 @@ export function CurriculumRosterSection({
                   onClick={() => setShiftScope('mine')}
                   className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     shiftScope === 'mine'
-                      ? 'bg-white text-[#0F2A4A] shadow-xs'
+                      ? 'med-submenu-active'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -761,7 +761,7 @@ export function CurriculumRosterSection({
                                 ? onCheckInShift(shift.id)
                                 : onRequireLogin?.()
                             }
-                            className="px-3 py-1.5 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
+                            className="px-3 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                           >
                             ลงเวลาขึ้นเวร
                           </button>
@@ -814,9 +814,9 @@ export function CurriculumRosterSection({
 
       {/* Bedside Case & Ward Round Check-ins + Patient Rounding Notes */}
       {!isAuthenticated ? (
-        <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="clinical-surface rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#0F766E]/10 text-[#0F766E] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg med-bg-soft med-text-accent border med-border-soft flex items-center justify-center shrink-0">
               <Lock className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="space-y-1">
@@ -832,7 +832,7 @@ export function CurriculumRosterSection({
             <button
               type="button"
               onClick={onRequireLogin}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
             >
               <Lock className="w-3.5 h-3.5" aria-hidden="true" />
               <span>เข้าสู่ระบบ</span>
@@ -840,17 +840,17 @@ export function CurriculumRosterSection({
           )}
         </section>
       ) : (
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <section className="clinical-surface rounded-xl p-6 space-y-5">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b med-soft-divider pb-4">
           <div className="space-y-1">
-            <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-              <BedDouble className="w-5 h-5 text-[#0F766E] shrink-0" aria-hidden="true" />
+            <h2 className="text-lg font-semibold med-text-deep flex items-center gap-2">
+              <BedDouble className="w-5 h-5 med-text-accent shrink-0" aria-hidden="true" />
               บันทึกการสแกนข้างเตียงผู้ป่วยและการราวด์วอร์ด (Bedside Check-ins & Patient Rounding Notes)
             </h2>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
               <span>จดบันทึกข้อสังเกตทางคลินิกส่วนตัว (Patient Rounding Notes) และสลับเป็นโหมดสรุปก่อนราวด์วอร์ด</span>
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 text-[#0F766E] font-medium">
+              <span className="inline-flex items-center gap-1 med-text-accent font-medium">
                 <Lock className="w-3 h-3" aria-hidden="true" />
                 บันทึกส่วนตัวของนักศึกษา (ไม่ส่งเข้า E-Logbook)
               </span>
@@ -859,13 +859,13 @@ export function CurriculumRosterSection({
 
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Summary Mode vs Detail View Switcher */}
-            <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
+            <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
               <button
                 type="button"
                 onClick={() => setRoundingViewMode('detail')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   roundingViewMode === 'detail'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'med-submenu-active'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -877,7 +877,7 @@ export function CurriculumRosterSection({
                 onClick={() => setRoundingViewMode('summary')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   roundingViewMode === 'summary'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'med-submenu-active'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -889,7 +889,7 @@ export function CurriculumRosterSection({
             <button
               type="button"
               onClick={() => setQrModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-btn-primary rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
               <span>สแกน QR ข้างเตียง / ราวด์วอร์ด</span>
@@ -943,7 +943,7 @@ export function CurriculumRosterSection({
                   {isStudentRole && (
                     <>
                       <span>
-                        มี Rounding Note แล้ว: <strong className="text-[#0F766E]">{notedCount}/{bedsideCheckIns.length} เคส</strong>
+                        มี Rounding Note แล้ว: <strong className="med-text-accent">{notedCount}/{bedsideCheckIns.length} เคส</strong>
                       </span>
                       <span>
                         เคสเฝ้าระวังใกล้ชิด: <strong className="text-amber-800">{watchCount} เคส</strong>
@@ -959,7 +959,7 @@ export function CurriculumRosterSection({
                       onClick={() => setRoundingFilter('all')}
                       className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         roundingFilter === 'all'
-                          ? 'bg-[#0F2A4A] text-white'
+                          ? 'med-bg-deep text-white'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -1009,7 +1009,7 @@ export function CurriculumRosterSection({
                               <td className="py-3.5 px-4 whitespace-nowrap">
                                 <div className="font-semibold text-slate-900">{rec.bedOrRoom}</div>
                                 <div className="text-[11px] text-slate-500">{rec.wardOrUnit}</div>
-                                <div className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-[#0F766E]">
+                                <div className="mt-1 flex items-center gap-1.5 font-mono text-[11px] med-text-accent">
                                   <span>{rec.caseCode}</span>
                                   {isStudentRole && rec.roundingPriority === 'watch' && (
                                     <span className="inline-flex items-center gap-0.5 font-sans font-semibold text-amber-800">
@@ -1100,57 +1100,57 @@ export function CurriculumRosterSection({
                                         >
                                           ยกเลิก
                                         </button>
-                                        <button
-                                          type="submit"
-                                          className="px-2.5 py-1 text-[11px] font-medium text-white bg-[#0F766E] rounded hover:bg-[#0D625C] cursor-pointer"
-                                        >
-                                          บันทึก
-                                        </button>
+                                          <button
+                                            type="submit"
+                                            className="px-2.5 py-1 text-[11px] font-medium med-btn-primary rounded cursor-pointer"
+                                          >
+                                            บันทึก
+                                          </button>
+                                        </div>
                                       </div>
+                                    </form>
+                                  ) : (
+                                    <div className="space-y-1">
+                                      {rec.roundingNote ? (
+                                        <p className="text-slate-800 leading-relaxed">{rec.roundingNote}</p>
+                                      ) : (
+                                        <p className="text-slate-400">ยังไม่ได้จดข้อสังเกตก่อนราวด์</p>
+                                      )}
+                                      {rec.roundingTodo && (
+                                        <p className="text-[11px] med-text-deep font-medium">
+                                          แผนเตรียมราวด์: {rec.roundingTodo}
+                                        </p>
+                                      )}
+                                      {rec.roundingUpdatedAt && (
+                                        <div className="text-[11px] text-slate-400 tabular-nums">
+                                          อัปเดตส่วนตัว {rec.roundingUpdatedAt}
+                                        </div>
+                                      )}
                                     </div>
-                                  </form>
-                                ) : (
-                                  <div className="space-y-1">
-                                    {rec.roundingNote ? (
-                                      <p className="text-slate-800 leading-relaxed">{rec.roundingNote}</p>
-                                    ) : (
-                                      <p className="text-slate-400">ยังไม่ได้จดข้อสังเกตก่อนราวด์</p>
-                                    )}
-                                    {rec.roundingTodo && (
-                                      <p className="text-[11px] text-[#0F2A4A] font-medium">
-                                        แผนเตรียมราวด์: {rec.roundingTodo}
-                                      </p>
-                                    )}
-                                    {rec.roundingUpdatedAt && (
-                                      <div className="text-[11px] text-slate-400 tabular-nums">
-                                        อัปเดตส่วนตัว {rec.roundingUpdatedAt}
-                                      </div>
-                                    )}
-                                  </div>
-                                )}
-                              </td>
+                                  )}
+                                </td>
 
-                              {isStudentRole && (
-                                <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                                  <div className="inline-flex items-center justify-end gap-1.5">
-                                    {!isEditingThis && (
+                                {isStudentRole && (
+                                  <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                    <div className="inline-flex items-center justify-end gap-1.5">
+                                      {!isEditingThis && (
+                                        <button
+                                          type="button"
+                                          onClick={() => startEditRounding(rec)}
+                                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium med-text-deep bg-white border border-slate-300 rounded-md hover:bg-slate-100 cursor-pointer"
+                                        >
+                                          <PenLine className="w-3 h-3" aria-hidden="true" />
+                                          <span>{rec.roundingNote ? 'แก้ไขโน้ต' : 'จดโน้ต'}</span>
+                                        </button>
+                                      )}
                                       <button
                                         type="button"
-                                        onClick={() => startEditRounding(rec)}
-                                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-[#0F2A4A] bg-white border border-slate-300 rounded-md hover:bg-slate-100 cursor-pointer"
+                                        onClick={() => setSbarModalRecord(rec)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium med-text-accent med-bg-soft border med-border-soft rounded-md hover:opacity-90 cursor-pointer"
                                       >
-                                        <PenLine className="w-3 h-3" aria-hidden="true" />
-                                        <span>{rec.roundingNote ? 'แก้ไขโน้ต' : 'จดโน้ต'}</span>
+                                        <ClipboardList className="w-3 h-3" aria-hidden="true" />
+                                        <span>{rec.sbarHandoff ? 'ดู SBAR' : 'สร้าง SBAR'}</span>
                                       </button>
-                                    )}
-                                    <button
-                                      type="button"
-                                      onClick={() => setSbarModalRecord(rec)}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-[#0F766E] bg-emerald-50/70 border border-emerald-200 rounded-md hover:bg-emerald-100 cursor-pointer"
-                                    >
-                                      <ClipboardList className="w-3 h-3" aria-hidden="true" />
-                                      <span>{rec.sbarHandoff ? 'ดู SBAR' : 'สร้าง SBAR'}</span>
-                                    </button>
                                   </div>
                                 </td>
                               )}
@@ -1175,7 +1175,7 @@ export function CurriculumRosterSection({
                       <div key={rec.id} className="py-4 space-y-3">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-                            <span className="font-mono font-semibold text-[#0F766E]">
+                            <span className="font-mono font-semibold med-text-accent">
                               {rec.caseCode}
                             </span>
                             <span aria-hidden="true">·</span>
@@ -1205,7 +1205,7 @@ export function CurriculumRosterSection({
                                 onClick={() =>
                                   isEditingThis ? setEditingRoundingId(null) : startEditRounding(rec)
                                 }
-                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#0F766E] bg-emerald-50/70 border border-emerald-200 rounded-md hover:bg-emerald-100 cursor-pointer whitespace-nowrap shrink-0"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium med-text-accent med-bg-soft border med-border-soft rounded-md hover:opacity-90 cursor-pointer whitespace-nowrap shrink-0"
                               >
                                 <PenLine className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>
@@ -1220,9 +1220,9 @@ export function CurriculumRosterSection({
                             <button
                               type="button"
                               onClick={() => setSbarModalRecord(rec)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 rounded-md hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium med-text-deep bg-white border border-slate-300 rounded-md hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
                             >
-                              <ClipboardList className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
+                              <ClipboardList className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
                               <span>{rec.sbarHandoff ? 'ดู / แก้ไข SBAR' : 'สร้าง SBAR ส่งเวร'}</span>
                             </button>
                             <button
@@ -1234,7 +1234,7 @@ export function CurriculumRosterSection({
                                 setBedsideReflection(rec.reflectionNote ?? '');
                                 setBedsideSyncLogbook(!rec.syncedToLogbookId);
                               }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#0F2A4A] bg-slate-50 border border-slate-300 rounded-md hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium med-text-deep bg-slate-50 border border-slate-300 rounded-md hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <ClipboardPenLine className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>
@@ -1246,7 +1246,7 @@ export function CurriculumRosterSection({
 
                         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
                           <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-                            <Stethoscope className="w-4 h-4 text-[#0F2A4A] shrink-0" aria-hidden="true" />
+                            <Stethoscope className="w-4 h-4 med-text-primary shrink-0" aria-hidden="true" />
                             <span>
                               {rec.diagnosis} ({rec.icd10})
                             </span>
@@ -1266,8 +1266,8 @@ export function CurriculumRosterSection({
                               className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3"
                             >
                               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <span className="font-semibold text-[#0F2A4A] inline-flex items-center gap-1.5">
-                                  <Lock className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
+                                <span className="font-semibold med-text-deep inline-flex items-center gap-1.5">
+                                  <Lock className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
                                   บันทึกส่วนตัวก่อนราวด์วอร์ด (Patient Rounding Note)
                                 </span>
                                 <label className="inline-flex items-center gap-1.5 font-medium text-amber-800 cursor-pointer">
@@ -1332,7 +1332,7 @@ export function CurriculumRosterSection({
                                 </button>
                                 <button
                                   type="submit"
-                                  className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#0F766E] rounded-lg hover:bg-[#0D625C] cursor-pointer"
+                                  className="px-3.5 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer"
                                 >
                                   บันทึกโน้ตส่วนตัว
                                 </button>
@@ -1342,7 +1342,7 @@ export function CurriculumRosterSection({
                             <div className="bg-slate-50/90 border border-slate-200 rounded-lg p-3 space-y-1.5 text-xs">
                               <div className="flex flex-wrap items-center justify-between gap-2 text-slate-500">
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                  <span className="inline-flex items-center gap-1 font-semibold text-[#0F766E]">
+                                  <span className="inline-flex items-center gap-1 font-semibold med-text-accent">
                                     <Lock className="w-3 h-3" aria-hidden="true" />
                                     Patient Rounding Note (ส่วนตัว)
                                   </span>
@@ -1372,7 +1372,7 @@ export function CurriculumRosterSection({
                                 <p className="text-slate-800 leading-relaxed">{rec.roundingNote}</p>
                               )}
                               {rec.roundingTodo && (
-                                <div className="text-[#0F2A4A] font-medium">
+                                <div className="med-text-deep font-medium">
                                   เตรียมราวด์ / Follow-up: {rec.roundingTodo}
                                 </div>
                               )}
@@ -1388,7 +1388,7 @@ export function CurriculumRosterSection({
                         {rec.reflectionNote ? (
                           <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-1 text-xs">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-500">
-                              <span className="font-semibold text-[#0F2A4A]">
+                              <span className="font-semibold med-text-deep">
                                 Clinical Reflection ({rec.roleInEncounter ?? 'Observe'})
                               </span>
                               {rec.clinicalTakeaway && (
@@ -1417,8 +1417,8 @@ export function CurriculumRosterSection({
                           <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-2.5 text-xs">
                             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-600">
-                                <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F2A4A]">
-                                  <ClipboardList className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1.5 font-semibold med-text-deep">
+                                  <ClipboardList className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
                                   Structured Patient Handoff (SBAR)
                                 </span>
                                 <span aria-hidden="true">·</span>
@@ -1441,7 +1441,7 @@ export function CurriculumRosterSection({
                                     // Clipboard unavailable
                                   }
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-[#0F2A4A] bg-white border border-slate-300 rounded hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium med-text-deep bg-white border border-slate-300 rounded hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
                               >
                                 {copiedSbarId === rec.id ? (
                                   <>
@@ -1459,25 +1459,25 @@ export function CurriculumRosterSection({
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                               <div>
-                                <div className="font-semibold text-[#0F2A4A]">S — Situation</div>
+                                <div className="font-semibold med-text-deep">S — Situation</div>
                                 <p className="text-slate-700 leading-relaxed mt-0.5">
                                   {rec.sbarHandoff.situation}
                                 </p>
                               </div>
                               <div>
-                                <div className="font-semibold text-[#0F2A4A]">B — Background</div>
+                                <div className="font-semibold med-text-deep">B — Background</div>
                                 <p className="text-slate-700 leading-relaxed mt-0.5">
                                   {rec.sbarHandoff.background}
                                 </p>
                               </div>
                               <div>
-                                <div className="font-semibold text-[#0F766E]">A — Assessment</div>
+                                <div className="font-semibold med-text-accent">A — Assessment</div>
                                 <p className="text-slate-700 leading-relaxed mt-0.5">
                                   {rec.sbarHandoff.assessment}
                                 </p>
                               </div>
                               <div>
-                                <div className="font-semibold text-[#0F766E]">R — Recommendation</div>
+                                <div className="font-semibold med-text-accent">R — Recommendation</div>
                                 <p className="text-slate-700 leading-relaxed mt-0.5">
                                   {rec.sbarHandoff.recommendation}
                                 </p>
@@ -1498,9 +1498,9 @@ export function CurriculumRosterSection({
 
       {/* Clinical Attendance & Leave Request Management */}
       {!isAuthenticated ? (
-        <section className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="clinical-surface rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#0F2A4A]/10 text-[#0F2A4A] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg med-bg-soft med-text-primary border med-border-soft flex items-center justify-center shrink-0">
               <Lock className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="space-y-1">
@@ -1516,7 +1516,7 @@ export function CurriculumRosterSection({
             <button
               type="button"
               onClick={onRequireLogin}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
             >
               <Lock className="w-3.5 h-3.5" aria-hidden="true" />
               <span>เข้าสู่ระบบ</span>
@@ -1524,11 +1524,11 @@ export function CurriculumRosterSection({
           )}
         </section>
       ) : (
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <section className="clinical-surface rounded-xl p-6 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b med-soft-divider pb-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-              <FileCheck2 className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+            <h2 className="text-lg font-semibold med-text-deep flex items-center gap-2">
+              <FileCheck2 className="w-5 h-5 med-text-primary" aria-hidden="true" />
               ระบบขอลางานและสถิติเวลาปฏิบัติงานคลินิก (Clinical Attendance & Leave)
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -1625,7 +1625,7 @@ export function CurriculumRosterSection({
 
             <button
               type="submit"
-              className="w-full py-2 text-xs sm:text-sm font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer"
+              className="w-full py-2 text-xs sm:text-sm font-medium med-btn-primary rounded-lg cursor-pointer"
             >
               ส่งใบลาเพื่อพิจารณาอนุมัติ
             </button>
@@ -1645,7 +1645,7 @@ export function CurriculumRosterSection({
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                       <span className="font-semibold text-slate-900">{req.studentName}</span>
                       <span className="text-slate-300" aria-hidden="true">·</span>
-                      <span className="font-medium text-[#0F2A4A]">{req.leaveType} ({req.daysCount} วัน)</span>
+                      <span className="font-medium med-text-primary">{req.leaveType} ({req.daysCount} วัน)</span>
                       <span className="text-slate-300" aria-hidden="true">·</span>
                       <span className="tabular-nums text-slate-500">{req.dateRange}</span>
                     </div>
@@ -1697,17 +1697,17 @@ export function CurriculumRosterSection({
       {/* Shift Swap Modal */}
       {isAuthenticated && swapModalShift && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-md shadow-xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
-              <h3 className="text-base font-semibold text-slate-900">ยื่นคำขอแลกเวรปฏิบัติงาน</h3>
+          <div className="bg-white border med-border-soft rounded-xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 med-modal-header border-b border-white/15">
+              <h3 className="text-base font-semibold text-white">ยื่นคำขอแลกเวรปฏิบัติงาน</h3>
               <button
                 type="button"
                 onClick={() => setSwapModalShift(null)}
-                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
                 aria-label="ปิดหน้าต่าง"
               >
                 <X className="w-4 h-4" />
@@ -1741,7 +1741,7 @@ export function CurriculumRosterSection({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer"
                 >
                   ส่งคำขอแลกเวร
                 </button>
@@ -1752,19 +1752,19 @@ export function CurriculumRosterSection({
       )}
       {isAuthenticated && editingBedsideRecord && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-lg shadow-xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
-              <h3 className="text-base font-semibold text-slate-900">
+          <div className="bg-white border med-border-soft rounded-xl w-full max-w-lg shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 med-modal-header border-b border-white/15">
+              <h3 className="text-base font-semibold text-white">
                 บันทึก Clinical Reflection / Case Note
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingBedsideRecord(null)}
-                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
                 aria-label="ปิดหน้าต่าง"
               >
                 <X className="w-4 h-4" />
@@ -1791,7 +1791,7 @@ export function CurriculumRosterSection({
                 <div>
                   {editingBedsideRecord.wardOrUnit} · {editingBedsideRecord.bedOrRoom}
                 </div>
-                <div className="font-mono text-[11px] text-[#0F766E]">
+                <div className="font-mono text-[11px] med-text-accent">
                   {editingBedsideRecord.caseCode} · สแกนเมื่อ {editingBedsideRecord.checkedInAt}
                 </div>
               </div>
@@ -1845,7 +1845,7 @@ export function CurriculumRosterSection({
                     type="checkbox"
                     checked={bedsideSyncLogbook}
                     onChange={(e) => setBedsideSyncLogbook(e.target.checked)}
-                    className="rounded border-slate-300 text-[#0F2A4A] focus:ring-[#0F2A4A]"
+                    className="rounded border-slate-300 med-accent-input"
                   />
                   <span>ส่งบันทึกเคสนี้เข้าสู่ E-Logbook อัตโนมัติ</span>
                 </label>
@@ -1861,7 +1861,7 @@ export function CurriculumRosterSection({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-medium text-white bg-[#0F766E] rounded-lg hover:bg-[#0D625C] cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer"
                 >
                   บันทึก Reflection
                 </button>

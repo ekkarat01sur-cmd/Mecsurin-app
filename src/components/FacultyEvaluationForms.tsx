@@ -611,12 +611,12 @@ export function FacultyEvaluationForms({
 
   return (
     <div className="space-y-8">
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
+      <section className="clinical-surface rounded-2xl p-6 space-y-6">
         {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b med-soft-divider pb-5">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-              <ClipboardList className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+            <h2 className="text-lg font-semibold med-text-deep flex items-center gap-2">
+              <ClipboardList className="w-5 h-5 med-text-primary" aria-hidden="true" />
               ตารางกรอกคะแนนประเมินรายกลุ่ม (MEC_Surin Group Grading Matrix)
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -643,7 +643,7 @@ export function FacultyEvaluationForms({
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
             <span>
-              แบบประเมินที่เปิดใช้งานในรายวิชา <strong className="text-[#0F2A4A]">{selectedCourse.courseCode}</strong> ({enabledFormsForCourse.length} ฟอร์ม)
+              แบบประเมินที่เปิดใช้งานในรายวิชา <strong className="med-text-deep">{selectedCourse.courseCode}</strong> ({enabledFormsForCourse.length} ฟอร์ม)
             </span>
             <span className="text-[11px] text-slate-500">
               แต่ละรายวิชาเลือกแบบประเมินและหัวข้อย่อยได้ต่างกัน
@@ -664,8 +664,8 @@ export function FacultyEvaluationForms({
                   onClick={() => setSelectedForm(key)}
                   className={`text-left p-3.5 rounded-lg border transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#0F2A4A] text-white border-[#0F2A4A]'
-                      : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100'
+                      ? 'med-submenu-active border-transparent'
+                      : 'bg-white/90 text-slate-800 border-slate-200 med-hover-soft'
                   }`}
                 >
                   <div className="text-xs font-semibold">{meta.shortName}</div>
@@ -810,7 +810,7 @@ export function FacultyEvaluationForms({
         {/* Active Form Info + Rubric Legend Toggle */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-[#0F2A4A]">
+            <div className="text-sm font-semibold med-text-deep">
               {FORM_METADATA[selectedForm].fullName}
             </div>
             <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
@@ -825,7 +825,7 @@ export function FacultyEvaluationForms({
           <button
             type="button"
             onClick={() => setShowRubricGuide((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2A4A] bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-soft-chip border hover:opacity-90 rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-auto"
           >
             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
             {showRubricGuide ? 'ซ่อนคำอธิบายเกณฑ์คะแนน' : 'ดูคำอธิบายเกณฑ์คะแนนแต่ละข้อ'}
@@ -887,7 +887,7 @@ export function FacultyEvaluationForms({
             )}
             {activeCustomItems.length > 0 && (
               <div className="pt-2 border-t border-slate-200">
-                <div className="font-semibold text-[#0F2A4A] mb-1">
+                <div className="font-semibold med-text-deep mb-1">
                   หัวข้อเพิ่มเติมประจำรายวิชา ({activeCustomItems.length} หัวข้อ)
                 </div>
                 <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
@@ -1006,13 +1006,13 @@ export function FacultyEvaluationForms({
                       <th
                         key={ci.id}
                         title={ci.label}
-                        className="py-3 px-2 text-center min-w-[118px] bg-teal-50/70 text-[#0F2A4A]"
+                        className="py-3 px-2 text-center min-w-[118px] med-bg-soft med-text-deep"
                       >
                         <div className="truncate max-w-[130px] mx-auto">
                           {ci.label} ({ci.maxScore})
                         </div>
                         {badge && (
-                          <div className="text-[10px] font-normal text-[#0F766E] truncate max-w-[130px] mx-auto">
+                          <div className="text-[10px] font-normal med-text-primary truncate max-w-[130px] mx-auto">
                             {badge}
                           </div>
                         )}
@@ -1433,7 +1433,7 @@ export function FacultyEvaluationForms({
                         const val = getCustomScoreValue(student.studentId, ci);
                         const isRubric = selectedForm === 'form_a' || selectedForm === 'form_c';
                         return (
-                          <td key={ci.id} className="py-2.5 px-2 text-center bg-teal-50/30">
+                          <td key={ci.id} className="py-2.5 px-2 text-center med-bg-soft">
                             {isRubric ? (
                               <select
                                 disabled={!canSubmit}
@@ -1482,7 +1482,7 @@ export function FacultyEvaluationForms({
                       <td className="py-3 px-3 text-right font-mono font-semibold text-slate-900 tabular-nums border-l border-slate-200 whitespace-nowrap">
                         {summary.raw} / {summary.max}
                       </td>
-                      <td className="py-3 px-3 text-right font-mono font-bold text-[#0F2A4A] tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-3 text-right font-mono font-bold med-text-deep tabular-nums whitespace-nowrap">
                         {summary.pct}%
                       </td>
                       <td className="py-3 px-3 text-center whitespace-nowrap">
@@ -1553,7 +1553,7 @@ export function FacultyEvaluationForms({
               </div>
               <button
                 type="submit"
-                className="px-6 py-2.5 text-sm font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="px-6 py-2.5 text-sm font-medium med-btn-primary rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 บันทึกผลประเมินทั้งกลุ่ม ({targetStudents.length} คน)
               </button>
@@ -1572,9 +1572,9 @@ export function FacultyEvaluationForms({
       </section>
 
       {/* Recorded Submissions History */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-          <h3 className="text-base font-semibold text-slate-900">
+      <section className="clinical-surface rounded-2xl p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b med-soft-divider pb-3">
+          <h3 className="text-base font-semibold med-text-deep">
             ประวัติแบบประเมินที่บันทึกแล้ว ({visibleSubmissions.length} รายการ)
           </h3>
           {role === 'student' && (
@@ -1590,7 +1590,7 @@ export function FacultyEvaluationForms({
             <div key={sub.id} className="py-4 first:pt-1 last:pb-1 space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs text-slate-500">
-                  <span className="font-mono font-semibold text-[#0F2A4A]">{sub.courseCode}</span>
+                  <span className="font-mono font-semibold med-text-primary">{sub.courseCode}</span>
                   <span aria-hidden="true" className="mx-1.5">·</span>
                   <span>Ward/Sub-rotation: {sub.wardOrSubrotation || 'ไม่ระบุ'}</span>
                   <span aria-hidden="true" className="mx-1.5">·</span>

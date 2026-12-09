@@ -9,11 +9,13 @@ import {
   Camera,
   Compass,
   DoorOpen,
+  ExternalLink,
   FileText,
   Globe,
   History,
   Image as ImageIcon,
   LayoutGrid,
+  Link2,
   MapPin,
   Megaphone,
   Network,
@@ -22,13 +24,25 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
-import { ActiveTab, HomeSubSection, PortalLanguage } from '../types/medicalSchool';
+import {
+  ActiveTab,
+  CustomExternalPage,
+  CustomNavMenuItem,
+  HomeSubSection,
+  PortalLanguage,
+} from '../types/medicalSchool';
+import { sanitizeExternalMenuUrl } from '../utils/externalMenuUtils';
+import { CustomExternalIcon } from './CustomExternalIcon';
 
 interface PortalSubmenuBarProps {
   activeTab: ActiveTab;
   homeSubSection: HomeSubSection;
+  customNavMenus?: CustomNavMenuItem[];
+  customExternalPages?: CustomExternalPage[];
+  activeCustomPageId?: string | null;
   onSelectHomeSubSection: (sub: HomeSubSection) => void;
   onSelectTab: (tab: ActiveTab) => void;
+  onOpenCustomPage?: (pageId: string) => void;
   onOpenAdminSection?: (domain: string, subEntity: string) => void;
   isAdmin?: boolean;
   language?: PortalLanguage;
@@ -75,7 +89,7 @@ const HOME_SUBMENUS: HomeSubmenuItem[] = [
 ];
 
 const SECONDARY_TAB_SUBMENUS: Record<
-  Exclude<ActiveTab, 'overview' | 'admin'>,
+  Exclude<ActiveTab, 'overview' | 'admin' | 'custom_page'>,
   Array<{
     label: string;
     anchorOrAction: 'home_rooms' | 'home_calendar' | 'home_directory' | 'home_faculty' | 'tab_self';
@@ -117,8 +131,12 @@ function groupForSubSection(sub: HomeSubSection): HomeCategoryGroupId {
 export function PortalSubmenuBar({
   activeTab,
   homeSubSection,
+  customNavMenus = [],
+  customExternalPages = [],
+  activeCustomPageId = null,
   onSelectHomeSubSection,
   onSelectTab,
+  onOpenCustomPage,
   onOpenAdminSection,
   isAdmin = false,
   language = 'th',
@@ -133,6 +151,19 @@ export function PortalSubmenuBar({
       setActiveGroup(groupForSubSection(homeSubSection));
     }
   }, [homeSubSection]);
+
+  const activeCustomPages = customExternalPages.filter((p) => p.isActive);
+  const activePagesById = new Map(activeCustomPages.map((p) => [p.id, p]));
+
+  const submenuExternalItems = customNavMenus
+    .filter((m) => {
+      if (!m.isActive || !m.placements.includes('submenu')) return false;
+      if (m.targetType === 'custom_page') {
+        return Boolean(m.customPageId && activePagesById.has(m.customPageId));
+      }
+      return Boolean(sanitizeExternalMenuUrl(m.externalUrl));
+    })
+    .sort((a, b) => a.orderIndex - b.orderIndex);
 
   const visibleHomeItems =
     activeGroup === 'featured'
@@ -239,6 +270,37 @@ export function PortalSubmenuBar({
                     </button>
                   );
                 })}
+
+                {submenuExternalItems.map((ext) => {
+                  if (ext.targetType === 'custom_page' && ext.customPageId) {
+                    return (
+                      <button
+                        key={ext.id}
+                        type="button"
+                        onClick={() => onOpenCustomPage?.(ext.customPageId!)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-emerald-950 bg-emerald-50/80 border border-emerald-200 hover:border-amber-300 hover:bg-emerald-50 rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <CustomExternalIcon iconKey={ext.iconKey} className="w-3.5 h-3.5 med-text-accent shrink-0" />
+                        <span>{ext.label}</span>
+                      </button>
+                    );
+                  }
+                  const safeUrl = sanitizeExternalMenuUrl(ext.externalUrl);
+                  if (!safeUrl) return null;
+                  return (
+                    <a
+                      key={ext.id}
+                      href={safeUrl}
+                      target={ext.openInNewTab !== false ? '_blank' : undefined}
+                      rel={ext.openInNewTab !== false ? 'noopener noreferrer' : undefined}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200/90 hover:border-amber-300 hover:bg-slate-50 rounded-md transition-all whitespace-nowrap shrink-0"
+                    >
+                      <CustomExternalIcon iconKey={ext.iconKey} className="w-3.5 h-3.5 med-text-accent shrink-0" />
+                      <span>{ext.label}</span>
+                      <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+                    </a>
+                  );
+                })}
               </div>
             </div>
 
@@ -255,7 +317,7 @@ export function PortalSubmenuBar({
                     onClick={() => onChangeLanguage('th')}
                     className={`px-2 py-0.5 text-[11px] font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                       language === 'th'
-                        ? 'bg-white text-[#08347A] shadow-xs'
+                        ? 'bg-white med-text-primary shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -266,7 +328,7 @@ export function PortalSubmenuBar({
                     onClick={() => onChangeLanguage('en')}
                     className={`px-2 py-0.5 text-[11px] font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                       language === 'en'
-                        ? 'bg-white text-[#08347A] shadow-xs'
+                        ? 'bg-white med-text-primary shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -280,23 +342,23 @@ export function PortalSubmenuBar({
                   <button
                     type="button"
                     onClick={() => onOpenAdminSection('institutional', 'heroCovers')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold text-[#04183B] bg-[#F5C563] hover:bg-[#fbbf24] border border-amber-400/80 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold med-cta-primary rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <ImageIcon className="w-3 h-3 text-[#04183B]" aria-hidden="true" />
+                    <ImageIcon className="w-3 h-3" aria-hidden="true" />
                     <span>จัดการภาพหน้าปก</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenAdminSection('institutional', 'entryPromoPopup')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold text-slate-900 bg-sky-100 hover:bg-sky-200 border border-sky-300/80 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold med-soft-chip border rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer hover:brightness-95"
                   >
-                    <Megaphone className="w-3 h-3 text-[#08347A]" aria-hidden="true" />
+                    <Megaphone className="w-3 h-3 med-text-primary" aria-hidden="true" />
                     <span>Popup หน้าแรก</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenAdminSection('institutional', 'siteBranding')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold text-slate-900 bg-amber-100/90 hover:bg-amber-200 border border-amber-300/80 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-[11px] font-semibold text-amber-950 bg-amber-100/90 hover:bg-amber-200 border border-amber-300/80 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Building2 className="w-3 h-3 text-amber-800" aria-hidden="true" />
                     <span>แต่งธีม · โลโก้เว็บ</span>
@@ -308,8 +370,8 @@ export function PortalSubmenuBar({
         ) : activeTab === 'admin' ? (
           <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
             <div className="flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold text-[#08347A] whitespace-nowrap shrink-0">
-                <Shield className="w-3.5 h-3.5 text-[#0D9488]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold med-text-primary whitespace-nowrap shrink-0">
+                <Shield className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
                 <span>ศูนย์จัดการแอดมินครบวงจร (หน้าเดียวทั้งหมด):</span>
               </span>
               {onOpenAdminSection && (
@@ -317,41 +379,49 @@ export function PortalSubmenuBar({
                   <button
                     type="button"
                     onClick={() => onOpenAdminSection('institutional', 'heroCovers')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <ImageIcon className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <ImageIcon className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
                     <span>ภาพหน้าปกเว็บ</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenAdminSection('institutional', 'entryPromoPopup')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Megaphone className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <Megaphone className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
                     <span>Popup ประชาสัมพันธ์</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenAdminSection('institutional', 'siteBranding')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Building2 className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <Building2 className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
                     <span>แบรนด์ · โลโก้ · ธีม</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => onOpenAdminSection('shifts', 'roomBookings')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    onClick={() => onOpenAdminSection('institutional', 'externalMenuPages')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <DoorOpen className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <Link2 className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
+                    <span>เมนู & หน้าลิงก์ภายนอก</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAdminSection('shifts', 'roomBookings')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <DoorOpen className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
                     <span>อนุมัติห้องประชุม</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenAdminSection('system', 'authManage')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Users className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <Users className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
                     <span>จัดการสมาชิก · QR · Cloud</span>
                   </button>
                 </>
@@ -364,16 +434,67 @@ export function PortalSubmenuBar({
                 onSelectTab('overview');
                 onSelectHomeSubSection('all');
               }}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#08347A] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold med-text-primary hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>กลับหน้าหลักเว็บไซต์</span>
             </button>
           </div>
+        ) : activeTab === 'custom_page' ? (
+          <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold med-text-primary whitespace-nowrap shrink-0">
+                <Globe className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
+                <span>หน้าเชื่อมโยงภายนอก:</span>
+              </span>
+              {activeCustomPages.map((pg) => {
+                const selected = pg.id === activeCustomPageId;
+                return (
+                  <button
+                    key={pg.id}
+                    type="button"
+                    onClick={() => onOpenCustomPage?.(pg.id)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      selected
+                        ? 'med-submenu-active shadow-xs'
+                        : 'bg-white text-slate-700 border border-slate-200 hover:border-amber-300'
+                    }`}
+                  >
+                    <CustomExternalIcon iconKey={pg.iconKey} className="w-3.5 h-3.5 shrink-0" />
+                    <span>{pg.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {isAdmin && onOpenAdminSection && (
+                <button
+                  type="button"
+                  onClick={() => onOpenAdminSection('institutional', 'externalMenuPages')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-semibold med-soft-chip border rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>จัดการเมนู/หน้าภายนอก</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectTab('overview');
+                  onSelectHomeSubSection('all');
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold med-text-primary hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>กลับหน้าหลัก</span>
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
             <div className="flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-[#08347A] whitespace-nowrap shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold med-text-primary whitespace-nowrap shrink-0">
                 {activeTab === 'curriculum' && <Stethoscope className="w-3.5 h-3.5" aria-hidden="true" />}
                 {activeTab === 'logbook' && <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />}
                 {activeTab === 'assessment' && <Award className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -403,9 +524,9 @@ export function PortalSubmenuBar({
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-sky-200/80 hover:border-[#0284C7] hover:text-[#08347A] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Icon className="w-3.5 h-3.5 text-[#0284C7] shrink-0" aria-hidden="true" />
+                    <Icon className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
                     <span>{sub.label}</span>
                   </button>
                 );
@@ -418,7 +539,7 @@ export function PortalSubmenuBar({
                 onSelectTab('overview');
                 onSelectHomeSubSection('all');
               }}
-              className="text-xs font-semibold text-[#08347A] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              className="text-xs font-semibold med-text-primary hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
               กลับหน้าหลัก →
             </button>

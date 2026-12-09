@@ -162,7 +162,7 @@ export function FacultyQrGeneratorModal({
             width: 320,
             margin: 2,
             color: {
-              dark: st.kind === 'procedure' ? '#0F766E' : '#091A32',
+              dark: st.kind === 'procedure' ? '#006B52' : '#032C22',
               light: '#FFFFFF',
             },
           });
@@ -194,13 +194,13 @@ export function FacultyQrGeneratorModal({
   if (!isAuthorizedStaff) {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
         role="dialog"
         aria-modal="true"
       >
-        <div className="bg-white border border-slate-200 rounded-xl w-full max-w-md p-6 space-y-4 shadow-2xl">
-          <div className="flex items-center gap-2 text-slate-900 font-semibold">
-            <Lock className="w-5 h-5 text-slate-600" aria-hidden="true" />
+        <div className="bg-white border med-border-soft rounded-xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+          <div className="flex items-center gap-2 med-text-deep font-semibold">
+            <Lock className="w-5 h-5 med-text-primary" aria-hidden="true" />
             <span>จำกัดสิทธิ์เครื่องมือสร้าง QR Code</span>
           </div>
           <p className="text-xs text-slate-600 leading-relaxed">
@@ -210,7 +210,7 @@ export function FacultyQrGeneratorModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-white bg-[#091A32] rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer"
             >
               ปิดหน้าต่าง
             </button>
@@ -286,10 +286,12 @@ export function FacultyQrGeneratorModal({
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       // Top institutional header
-      ctx.fillStyle = station.kind === 'procedure' ? '#0F766E' : '#091A32';
+      ctx.fillStyle = station.kind === 'procedure' ? '#006B52' : '#032C22';
       ctx.fillRect(0, 0, canvas.width, 148);
+      ctx.fillStyle = '#C89B3C';
+      ctx.fillRect(0, 148, canvas.width, 5);
 
-      ctx.fillStyle = '#5EEAD4';
+      ctx.fillStyle = '#FAE7A5';
       ctx.font = 'bold 20px sans-serif';
       ctx.fillText('ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์', 44, 52);
 
@@ -330,7 +332,7 @@ export function FacultyQrGeneratorModal({
       );
       ctx.fillText(`อาจารย์ผู้กำกับ: ${station.supervisingStaff}`, 48, 799);
 
-      ctx.fillStyle = '#0F766E';
+      ctx.fillStyle = '#006B52';
       ctx.font = 'bold 20px monospace';
       ctx.fillText(`CODE: ${station.code}`, 48, 862);
 
@@ -354,18 +356,18 @@ export function FacultyQrGeneratorModal({
   };
 
   const cardContent = (
-      <div className={embedded ? 'bg-white border border-slate-200 rounded-xl w-full flex flex-col overflow-hidden' : 'bg-white border border-slate-200 rounded-xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden'}>
+      <div className={embedded ? 'bg-white border med-border-soft rounded-xl w-full flex flex-col overflow-hidden' : 'bg-white border med-border-soft rounded-xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden'}>
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 bg-[#091A32] text-white">
+        <div className="px-6 py-4 flex items-center justify-between gap-4 med-modal-header">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-[#0D9488] text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-white/15 border border-white/25 med-text-accent-soft flex items-center justify-center shrink-0">
               <QrCode className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold truncate">
+              <h2 className="text-lg font-semibold text-white truncate">
                 เครื่องมือสร้าง QR Code เช็กอินหอผู้ป่วยและหัตถการ (Faculty QR Generator)
               </h2>
-              <p className="text-xs text-slate-300 mt-0.5 truncate">
+              <p className="text-xs med-text-accent-soft mt-0.5 truncate">
                 สร้าง QR Code เฉพาะหอผู้ป่วยหรือหัตถการทางคลินิก ให้นักศึกษาสแกนเพื่อเช็กอินและบันทึก Logbook อัตโนมัติ
               </p>
             </div>
@@ -376,32 +378,33 @@ export function FacultyQrGeneratorModal({
               type="button"
               onClick={onClose}
               aria-label="ปิดหน้าต่าง"
-              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 cursor-pointer shrink-0"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
           )}
         </div>
+        <div className="med-gold-hairline shrink-0" aria-hidden="true" />
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left: Generator Form */}
             <form
               onSubmit={handleGenerate}
-              className="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4"
+              className="lg:col-span-7 med-soft-panel rounded-xl p-5 space-y-4"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                <h3 className="text-sm font-semibold text-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b med-soft-divider pb-3">
+                <h3 className="text-sm font-semibold med-text-deep">
                   1. กำหนดรายละเอียดจุดเช็กอิน QR Code ใหม่
                 </h3>
-                <div className="inline-flex items-center p-1 bg-white border border-slate-200 rounded-lg">
+                <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
                   <button
                     type="button"
                     onClick={() => setKind('ward')}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors ${
                       kind === 'ward'
-                        ? 'bg-[#091A32] text-white'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'med-submenu-active'
+                        : 'text-slate-600 med-hover-text-deep'
                     }`}
                   >
                     <BedDouble className="w-3.5 h-3.5" aria-hidden="true" />
@@ -412,8 +415,8 @@ export function FacultyQrGeneratorModal({
                     onClick={() => setKind('procedure')}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors ${
                       kind === 'procedure'
-                        ? 'bg-[#0F766E] text-white'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'med-submenu-active'
+                        : 'text-slate-600 med-hover-text-deep'
                     }`}
                   >
                     <Stethoscope className="w-3.5 h-3.5" aria-hidden="true" />
@@ -459,7 +462,7 @@ export function FacultyQrGeneratorModal({
                           key={w}
                           type="button"
                           onClick={() => setWardOrUnit(w)}
-                          className="px-2 py-0.5 text-[11px] bg-white border border-slate-200 rounded hover:border-[#0D9488] text-slate-600 hover:text-slate-900 cursor-pointer"
+                          className="px-2 py-0.5 text-[11px] bg-white border med-border-soft rounded hover:border-[var(--portal-primary)] text-slate-600 med-hover-text-deep cursor-pointer"
                         >
                           {w}
                         </button>
@@ -604,11 +607,7 @@ export function FacultyQrGeneratorModal({
                 </span>
                 <button
                   type="submit"
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white rounded-lg cursor-pointer whitespace-nowrap shrink-0 ${
-                    kind === 'procedure'
-                      ? 'bg-[#0F766E] hover:bg-[#0D625C]'
-                      : 'bg-[#091A32] hover:bg-[#0F2A4A]'
-                  }`}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <QrCode className="w-4 h-4" aria-hidden="true" />
                   <span>
@@ -621,12 +620,12 @@ export function FacultyQrGeneratorModal({
             </form>
 
             {/* Right: Active QR Card Preview */}
-            <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+            <div className="lg:col-span-5 bg-white border med-border-soft rounded-xl p-5 space-y-4">
               {activePreviewStation ? (
                 <>
-                  <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+                  <div className="flex items-start justify-between gap-2 border-b med-soft-divider pb-3">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 text-xs font-mono font-semibold text-[#0F766E]">
+                      <div className="flex items-center gap-2 text-xs font-mono font-semibold med-text-primary">
                         <span>{activePreviewStation.code}</span>
                         <span>·</span>
                         <span
@@ -695,7 +694,7 @@ export function FacultyQrGeneratorModal({
                     )}
                     <div className="flex justify-between gap-2">
                       <dt>จำนวนการเช็กอิน</dt>
-                      <dd className="font-mono font-bold text-[#0F2A4A] tabular-nums">
+                      <dd className="font-mono font-bold med-text-deep tabular-nums">
                         {activePreviewStation.checkInCount} ครั้ง
                       </dd>
                     </div>
@@ -706,7 +705,7 @@ export function FacultyQrGeneratorModal({
                       type="button"
                       onClick={() => handleDownloadPosterCard(activePreviewStation)}
                       disabled={!qrImages[activePreviewStation.id]}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#091A32] hover:bg-[#0F2A4A] rounded-lg cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer disabled:opacity-50"
                     >
                       <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>โหลดป้ายติดหน้างาน PNG</span>
@@ -722,14 +721,14 @@ export function FacultyQrGeneratorModal({
                         link.click();
                       }}
                       disabled={!qrImages[activePreviewStation.id]}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium med-text-deep bg-white border med-border-soft med-hover-soft rounded-lg cursor-pointer disabled:opacity-50"
                     >
                       <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>โหลดเฉพาะ QR</span>
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t med-soft-divider">
                     <button
                       type="button"
                       onClick={() => handleCopyPayload(activePreviewStation)}
@@ -749,7 +748,7 @@ export function FacultyQrGeneratorModal({
                       <button
                         type="button"
                         onClick={() => onOpenScannerWithStation(activePreviewStation)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-md cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-cta-primary rounded-md cursor-pointer"
                       >
                         <ScanLine className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>ทดสอบเช็กอินด้วย QR นี้</span>
@@ -766,12 +765,12 @@ export function FacultyQrGeneratorModal({
           </div>
 
           {/* Generated QR Stations Directory */}
-          <div className="border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-sm font-semibold text-slate-900">
+          <div className="border med-border-soft rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-slate-50 border-b med-soft-divider flex flex-wrap items-center justify-between gap-3">
+              <div className="text-sm font-semibold med-text-deep">
                 รายการ QR Code ที่อาจารย์สร้างไว้ ({customQrStations.length} รายการ)
               </div>
-              <div className="inline-flex items-center p-1 bg-white border border-slate-200 rounded-lg">
+              <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
                 {(
                   [
                     { id: 'all', label: 'ทั้งหมด' },
@@ -785,8 +784,8 @@ export function FacultyQrGeneratorModal({
                     onClick={() => setListFilter(f.id)}
                     className={`px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
                       listFilter === f.id
-                        ? 'bg-[#091A32] text-white'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'med-submenu-active'
+                        : 'text-slate-600 med-hover-text-deep'
                     }`}
                   >
                     {f.label}
@@ -805,7 +804,7 @@ export function FacultyQrGeneratorModal({
                   <div
                     key={st.id}
                     className={`px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs transition-colors ${
-                      activePreviewStation?.id === st.id ? 'bg-teal-50/40' : 'hover:bg-slate-50'
+                      activePreviewStation?.id === st.id ? 'med-bg-soft' : 'hover:bg-slate-50'
                     }`}
                   >
                     <button
@@ -814,7 +813,7 @@ export function FacultyQrGeneratorModal({
                       className="text-left min-w-0 flex-1 space-y-0.5 cursor-pointer"
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono font-semibold text-[#0F766E]">
+                        <span className="font-mono font-semibold med-text-primary">
                           {st.code}
                         </span>
                         <span className="font-semibold text-slate-900">
@@ -876,7 +875,7 @@ export function FacultyQrGeneratorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="เครื่องมือสร้าง QR Code สำหรับอาจารย์แพทย์"

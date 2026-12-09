@@ -7,8 +7,10 @@ import {
   ChevronDown,
   Compass,
   DoorOpen,
+  ExternalLink,
   History,
   LayoutGrid,
+  Link2,
   Lock,
   Megaphone,
   Menu,
@@ -18,8 +20,15 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { ActiveTab, HomeSubSection } from '../types/medicalSchool';
+import {
+  ActiveTab,
+  CustomExternalPage,
+  CustomNavMenuItem,
+  HomeSubSection,
+} from '../types/medicalSchool';
+import { sanitizeExternalMenuUrl } from '../utils/externalMenuUtils';
 import { AgencyLogo } from './AgencyLogo';
+import { CustomExternalIcon } from './CustomExternalIcon';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -28,8 +37,12 @@ interface HeaderProps {
   siteName?: string;
   siteShortName?: string;
   logoUrl?: string;
+  customNavMenus?: CustomNavMenuItem[];
+  customExternalPages?: CustomExternalPage[];
+  activeCustomPageId?: string | null;
   onSelectTab: (tab: ActiveTab) => void;
   onSelectHomeSubSection?: (sub: HomeSubSection) => void;
+  onOpenCustomPage?: (pageId: string) => void;
   onOpenNewLogbook: () => void;
   onOpenAuthLogin?: () => void;
 }
@@ -149,23 +162,50 @@ export function Header({
   siteName = 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
   siteShortName = 'ศพค. โรงพยาบาลสุรินทร์',
   logoUrl,
+  customNavMenus = [],
+  customExternalPages = [],
+  activeCustomPageId = null,
   onSelectTab,
   onSelectHomeSubSection,
+  onOpenCustomPage,
   onOpenNewLogbook,
   onOpenAuthLogin,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [overviewDropdownOpen, setOverviewDropdownOpen] = useState(false);
+  const [externalDropdownOpen, setExternalDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const externalDropdownRef = useRef<HTMLDivElement | null>(null);
+
+  const activePagesById = new Map(
+    customExternalPages.filter((p) => p.isActive).map((p) => [p.id, p])
+  );
+
+  const headerExternalMenus = customNavMenus
+    .filter((m) => {
+      if (!m.isActive || !m.placements.includes('header')) return false;
+      if (m.targetType === 'custom_page') {
+        return Boolean(m.customPageId && activePagesById.has(m.customPageId));
+      }
+      return Boolean(sanitizeExternalMenuUrl(m.externalUrl));
+    })
+    .sort((a, b) => a.orderIndex - b.orderIndex);
 
   useEffect(() => {
     const handlePointerDown = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (dropdownRef.current && !dropdownRef.current.contains(target)) {
         setOverviewDropdownOpen(false);
+      }
+      if (externalDropdownRef.current && !externalDropdownRef.current.contains(target)) {
+        setExternalDropdownOpen(false);
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOverviewDropdownOpen(false);
+      if (e.key === 'Escape') {
+        setOverviewDropdownOpen(false);
+        setExternalDropdownOpen(false);
+      }
     };
     document.addEventListener('mousedown', handlePointerDown);
     document.addEventListener('keydown', handleEsc);
@@ -181,6 +221,7 @@ export function Header({
       onSelectHomeSubSection?.('all');
     }
     setOverviewDropdownOpen(false);
+    setExternalDropdownOpen(false);
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -189,7 +230,16 @@ export function Header({
     onSelectTab('overview');
     onSelectHomeSubSection?.(sub);
     setOverviewDropdownOpen(false);
+    setExternalDropdownOpen(false);
     setMobileMenuOpen(false);
+  };
+
+  const handleCustomPageNavClick = (pageId: string) => {
+    onOpenCustomPage?.(pageId);
+    setOverviewDropdownOpen(false);
+    setExternalDropdownOpen(false);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -229,13 +279,13 @@ export function Header({
                     type="button"
                     onClick={() => handleNavClick(item.id)}
                     className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1 ${
-                      isActive ? 'text-white font-semibold' : 'text-sky-100/80 hover:text-white'
+                      isActive ? 'text-white font-semibold' : 'text-white/80 hover:text-white'
                     }`}
                   >
                     <span>{item.label}</span>
                     {isActive && (
                       <span
-                        className="absolute inset-x-0 -bottom-[1px] h-[2.5px] med-nav-underline rounded-t-xs shadow-[0_0_10px_rgba(56,189,248,0.55)]"
+                        className="absolute inset-x-0 -bottom-[1px] h-[2.5px] med-nav-underline rounded-t-xs shadow-[0_0_10px_rgba(247,223,146,0.55)]"
                         aria-hidden="true"
                       />
                     )}
@@ -306,7 +356,7 @@ export function Header({
                                         </div>
                                         <div
                                           className={`text-[11px] leading-tight mt-0.5 ${
-                                            subActive ? 'text-sky-100/85' : 'text-slate-500'
+                                            subActive ? 'text-white/85' : 'text-slate-500'
                                           }`}
                                         >
                                           {sub.subtitle}
@@ -332,7 +382,7 @@ export function Header({
                 type="button"
                 onClick={() => handleNavClick(item.id)}
                 className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
-                  isActive ? 'text-white font-semibold' : 'text-sky-100/80 hover:text-white'
+                  isActive ? 'text-white font-semibold' : 'text-white/80 hover:text-white'
                 }`}
               >
                 <span>{item.label}</span>
@@ -341,13 +391,126 @@ export function Header({
                 )}
                 {isActive && (
                   <span
-                    className="absolute inset-x-0 -bottom-[1px] h-[2.5px] med-nav-underline rounded-t-xs shadow-[0_0_10px_rgba(56,189,248,0.55)]"
+                    className="absolute inset-x-0 -bottom-[1px] h-[2.5px] med-nav-underline rounded-t-xs shadow-[0_0_10px_rgba(247,223,146,0.55)]"
                     aria-hidden="true"
                   />
                 )}
               </button>
             );
           })}
+
+          {headerExternalMenus.length > 0 && (
+            <div
+              ref={externalDropdownRef}
+              className="relative flex items-center"
+              onMouseEnter={() => setExternalDropdownOpen(true)}
+              onMouseLeave={() => setExternalDropdownOpen(false)}
+            >
+              <button
+                type="button"
+                onClick={() => setExternalDropdownOpen((prev) => !prev)}
+                aria-expanded={externalDropdownOpen}
+                className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors inline-flex items-center gap-1 ${
+                  activeTab === 'custom_page'
+                    ? 'text-white font-semibold'
+                    : 'text-white/85 hover:text-white'
+                }`}
+              >
+                <Link2 className="w-3.5 h-3.5 med-text-accent-soft" aria-hidden="true" />
+                <span>ลิงก์ภายนอก</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    externalDropdownOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+                {activeTab === 'custom_page' && (
+                  <span
+                    className="absolute inset-x-0 -bottom-[1px] h-[2.5px] med-nav-underline rounded-t-xs shadow-[0_0_10px_rgba(247,223,146,0.55)]"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+
+              {externalDropdownOpen && (
+                <div className="absolute right-0 top-full pt-2 w-80 z-50 animate-med-fade-up">
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+                    <div className="px-4 py-2.5 med-hero-surface text-white text-xs font-semibold med-text-accent-soft">
+                      เมนูและหน้าเชื่อมโยงภายนอก ({headerExternalMenus.length})
+                    </div>
+                    <div className="p-2.5 space-y-1 max-h-[65vh] overflow-y-auto bg-slate-50/70">
+                      {headerExternalMenus.map((menu) => {
+                        if (menu.targetType === 'custom_page' && menu.customPageId) {
+                          const isCurrentPage =
+                            activeTab === 'custom_page' && activeCustomPageId === menu.customPageId;
+                          return (
+                            <button
+                              key={menu.id}
+                              type="button"
+                              onClick={() => handleCustomPageNavClick(menu.customPageId!)}
+                              className={`w-full text-left px-3 py-2.5 rounded-xl transition-colors cursor-pointer flex items-start gap-2.5 ${
+                                isCurrentPage
+                                  ? 'med-submenu-active shadow-xs'
+                                  : 'bg-white text-slate-700 border border-transparent hover:border-slate-200'
+                              }`}
+                            >
+                              <CustomExternalIcon
+                                iconKey={menu.iconKey}
+                                className={`w-4 h-4 shrink-0 mt-0.5 ${
+                                  isCurrentPage ? 'med-text-accent-soft' : 'med-text-accent'
+                                }`}
+                              />
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold leading-snug">{menu.label}</div>
+                                {menu.subtitle && (
+                                  <div
+                                    className={`text-[11px] mt-0.5 line-clamp-1 ${
+                                      isCurrentPage ? 'text-white/85' : 'text-slate-500'
+                                    }`}
+                                  >
+                                    {menu.subtitle}
+                                  </div>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        }
+
+                        const safeUrl = sanitizeExternalMenuUrl(menu.externalUrl);
+                        if (!safeUrl) return null;
+                        return (
+                          <a
+                            key={menu.id}
+                            href={safeUrl}
+                            target={menu.openInNewTab !== false ? '_blank' : undefined}
+                            rel={menu.openInNewTab !== false ? 'noopener noreferrer' : undefined}
+                            onClick={() => setExternalDropdownOpen(false)}
+                            className="w-full text-left px-3 py-2.5 rounded-xl bg-white text-slate-700 border border-transparent hover:border-slate-200 transition-colors flex items-start justify-between gap-2.5"
+                          >
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              <CustomExternalIcon
+                                iconKey={menu.iconKey}
+                                className="w-4 h-4 shrink-0 mt-0.5 med-text-accent"
+                              />
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold leading-snug">{menu.label}</div>
+                                {menu.subtitle && (
+                                  <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">
+                                    {menu.subtitle}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </nav>
 
         {/* Zone 3: 1 primary action */}
@@ -397,8 +560,8 @@ export function Header({
                     onClick={() => handleNavClick(item.id)}
                     className={`w-full text-left px-3 py-3 min-h-[44px] rounded-lg text-sm font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                       isActive
-                        ? 'bg-[#38BDF8]/15 text-[#7DD3FC] border border-[#38BDF8]/35'
-                        : 'text-sky-100/90 hover:bg-white/10'
+                        ? 'bg-white/15 med-text-accent-soft border border-amber-200/40'
+                        : 'text-white/90 hover:bg-white/10'
                     }`}
                   >
                     <span>{item.label}</span>
@@ -413,7 +576,7 @@ export function Header({
                     <div className="pl-2 space-y-2.5 pt-1 pb-2">
                       {HOME_MEGA_MENU_GROUPS.map((group) => (
                         <div key={group.groupTitle} className="space-y-1">
-                          <div className="px-1 text-[10px] font-semibold text-sky-300/85">
+                          <div className="px-1 text-[10px] font-semibold med-text-accent-soft">
                             {group.groupTitle}
                           </div>
                           <div className="grid grid-cols-2 gap-1.5">
@@ -430,11 +593,11 @@ export function Header({
                                     onClick={() => handleSubNavClick(sub.id)}
                                     className={`text-left px-2.5 py-2 rounded-md text-[11px] transition-colors cursor-pointer flex items-center gap-1.5 ${
                                       subActive
-                                        ? 'bg-[#38BDF8]/20 text-white font-semibold border border-[#38BDF8]/40'
-                                        : 'bg-white/5 text-sky-100/80 hover:bg-white/10'
+                                        ? 'bg-white/20 text-white font-semibold border border-amber-200/45'
+                                        : 'bg-white/5 text-white/80 hover:bg-white/10'
                                     }`}
                                   >
-                                    <Icon className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" aria-hidden="true" />
+                                    <Icon className="w-3.5 h-3.5 med-text-accent-vivid shrink-0" aria-hidden="true" />
                                     <span className="truncate">{sub.label}</span>
                                   </button>
                                 );
@@ -447,6 +610,55 @@ export function Header({
                 </div>
               );
             })}
+
+            {headerExternalMenus.length > 0 && (
+              <div className="pt-2 border-t border-white/10 space-y-1.5">
+                <div className="px-2 text-[10px] font-semibold med-text-accent-soft">
+                  เมนูและหน้าเชื่อมโยงภายนอก
+                </div>
+                <div className="space-y-1">
+                  {headerExternalMenus.map((menu) => {
+                    if (menu.targetType === 'custom_page' && menu.customPageId) {
+                      const isCurrentPage =
+                        activeTab === 'custom_page' && activeCustomPageId === menu.customPageId;
+                      return (
+                        <button
+                          key={menu.id}
+                          type="button"
+                          onClick={() => handleCustomPageNavClick(menu.customPageId!)}
+                          className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-medium flex items-center gap-2 cursor-pointer ${
+                            isCurrentPage
+                              ? 'bg-white/20 text-white border border-amber-200/45'
+                              : 'bg-white/5 text-white/85 hover:bg-white/10'
+                          }`}
+                        >
+                          <CustomExternalIcon iconKey={menu.iconKey} className="w-3.5 h-3.5 med-text-accent-vivid shrink-0" />
+                          <span className="truncate">{menu.label}</span>
+                        </button>
+                      );
+                    }
+                    const safeUrl = sanitizeExternalMenuUrl(menu.externalUrl);
+                    if (!safeUrl) return null;
+                    return (
+                      <a
+                        key={menu.id}
+                        href={safeUrl}
+                        target={menu.openInNewTab !== false ? '_blank' : undefined}
+                        rel={menu.openInNewTab !== false ? 'noopener noreferrer' : undefined}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="w-full text-left px-3 py-2.5 rounded-lg text-xs font-medium bg-white/5 text-white/85 hover:bg-white/10 flex items-center justify-between gap-2"
+                      >
+                        <span className="inline-flex items-center gap-2 min-w-0">
+                          <CustomExternalIcon iconKey={menu.iconKey} className="w-3.5 h-3.5 med-text-accent-vivid shrink-0" />
+                          <span className="truncate">{menu.label}</span>
+                        </span>
+                        <ExternalLink className="w-3.5 h-3.5 text-white/60 shrink-0" aria-hidden="true" />
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </nav>
           <div className="pt-2 border-t border-white/10 sm:hidden">
             {isAuthenticated ? (

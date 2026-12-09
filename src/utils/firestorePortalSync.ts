@@ -43,6 +43,8 @@ export function isFirebaseBootstrapAdminSignedIn(): boolean {
 export function sanitizePublicSlicesForFirestore(raw: {
   siteBranding?: unknown;
   entryPromoPopup?: unknown;
+  customExternalPages?: unknown;
+  customNavMenus?: unknown;
   orgProfile?: unknown;
   historyMilestones?: unknown;
   executives?: unknown;
@@ -90,6 +92,8 @@ export function sanitizePublicSlicesForFirestore(raw: {
   const out: Record<string, unknown> = {
     siteBranding: compactLargeDataUrisForCloud(raw.siteBranding, 200_000),
     entryPromoPopup: compactLargeDataUrisForCloud(safeEntryPromo, 220_000),
+    customExternalPages: compactLargeDataUrisForCloud(raw.customExternalPages, 120_000),
+    customNavMenus: compactLargeDataUrisForCloud(raw.customNavMenus, 80_000),
     orgProfile: compactLargeDataUrisForCloud(raw.orgProfile),
     historyMilestones: compactLargeDataUrisForCloud(raw.historyMilestones),
     executives: compactLargeDataUrisForCloud(raw.executives),

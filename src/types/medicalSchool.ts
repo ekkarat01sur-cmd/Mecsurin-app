@@ -28,6 +28,7 @@ export type ActiveTab =
   | 'logbook'
   | 'assessment'
   | 'library'
+  | 'custom_page'
   | 'admin';
 
 export type PortalLanguage = 'th' | 'en';
@@ -996,6 +997,7 @@ export interface PdpaDataRequest {
 }
 
 export type PortalTemplateId =
+  | 'moph_jade_luxe'
   | 'royal_sapphire_luxe'
   | 'royal_navy'
   | 'clinical_emerald'
@@ -1015,7 +1017,11 @@ export interface SiteBrandingConfig {
 
 export type EntryPromoMediaMode = 'both' | 'video' | 'image' | 'text_only';
 export type EntryPromoFrequency = 'every_visit' | 'once_per_session' | 'once_per_day';
-export type EntryPromoThemeVariant = 'sapphire_gold' | 'pearl_glass' | 'obsidian_luxe';
+export type EntryPromoThemeVariant =
+  | 'jade_gold'
+  | 'sapphire_gold'
+  | 'pearl_glass'
+  | 'obsidian_luxe';
 
 export interface EntryPromoPopupConfig {
   enabled: boolean;
@@ -1088,4 +1094,48 @@ export interface VerifiableDocumentRecord {
   quotaPercent: number;
   checksum: string;
 }
+
+export type CustomMenuPlacement = 'header' | 'submenu' | 'hub' | 'footer';
+export type CustomMenuTargetType = 'external_url' | 'custom_page';
+export type CustomExternalPageDisplayMode = 'embed_iframe' | 'embed_media' | 'portal_card';
+export type CustomExternalIconKey =
+  | 'globe'
+  | 'external_link'
+  | 'file_text'
+  | 'image'
+  | 'video'
+  | 'book_open'
+  | 'calendar'
+  | 'award'
+  | 'building'
+  | 'clipboard';
+
+export interface CustomExternalPage {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle?: string;
+  description?: string;
+  externalUrl: string;
+  displayMode: CustomExternalPageDisplayMode;
+  iconKey?: CustomExternalIconKey;
+  isActive: boolean;
+  openLinkLabel?: string;
+  updatedAtLabel?: string;
+}
+
+export interface CustomNavMenuItem {
+  id: string;
+  label: string;
+  subtitle?: string;
+  targetType: CustomMenuTargetType;
+  externalUrl?: string;
+  customPageId?: string;
+  openInNewTab?: boolean;
+  placements: CustomMenuPlacement[];
+  iconKey?: CustomExternalIconKey;
+  isActive: boolean;
+  orderIndex: number;
+}
+
 

@@ -42,9 +42,9 @@ class RootErrorBoundary extends Component<{children: ReactNode}, BoundaryState> 
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F2F6FB] flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-            <h1 className="text-lg font-bold text-[#091A32]">
+        <div className="min-h-screen bg-[#F6FAF8] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white border border-[#006B52]/20 rounded-2xl p-6 shadow-sm space-y-4">
+            <h1 className="text-lg font-bold text-[#032C22]">
               ไม่สามารถแสดงผลหน้าเว็บชั่วคราว
             </h1>
             <p className="text-sm text-slate-600">{this.state.errorMessage}</p>
@@ -59,7 +59,7 @@ class RootErrorBoundary extends Component<{children: ReactNode}, BoundaryState> 
                   }
                   window.location.reload();
                 }}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#0D9488] rounded-lg hover:bg-[#0F766E] cursor-pointer"
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#006B52] rounded-lg hover:bg-[#048567] cursor-pointer"
               >
                 รีเซ็ตข้อมูลและโหลดใหม่
               </button>

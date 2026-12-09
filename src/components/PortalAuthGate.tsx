@@ -185,7 +185,7 @@ export function PortalAuthGate({
   return (
     <div className="space-y-8 animate-med-fade-up">
       {/* Institutional Auth Banner */}
-      <section className="rounded-2xl overflow-hidden border border-slate-300/60 shadow-[0_22px_50px_-22px_rgba(4,24,59,0.55)]">
+      <section className="rounded-2xl overflow-hidden luxe-hero-frame">
         <div className="med-hero-surface text-white p-6 sm:p-8 relative overflow-hidden">
           <div className="absolute inset-0 med-hex-grid opacity-55 pointer-events-none" aria-hidden="true" />
           <div
@@ -239,17 +239,17 @@ export function PortalAuthGate({
             </div>
 
             <div className="grid grid-cols-2 gap-3 shrink-0 lg:w-[340px]">
-              <div className="rounded-xl bg-white/10 backdrop-blur-xs border border-sky-200/20 p-3.5">
-                <div className="text-[11px] text-sky-200">การแยกสิทธิ์</div>
+              <div className="rounded-xl luxe-glass-card p-3.5">
+                <div className="text-[11px] text-white/80">การแยกสิทธิ์</div>
                 <div className="text-base font-bold text-white mt-0.5 tabular-nums">4 ระดับ</div>
-                <div className="text-[11px] text-[#7DD3FC] mt-0.5">ระดับ 1 – 3B</div>
+                <div className="text-[11px] med-text-accent-soft mt-0.5">ระดับ 1 – 3B</div>
               </div>
-              <div className="rounded-xl bg-white/10 backdrop-blur-xs border border-sky-200/20 p-3.5">
-                <div className="text-[11px] text-sky-200">บัญชีในระบบ</div>
+              <div className="rounded-xl luxe-glass-card p-3.5">
+                <div className="text-[11px] text-white/80">บัญชีในระบบ</div>
                 <div className="text-base font-bold text-white mt-0.5 tabular-nums">
                   {loadingStatus ? '...' : `${directory.length} บัญชี`}
                 </div>
-                <div className="text-[11px] text-[#7DD3FC] mt-0.5">ยืนยันตัวตนก่อนใช้งาน</div>
+                <div className="text-[11px] med-text-accent-soft mt-0.5">ยืนยันตัวตนก่อนใช้งาน</div>
               </div>
             </div>
           </div>
@@ -259,13 +259,13 @@ export function PortalAuthGate({
 
       {/* Static Host Info Banner (GitHub Pages / Static Hosting local Web Crypto mode) */}
       {staticHostMode && (
-        <div className="rounded-xl bg-sky-50/90 border border-sky-200 p-4 flex items-start gap-3">
-          <AlertTriangle className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="space-y-0.5 text-xs text-[#04183B]">
+        <div className="rounded-xl med-soft-panel p-4 flex items-start gap-3">
+          <AlertTriangle className="w-4 h-4 med-text-primary shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="space-y-0.5 text-xs med-text-deep">
             <div className="font-semibold">
               กำลังทำงานในโหมดเบราว์เซอร์สำหรับโฮสต์ Static (เช่น GitHub Pages)
             </div>
-            <p className="text-[#08347A] leading-relaxed">
+            <p className="med-text-primary leading-relaxed">
               ระบบได้เปิดใช้งานการยืนยันตัวตนและจัดการสมาชิก (CRUD) ผ่าน Web Crypto (PBKDF2) บนเบราว์เซอร์ให้โดยอัตโนมัติ
               ท่านสามารถตั้งรหัสผ่าน <span className="font-mono font-semibold">admin</span> และเข้าสู่ระบบได้ทันที
             </p>
@@ -277,17 +277,17 @@ export function PortalAuthGate({
       {!adminConfigured && (
         <form
           onSubmit={handleFirstRunAdminSetup}
-          className="clinical-surface rounded-2xl p-6 bg-sky-50/70 border border-sky-200 space-y-4"
+          className="clinical-surface rounded-2xl p-6 med-soft-panel space-y-4"
         >
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#08347A] text-[#38BDF8] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl med-bg-deep med-text-accent-soft flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <div className="text-xs font-semibold text-[#0284C7]">
+              <div className="text-xs font-semibold med-text-primary">
                 ตั้งค่าความปลอดภัยเริ่มต้น (First-Run Administrator Setup)
               </div>
-              <h2 className="text-base sm:text-lg font-semibold text-[#04183B] mt-0.5">
+              <h2 className="text-base sm:text-lg font-semibold med-text-deep mt-0.5">
                 กำหนดรหัสผ่านแรกเข้าสำหรับผู้ดูแลระบบ (Username: <span className="font-mono">admin</span>)
               </h2>
               <p className="text-xs text-slate-600 mt-1">
@@ -332,9 +332,9 @@ export function PortalAuthGate({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#08347A] rounded-lg hover:bg-[#0D58CF] transition-colors cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold med-btn-primary rounded-lg transition-colors cursor-pointer disabled:opacity-60"
           >
-            <KeyRound className="w-4 h-4 text-[#38BDF8]" aria-hidden="true" />
+            <KeyRound className="w-4 h-4 med-text-accent-soft" aria-hidden="true" />
             <span>{submitting ? 'กำลังตั้งค่า...' : 'ตั้งรหัส admin และเข้าสู่ระบบ'}</span>
           </button>
         </form>
@@ -347,11 +347,11 @@ export function PortalAuthGate({
           className="lg:col-span-5 clinical-surface clinical-surface-interactive rounded-2xl p-6 space-y-4"
         >
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[#08347A] text-[#38BDF8] flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-9 h-9 rounded-lg med-bg-deep med-text-accent-soft flex items-center justify-center shrink-0 shadow-xs">
               <LogIn className="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-[#04183B]">
+              <h2 className="text-base font-semibold med-text-deep">
                 เข้าสู่ระบบ (Sign In)
               </h2>
               <p className="text-xs text-slate-500">
@@ -407,7 +407,7 @@ export function PortalAuthGate({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#08347A] to-[#0D58CF] rounded-lg hover:from-[#0A3E91] hover:to-[#0284C7] transition-all duration-200 shadow-[0_6px_18px_-6px_rgba(8,52,122,0.55)] cursor-pointer disabled:opacity-50"
+            className="w-full py-2.5 text-sm font-semibold med-btn-primary rounded-lg transition-all duration-200 cursor-pointer disabled:opacity-50"
           >
             {submitting ? 'กำลังตรวจสอบสิทธิ์...' : 'เข้าสู่ระบบ'}
           </button>
@@ -415,10 +415,10 @@ export function PortalAuthGate({
 
         {/* Public Username Directory (no clinical/score data exposed) */}
         <div className="lg:col-span-7 clinical-surface rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 bg-sky-50/70 border-b border-sky-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="px-5 py-4 med-bg-soft border-b med-soft-divider flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-[#04183B] flex items-center gap-1.5">
-                <UserCheck className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+              <h3 className="text-sm font-semibold med-text-deep flex items-center gap-1.5">
+                <UserCheck className="w-4 h-4 med-text-primary" aria-hidden="true" />
                 <span>รายชื่อ Username ในระบบ (คลิกเพื่อกรอกชื่อผู้ใช้)</span>
               </h3>
               <p className="text-[11px] text-slate-500 mt-0.5">
@@ -436,13 +436,13 @@ export function PortalAuthGate({
                   value={directorySearch}
                   onChange={(e) => setDirectorySearch(e.target.value)}
                   placeholder="ค้นหาชื่อ..."
-                  className="pl-8 pr-2.5 py-1.5 text-xs bg-white border border-sky-200 rounded-lg w-36 sm:w-44"
+                  className="pl-8 pr-2.5 py-1.5 text-xs bg-white border med-border-soft rounded-lg w-36 sm:w-44"
                 />
               </div>
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value as 'all' | UserRole)}
-                className="px-2.5 py-1.5 text-xs bg-white border border-sky-200 rounded-lg"
+                className="px-2.5 py-1.5 text-xs bg-white border med-border-soft rounded-lg"
               >
                 <option value="all">ทุกบทบาท</option>
                 <option value="admin">แอดมิน (3B)</option>
@@ -453,7 +453,7 @@ export function PortalAuthGate({
             </div>
           </div>
 
-          <div className="divide-y divide-sky-100 max-h-[300px] overflow-y-auto">
+          <div className="divide-y med-soft-divider max-h-[300px] overflow-y-auto">
             {filteredDirectory.length === 0 ? (
               <div className="px-5 py-8 text-center text-xs text-slate-500">
                 {loadingStatus
@@ -466,7 +466,7 @@ export function PortalAuthGate({
                   key={item.username}
                   type="button"
                   onClick={() => setUsername(item.username)}
-                  className="w-full px-5 py-2.5 text-left hover:bg-sky-50/70 transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                  className="w-full px-5 py-2.5 text-left med-hover-soft transition-colors flex items-center justify-between gap-3 cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <StudentAvatar
@@ -487,12 +487,12 @@ export function PortalAuthGate({
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="font-mono text-xs font-semibold text-[#08347A]">
+                    <div className="font-mono text-xs font-semibold med-text-deep">
                       {item.username}
                     </div>
                     <div className="text-[11px]">
                       {item.hasPasswordSet ? (
-                        <span className="text-[#0284C7] font-medium">ตั้งรหัสแล้ว</span>
+                        <span className="med-text-primary font-medium">ตั้งรหัสแล้ว</span>
                       ) : (
                         <span className="text-amber-700 font-medium">รอออกรหัส</span>
                       )}
@@ -507,17 +507,17 @@ export function PortalAuthGate({
 
       {/* 4 Access Levels Overview */}
       <section className="clinical-surface rounded-2xl p-6 space-y-4">
-        <div className="text-sm font-semibold text-[#04183B]">
+        <div className="text-sm font-semibold med-text-deep">
           โครงสร้างการแบ่งระดับการเข้าถึงข้อมูลหลังเข้าสู่ระบบ (Role-Based Access Control)
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {ACCESS_TIERS.map((tier) => (
             <div
               key={tier.role}
-              className="rounded-xl border border-sky-200/80 bg-gradient-to-b from-sky-50/70 to-white p-4 space-y-1.5 clinical-surface-interactive"
+              className="rounded-xl med-soft-panel p-4 space-y-1.5 clinical-surface-interactive"
             >
-              <div className="text-xs font-semibold text-[#0284C7]">{tier.level}</div>
-              <div className="text-sm font-semibold text-[#04183B]">{tier.title}</div>
+              <div className="text-xs font-semibold med-text-primary">{tier.level}</div>
+              <div className="text-sm font-semibold med-text-deep">{tier.title}</div>
               <p className="text-xs text-slate-600 leading-relaxed">{tier.scope}</p>
             </div>
           ))}

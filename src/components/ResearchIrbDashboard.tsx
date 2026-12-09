@@ -47,21 +47,21 @@ const STATUS_META: Record<
   'ผ่านจริยธรรมการวิจัย (IRB)': {
     label: 'ผ่านจริยธรรมการวิจัย (IRB)',
     shortLabel: 'ผ่าน IRB แล้ว',
-    color: '#0F2A4A',
+    color: '#032C22',
   },
   'ตีพิมพ์/นำเสนอแล้ว': {
     label: 'ตีพิมพ์/นำเสนอแล้ว (ผ่าน IRB)',
     shortLabel: 'ตีพิมพ์/นำเสนอ',
-    color: '#0F766E',
+    color: '#006B52',
   },
   'กำลังเก็บข้อมูล': {
     label: 'อยู่ระหว่างพิจารณา IRB / เก็บข้อมูล',
     shortLabel: 'กำลังดำเนินการ',
-    color: '#D97706',
+    color: '#C89B3C',
   },
 };
 
-const YEAR_COLORS = ['#0F2A4A', '#0F766E', '#475569', '#B45309', '#334155'];
+const YEAR_COLORS = ['#032C22', '#006B52', '#C89B3C', '#047857', '#475569'];
 
 export function ResearchIrbDashboard({
   projects,
@@ -154,11 +154,11 @@ export function ResearchIrbDashboard({
 
   return (
     <section
-      className="bg-white border border-slate-200 rounded-xl p-6 space-y-6"
+      className="clinical-surface rounded-xl p-6 space-y-6"
       aria-label="แดชบอร์ดสถิติโครงการวิจัยและการอนุมัติจริยธรรมการวิจัย IRB"
     >
       {/* Dashboard Header + Year Filter */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b med-soft-divider pb-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">
             แดชบอร์ดสถิติการส่งโครงการวิจัยรายปีและการอนุมัติจริยธรรม (IRB Analytics)
@@ -168,7 +168,7 @@ export function ResearchIrbDashboard({
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap items-center p-1 bg-slate-100 rounded-lg self-start lg:self-auto">
+        <div className="inline-flex flex-wrap items-center p-1 med-submenu-rail rounded-lg self-start lg:self-auto">
           {(['ทั้งหมด', ...availableYears] as const).map((yr) => (
             <button
               key={yr}
@@ -176,7 +176,7 @@ export function ResearchIrbDashboard({
               onClick={() => onSelectYear(yr)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
                 selectedYear === yr
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
+                  ? 'med-submenu-active'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -187,8 +187,8 @@ export function ResearchIrbDashboard({
       </div>
 
       {/* 4 KPI Summary Metrics */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200 bg-slate-50/60">
-        <div className="p-4 sm:p-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 border med-border-soft rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200 overflow-hidden">
+        <div className="p-4 sm:p-5 luxe-metric-tile">
           <div className="text-xs text-slate-500">
             โครงการวิจัยทั้งหมด ({selectedYear === 'ทั้งหมด' ? 'สะสมทุกปี' : `ปี ${selectedYear}`})
           </div>
@@ -198,9 +198,9 @@ export function ResearchIrbDashboard({
           <div className="mt-1 text-xs text-slate-500">รวมทุกกลุ่มงานคลินิกและชุมชน</div>
         </div>
 
-        <div className="p-4 sm:p-5 border-l border-slate-200 lg:border-l-0">
+        <div className="p-4 sm:p-5 border-l border-slate-200 lg:border-l-0 luxe-metric-tile">
           <div className="text-xs text-slate-500">ผ่านการอนุมัติ IRB แล้ว</div>
-          <div className="mt-1 text-2xl font-bold text-[#0F2A4A] tabular-nums">
+          <div className="mt-1 text-2xl font-bold med-text-primary tabular-nums">
             {stats.totalIrbApproved} โครงการ
           </div>
           <div className="mt-1 text-xs text-slate-500 tabular-nums">
@@ -208,7 +208,7 @@ export function ResearchIrbDashboard({
           </div>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="p-4 sm:p-5 luxe-metric-tile">
           <div className="text-xs text-slate-500">กำลังเก็บข้อมูล / รอพิจารณา</div>
           <div className="mt-1 text-2xl font-bold text-amber-700 tabular-nums">
             {stats.pending} โครงการ
@@ -216,7 +216,7 @@ export function ResearchIrbDashboard({
           <div className="mt-1 text-xs text-slate-500">อยู่ระหว่างดำเนินการวิจัย</div>
         </div>
 
-        <div className="p-4 sm:p-5 border-l border-slate-200 lg:border-l-0">
+        <div className="p-4 sm:p-5 border-l border-slate-200 lg:border-l-0 luxe-metric-tile">
           <div className="text-xs text-slate-500">อัตราการผ่านอนุมัติ IRB</div>
           <div className="mt-1 text-2xl font-bold text-emerald-700 tabular-nums">
             {stats.irbPassRate.toFixed(1)}%
@@ -228,7 +228,7 @@ export function ResearchIrbDashboard({
       {/* Dual Recharts Visualization Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Recharts PieChart for IRB Approval Status */}
-        <div className="lg:col-span-6 border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="lg:col-span-6 border med-border-soft rounded-xl p-5 space-y-4 bg-white/70">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-slate-900">
@@ -240,7 +240,7 @@ export function ResearchIrbDashboard({
                   : `เฉพาะปีการศึกษา ${selectedYear} (${stats.total} โครงการ)`}
               </p>
             </div>
-            <span className="text-xs font-mono text-[#0F766E] tabular-nums">
+            <span className="text-xs font-mono med-text-primary tabular-nums">
               IRB Pass {stats.irbPassRate.toFixed(1)}%
             </span>
           </div>
@@ -329,13 +329,13 @@ export function ResearchIrbDashboard({
               </p>
             </div>
 
-            <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg">
+            <div className="inline-flex items-center p-0.5 med-submenu-rail rounded-lg">
               <button
                 type="button"
                 onClick={() => setAnnualChartMode('pie')}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap shrink-0 ${
                   annualChartMode === 'pie'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'med-submenu-active'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -347,7 +347,7 @@ export function ResearchIrbDashboard({
                 onClick={() => setAnnualChartMode('bar')}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap shrink-0 ${
                   annualChartMode === 'bar'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'med-submenu-active'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -479,7 +479,7 @@ export function ResearchIrbDashboard({
                   <Bar
                     dataKey="irbPassedTotal"
                     name="ผ่านอนุมัติ IRB / ตีพิมพ์แล้ว"
-                    fill="#0F766E"
+                    fill="#006B52"
                     radius={[4, 4, 0, 0]}
                     barSize={26}
                   />
@@ -491,10 +491,10 @@ export function ResearchIrbDashboard({
       </div>
 
       {/* Yearly Breakdown Summary Table */}
-      <div className="overflow-x-auto border border-slate-200 rounded-xl">
+      <div className="overflow-x-auto border med-border-soft rounded-xl">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-medium">
+            <tr className="med-bg-soft border-b med-soft-divider med-text-deep font-medium">
               <th className="py-2.5 px-4">ปีการศึกษา</th>
               <th className="py-2.5 px-3 text-right">ส่งโครงการทั้งหมด</th>
               <th className="py-2.5 px-3 text-right">ผ่านจริยธรรม (IRB)</th>
@@ -505,17 +505,17 @@ export function ResearchIrbDashboard({
           </thead>
           <tbody className="divide-y divide-slate-200">
             {yearlyRows.map((row) => (
-              <tr key={row.year} className="hover:bg-slate-50/70">
+              <tr key={row.year} className="med-hover-soft">
                 <td className="py-2.5 px-4 font-semibold text-slate-900 tabular-nums">
                   ปีการศึกษา {row.year}
                 </td>
                 <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-900">
                   {row.total}
                 </td>
-                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#0F2A4A] font-medium">
+                <td className="py-2.5 px-3 text-right font-mono tabular-nums med-text-deep font-medium">
                   {row.irbApprovedOnly}
                 </td>
-                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#0F766E] font-medium">
+                <td className="py-2.5 px-3 text-right font-mono tabular-nums med-text-primary font-medium">
                   {row.published}
                 </td>
                 <td className="py-2.5 px-3 text-right font-mono tabular-nums text-amber-700">

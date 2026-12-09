@@ -216,13 +216,13 @@ export function DutySwapVisualizer({
 
   return (
     <section
-      className="bg-white border border-slate-200 rounded-xl overflow-hidden"
+      className="clinical-surface rounded-xl overflow-hidden"
       aria-label="ไทม์ไลน์ติดตามการแลกเวรปฏิบัติงาน (Duty Swap Visualizer)"
     >
       {/* Header & Interactive Controls */}
-      <div className="px-6 py-5 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      <div className="px-6 py-5 border-b med-soft-divider flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F766E]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold med-text-accent">
             <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Duty Shift Exchange Timeline</span>
           </div>
@@ -236,7 +236,7 @@ export function DutySwapVisualizer({
 
         <div className="flex flex-wrap items-center gap-2.5 self-start xl:self-auto">
           {/* Status Filter */}
-          <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
+          <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
             {(
               [
                 { id: 'all', label: `ทั้งหมด (${summary.total})` },
@@ -250,7 +250,7 @@ export function DutySwapVisualizer({
                 onClick={() => setStatusFilter(tab.id)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
                   statusFilter === tab.id
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'med-submenu-active'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -261,13 +261,13 @@ export function DutySwapVisualizer({
 
           {/* Scope Filter */}
           {effectiveStudentName && (
-            <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
+            <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
               <button
                 type="button"
                 onClick={() => setScopeFilter('all')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   scopeFilter === 'all'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'med-submenu-active'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -278,7 +278,7 @@ export function DutySwapVisualizer({
                 onClick={() => setScopeFilter('mine')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
                   scopeFilter === 'mine'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'med-submenu-active'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -298,7 +298,7 @@ export function DutySwapVisualizer({
                 }
                 setShowNewSwapPicker((prev) => !prev);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-btn-primary rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{isAuthenticated ? 'ยื่นขอแลกเวรใหม่' : 'เข้าสู่ระบบเพื่อขอแลกเวร'}</span>
@@ -331,7 +331,7 @@ export function DutySwapVisualizer({
                   setShowNewSwapPicker(false);
                   onOpenSwapModal(shift);
                 }}
-                className="shrink-0 text-left bg-white border border-slate-200 hover:border-[#0F2A4A] rounded-lg px-3 py-2 text-xs space-y-0.5 transition-colors cursor-pointer"
+                className="shrink-0 text-left bg-white border border-slate-200 hover:border-[var(--portal-primary)] rounded-lg px-3 py-2 text-xs space-y-0.5 transition-colors cursor-pointer"
               >
                 <div className="font-semibold text-slate-900 tabular-nums">
                   {shift.date} · {shortenDepartment(shift.department)}
@@ -369,7 +369,7 @@ export function DutySwapVisualizer({
           <div className="text-xs text-slate-500">
             {isAuthenticated ? 'เวรแลกเปลี่ยนที่เกี่ยวข้องกับฉัน' : 'ข้อมูลคู่แลกเปลี่ยนรายบุคคล (PDPA)'}
           </div>
-          <div className="mt-0.5 text-xl font-bold text-[#0F2A4A] tabular-nums">
+          <div className="mt-0.5 text-xl font-bold med-text-deep tabular-nums">
             {isAuthenticated ? `${summary.involvingMe} รายการ` : 'สงวนสิทธิ์'}
           </div>
         </div>
@@ -381,7 +381,7 @@ export function DutySwapVisualizer({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
             <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
-              <CalendarClock className="w-3.5 h-3.5 text-[#0F2A4A]" aria-hidden="true" />
+              <CalendarClock className="w-3.5 h-3.5 med-text-primary" aria-hidden="true" />
               <span>เรียงลำดับตามวันขึ้นเวร (ซ้าย → ขวา)</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -439,7 +439,7 @@ export function DutySwapVisualizer({
                 setStatusFilter('all');
                 setScopeFilter('all');
               }}
-              className="px-3.5 py-1.5 text-xs font-medium text-[#0F2A4A] bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+              className="px-3.5 py-1.5 text-xs font-medium med-text-deep med-bg-soft hover:opacity-90 rounded-lg cursor-pointer"
             >
               แสดงรายการแลกเวรทั้งหมด
             </button>
@@ -513,7 +513,7 @@ export function DutySwapVisualizer({
                           {isUpcoming && (
                             <>
                               <span className="text-slate-400">·</span>
-                              <span className="font-medium text-[#0F766E]">
+                              <span className="font-medium med-text-accent">
                                 กำลังจะถึง
                               </span>
                             </>
@@ -534,7 +534,7 @@ export function DutySwapVisualizer({
                         }}
                         className={`flex-1 flex flex-col justify-between rounded-xl border p-4 text-left transition-colors cursor-pointer ${
                           isSelected
-                            ? 'border-[#0F2A4A] ring-1 ring-[#0F2A4A] bg-white'
+                            ? 'med-border-primary ring-1 ring-[var(--portal-primary)] bg-white'
                             : 'border-slate-200 bg-white hover:border-slate-300'
                         }`}
                       >
@@ -542,7 +542,7 @@ export function DutySwapVisualizer({
                           {/* Top Metadata Row (Zero-pill discipline) */}
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <div className="text-xs font-semibold text-[#0F2A4A] truncate">
+                              <div className="text-xs font-semibold med-text-deep truncate">
                                 {shortenDepartment(shift.department)}
                               </div>
                               <div className="text-[11px] text-slate-500 truncate mt-0.5">
@@ -594,7 +594,7 @@ export function DutySwapVisualizer({
                               </div>
 
                               <ArrowLeftRight
-                                className="w-4 h-4 text-[#0F766E] shrink-0"
+                                className="w-4 h-4 med-text-accent shrink-0"
                                 aria-hidden="true"
                               />
 
@@ -641,7 +641,7 @@ export function DutySwapVisualizer({
                           <div className="text-[11px] text-slate-500 truncate inline-flex items-center gap-1">
                             {involvesMe && (
                               <UserCheck
-                                className="w-3.5 h-3.5 text-[#0F2A4A] shrink-0"
+                                className="w-3.5 h-3.5 med-text-primary shrink-0"
                                 aria-label="เกี่ยวข้องกับคุณ"
                               />
                             )}
@@ -662,7 +662,7 @@ export function DutySwapVisualizer({
                               อนุมัติแลกเวร
                             </button>
                           ) : (
-                            <span className="text-[11px] font-medium text-[#0F2A4A] whitespace-nowrap shrink-0">
+                            <span className="text-[11px] font-medium med-text-primary whitespace-nowrap shrink-0">
                               {isSelected ? 'กำลังแสดงรายละเอียด' : 'ดูไทม์ไลน์ →'}
                             </span>
                           )}
@@ -679,11 +679,11 @@ export function DutySwapVisualizer({
               const partner = resolveSwapPartner(activeSelectedShift);
               const isRequested = activeSelectedShift.swapStatus === 'requested';
               return (
-                <div className="border border-slate-200 bg-slate-50/70 rounded-xl p-5 space-y-4">
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-3.5">
+                <div className="border med-border-soft med-soft-panel rounded-xl p-5 space-y-4">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b med-soft-divider pb-3.5">
                     <div>
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
-                        <span className="font-semibold text-[#0F2A4A]">
+                        <span className="font-semibold med-text-deep">
                           {activeSelectedShift.department}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -723,7 +723,7 @@ export function DutySwapVisualizer({
                         <button
                           type="button"
                           onClick={() => onApproveSwap(activeSelectedShift.id)}
-                          className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          className="px-3.5 py-1.5 text-xs font-medium med-btn-primary rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           อนุมัติคำขอแลกเวรนี้
                         </button>

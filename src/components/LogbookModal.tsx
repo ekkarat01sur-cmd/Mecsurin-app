@@ -102,25 +102,25 @@ export function LogbookModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="logbook-modal-title"
     >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+      <div className="bg-white border med-border-soft rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+        <div className="flex items-center justify-between px-6 py-4 med-modal-header border-b border-white/15">
           <div>
-            <h2 id="logbook-modal-title" className="text-lg font-semibold text-slate-900">
+            <h2 id="logbook-modal-title" className="text-lg font-semibold text-white">
               บันทึกเคสและหัตถการทางคลินิก (E-Logbook)
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-white/80 mt-0.5">
               ห้ามระบุชื่อ-สกุลจริง หรือเลขประจำตัวประชาชนของผู้ป่วยเพื่อคุ้มครองข้อมูลส่วนบุคคล (PDPA)
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+            className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
             aria-label="ปิดหน้าต่าง"
           >
             <X className="w-5 h-5" />
@@ -316,7 +316,7 @@ export function LogbookModal({
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-sm font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer"
+              className="px-5 py-2 text-sm font-medium med-btn-primary rounded-lg cursor-pointer"
             >
               ส่งบันทึกให้อาจารย์รับรอง
             </button>

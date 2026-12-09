@@ -74,18 +74,18 @@ export function ClinicalMilestoneBadgesPanel({
 
   const tierEmblemClass = (badge: ClinicalMilestoneBadge) => {
     if (!badge.earned) return 'bg-slate-100 text-slate-400 border border-slate-200';
-    if (badge.tier === 'gold') return 'bg-amber-700 text-white';
-    if (badge.tier === 'teal') return 'bg-[#0F766E] text-white';
-    return 'bg-[#0F2A4A] text-white';
+    if (badge.tier === 'gold') return 'med-cta-primary';
+    if (badge.tier === 'teal') return 'med-bg-primary text-white';
+    return 'med-bg-deep text-white';
   };
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+    <section className="clinical-surface rounded-2xl p-6 space-y-5">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-            <span className="font-semibold text-[#0F766E]">
+            <span className="font-semibold med-text-accent">
               ตราสัญลักษณ์ความสำเร็จทางคลินิก (Clinical Milestone Badges)
             </span>
             <span aria-hidden="true">·</span>
@@ -93,8 +93,8 @@ export function ClinicalMilestoneBadgesPanel({
               ได้รับแล้ว <strong className="text-slate-900">{earnedCount}</strong> / {badges.length} รายการ
             </span>
           </div>
-          <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-            <Award className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+          <h2 className="text-lg font-semibold med-text-deep flex items-center gap-2">
+            <Award className="w-5 h-5 med-text-primary" aria-hidden="true" />
             <span>เกียรติคุณและเหรียญความก้าวหน้าของ {studentName}</span>
           </h2>
           <p className="text-xs text-slate-500">
@@ -107,7 +107,7 @@ export function ClinicalMilestoneBadgesPanel({
             <button
               type="button"
               onClick={onOpenStudentDirectory}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F2A4A] bg-slate-50 border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-soft-chip med-hover-soft border rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
               <Users className="w-3.5 h-3.5" aria-hidden="true" />
               <span>ดูบนทำเนียบนักศึกษา</span>
@@ -118,7 +118,7 @@ export function ClinicalMilestoneBadgesPanel({
 
       {/* Filter Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 border border-slate-200 rounded-lg self-start">
+        <div className="flex flex-wrap items-center gap-1 p-1 med-submenu-rail rounded-lg self-start">
           {(
             [
               'ทั้งหมด',
@@ -133,8 +133,8 @@ export function ClinicalMilestoneBadgesPanel({
               onClick={() => setCategoryFilter(cat)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 categoryFilter === cat
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'med-submenu-active'
+                  : 'text-slate-600 med-hover-text-deep'
               }`}
             >
               {cat}
@@ -142,7 +142,7 @@ export function ClinicalMilestoneBadgesPanel({
           ))}
         </div>
 
-        <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg self-start">
+        <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg self-start">
           {(
             [
               { id: 'all', label: 'ทั้งหมด' },
@@ -156,8 +156,8 @@ export function ClinicalMilestoneBadgesPanel({
               onClick={() => setEarnedFilter(tab.id)}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 earnedFilter === tab.id
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'med-submenu-active'
+                  : 'text-slate-600 med-hover-text-deep'
               }`}
             >
               {tab.label}
@@ -229,7 +229,7 @@ export function ClinicalMilestoneBadgesPanel({
                 <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
                   <div
                     className={`h-full transition-all duration-300 ${
-                      badge.earned ? 'bg-[#0F766E]' : 'bg-[#0F2A4A]/65'
+                      badge.earned ? 'med-bg-primary' : 'bg-[var(--portal-deep)]/65'
                     }`}
                     style={{ width: `${pct}%` }}
                   />

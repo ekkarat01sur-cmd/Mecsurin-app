@@ -251,12 +251,12 @@ export function UsageAnalyticsDashboard({
   return (
     <section className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-6 animate-med-fade-up-delay-1">
       {/* Header & Primary Controls */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pb-5 border-b border-sky-100">
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pb-5 border-b med-soft-divider">
         <div>
-          <div className="text-xs font-semibold text-[#0284C7]">
+          <div className="text-xs font-semibold med-text-accent">
             แดชบอร์ดวิเคราะห์การเข้าใช้งานพอร์ทัล (Portal Usage Analytics)
           </div>
-          <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#04183B] mt-1">
+          <h2 className="font-serif text-xl sm:text-2xl font-bold med-text-deep mt-1">
             สถิติการเข้าใช้งานระบบแบบรอบปี · รอบเดือน · รอบวัน
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -267,7 +267,7 @@ export function UsageAnalyticsDashboard({
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {/* Granularity Segmented Switch */}
           <div
-            className="inline-flex items-center p-1 bg-sky-50/90 border border-sky-200/80 rounded-lg"
+            className="inline-flex items-center p-1 med-submenu-rail rounded-lg"
             role="tablist"
             aria-label="เลือกรอบเวลาสถิติการเข้าใช้งาน"
           >
@@ -286,8 +286,8 @@ export function UsageAnalyticsDashboard({
                 onClick={() => setGranularity(tab.id)}
                 className={`px-3.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   granularity === tab.id
-                    ? 'bg-[#08347A] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-[#08347A]'
+                    ? 'med-submenu-active'
+                    : 'text-slate-600 med-hover-text-primary'
                 }`}
               >
                 {tab.label}
@@ -308,16 +308,16 @@ export function UsageAnalyticsDashboard({
               );
               onNotify?.(`ส่งออกสถิติการเข้าใช้งาน (${periodEvents.length} รายการ) เป็น CSV แล้ว`);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold text-[#08347A] bg-white hover:bg-sky-50 border border-sky-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold med-text-primary bg-white med-hover-soft border med-border-soft rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+            <Download className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
             <span>ส่งออก CSV</span>
           </button>
         </div>
       </div>
 
       {/* Filter Bar: Role Filter + Period Selector */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-sky-50/60 border border-sky-100 rounded-xl p-3.5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 med-soft-panel rounded-xl p-3.5">
         {/* Role Filter */}
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-medium text-slate-600 mr-1">บทบาท:</span>
@@ -336,8 +336,8 @@ export function UsageAnalyticsDashboard({
               onClick={() => setRoleFilter(r.id)}
               className={`px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 roleFilter === r.id
-                  ? 'bg-[#08347A] text-white border-[#08347A]'
-                  : 'bg-white text-slate-600 border-sky-200 hover:border-sky-300'
+                  ? 'med-submenu-active border-transparent'
+                  : 'bg-white text-slate-600 med-border-soft hover:border-[var(--portal-surface-hover-border)]'
               }`}
             >
               {r.label}
@@ -351,7 +351,7 @@ export function UsageAnalyticsDashboard({
             <div className="text-xs text-slate-600 tabular-nums">
               เปรียบเทียบข้อมูลสะสม {yearlyData.length} ปีการศึกษา
               {kpiStats.yoyDelta !== null && (
-                <span className="ml-2 font-semibold text-[#0284C7]">
+                <span className="ml-2 font-semibold med-text-accent">
                   ({kpiStats.yoyDelta >= 0 ? '+' : ''}
                   {kpiStats.yoyDelta}% เทียบปีก่อนหน้า)
                 </span>
@@ -369,8 +369,8 @@ export function UsageAnalyticsDashboard({
                   onClick={() => setSelectedYearBe(yr)}
                   className={`px-3 py-1 text-xs font-semibold rounded-md border transition-colors cursor-pointer tabular-nums whitespace-nowrap shrink-0 ${
                     selectedYearBe === yr
-                      ? 'bg-[#0284C7] text-white border-[#0284C7]'
-                      : 'bg-white text-slate-700 border-sky-200 hover:border-sky-300'
+                      ? 'med-bg-primary med-border-primary text-white'
+                      : 'bg-white text-slate-700 med-border-soft hover:border-[var(--portal-surface-hover-border)]'
                   }`}
                 >
                   {yr}
@@ -381,13 +381,13 @@ export function UsageAnalyticsDashboard({
 
           {granularity === 'daily' && (
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center p-0.5 bg-white border border-sky-200 rounded-md">
+              <div className="inline-flex items-center p-0.5 bg-white border med-border-soft rounded-md">
                 <button
                   type="button"
                   onClick={() => setDailyMode('days_in_month')}
                   className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
                     dailyMode === 'days_in_month'
-                      ? 'bg-[#0284C7] text-white'
+                      ? 'med-bg-primary text-white'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -398,7 +398,7 @@ export function UsageAnalyticsDashboard({
                   onClick={() => setDailyMode('hourly_of_day')}
                   className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
                     dailyMode === 'hourly_of_day'
-                      ? 'bg-[#0284C7] text-white'
+                      ? 'med-bg-primary text-white'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -411,7 +411,7 @@ export function UsageAnalyticsDashboard({
                   aria-label="เลือกเดือนที่ต้องการดูสถิติรายวัน"
                   value={selectedMonthKey}
                   onChange={(e) => setSelectedMonthKey(e.target.value)}
-                  className="px-2.5 py-1.5 text-xs font-medium bg-white border border-sky-200 rounded-md text-slate-800 cursor-pointer"
+                  className="px-2.5 py-1.5 text-xs font-medium bg-white border med-border-soft rounded-md text-slate-800 cursor-pointer"
                 >
                   {availableMonths.map((mk) => {
                     const [y, m] = mk.split('-').map(Number);
@@ -429,8 +429,8 @@ export function UsageAnalyticsDashboard({
                     onClick={() => setSelectedDateKey(nowParts.dateKey)}
                     className={`px-2.5 py-1 text-xs font-medium rounded-md border cursor-pointer whitespace-nowrap ${
                       selectedDateKey === nowParts.dateKey
-                        ? 'bg-[#08347A] text-white border-[#08347A]'
-                        : 'bg-white text-slate-700 border-sky-200 hover:bg-sky-50'
+                        ? 'med-bg-primary med-border-primary text-white'
+                        : 'bg-white text-slate-700 med-border-soft med-hover-soft'
                     }`}
                   >
                     วันนี้
@@ -440,8 +440,8 @@ export function UsageAnalyticsDashboard({
                     onClick={() => setSelectedDateKey(yesterdayParts.dateKey)}
                     className={`px-2.5 py-1 text-xs font-medium rounded-md border cursor-pointer whitespace-nowrap ${
                       selectedDateKey === yesterdayParts.dateKey
-                        ? 'bg-[#08347A] text-white border-[#08347A]'
-                        : 'bg-white text-slate-700 border-sky-200 hover:bg-sky-50'
+                        ? 'med-bg-primary med-border-primary text-white'
+                        : 'bg-white text-slate-700 med-border-soft med-hover-soft'
                     }`}
                   >
                     เมื่อวาน
@@ -454,7 +454,7 @@ export function UsageAnalyticsDashboard({
                     onChange={(e) => {
                       if (e.target.value) setSelectedDateKey(e.target.value);
                     }}
-                    className="px-2 py-1 text-xs font-mono bg-white border border-sky-200 rounded-md text-slate-800"
+                    className="px-2 py-1 text-xs font-mono bg-white border med-border-soft rounded-md text-slate-800"
                   />
                 </div>
               )}
@@ -465,12 +465,12 @@ export function UsageAnalyticsDashboard({
 
       {/* 4-Column Tabular KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-sky-200/80 bg-white p-4 space-y-1">
+        <div className="rounded-xl border med-border-soft bg-white p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>จำนวนการเข้าใช้งานรวม</span>
-            <Activity className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+            <Activity className="w-4 h-4 med-text-accent" aria-hidden="true" />
           </div>
-          <div className="text-2xl font-bold text-[#04183B] tabular-nums">
+          <div className="text-2xl font-bold med-text-deep tabular-nums">
             {kpiStats.totalCount.toLocaleString('th-TH')}{' '}
             <span className="text-xs font-normal text-slate-500">ครั้ง</span>
           </div>
@@ -485,12 +485,12 @@ export function UsageAnalyticsDashboard({
           </div>
         </div>
 
-        <div className="rounded-xl border border-sky-200/80 bg-white p-4 space-y-1">
+        <div className="rounded-xl border med-border-soft bg-white p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>ผู้ใช้งานที่มีความเคลื่อนไหว</span>
-            <Users className="w-4 h-4 text-[#08347A]" aria-hidden="true" />
+            <Users className="w-4 h-4 med-text-primary" aria-hidden="true" />
           </div>
-          <div className="text-2xl font-bold text-[#08347A] tabular-nums">
+          <div className="text-2xl font-bold med-text-primary tabular-nums">
             {kpiStats.uniqueUsers.toLocaleString('th-TH')}{' '}
             <span className="text-xs font-normal text-slate-500">บัญชี</span>
           </div>
@@ -499,12 +499,12 @@ export function UsageAnalyticsDashboard({
           </div>
         </div>
 
-        <div className="rounded-xl border border-sky-200/80 bg-white p-4 space-y-1">
+        <div className="rounded-xl border med-border-soft bg-white p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>กิจกรรมทางคลินิกและวิชาการ</span>
-            <TrendingUp className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+            <TrendingUp className="w-4 h-4 med-text-accent" aria-hidden="true" />
           </div>
-          <div className="text-2xl font-bold text-[#0284C7] tabular-nums">
+          <div className="text-2xl font-bold med-text-accent tabular-nums">
             {kpiStats.clinicalCount.toLocaleString('th-TH')}{' '}
             <span className="text-xs font-normal text-slate-500">รายการ</span>
           </div>
@@ -515,7 +515,7 @@ export function UsageAnalyticsDashboard({
           </div>
         </div>
 
-        <div className="rounded-xl border border-sky-200/80 bg-white p-4 space-y-1">
+        <div className="rounded-xl border med-border-soft bg-white p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>ช่วงที่มีการใช้งานสูงสุด</span>
             {granularity === 'daily' && dailyMode === 'hourly_of_day' ? (
@@ -524,7 +524,7 @@ export function UsageAnalyticsDashboard({
               <Calendar className="w-4 h-4 text-amber-600" aria-hidden="true" />
             )}
           </div>
-          <div className="text-lg sm:text-xl font-bold text-[#04183B] truncate tabular-nums">
+          <div className="text-lg sm:text-xl font-bold med-text-deep truncate tabular-nums">
             {kpiStats.peakLabel}
           </div>
           <div className="text-[11px] text-slate-500 tabular-nums">
@@ -536,11 +536,11 @@ export function UsageAnalyticsDashboard({
       </div>
 
       {/* Main Chart Viewport */}
-      <div className="rounded-xl border border-sky-200/80 bg-white p-5 space-y-4">
+      <div className="rounded-xl border med-border-soft bg-white p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-[#08347A]" aria-hidden="true" />
-            <h3 className="text-sm font-semibold text-[#04183B]">{periodTitle}</h3>
+            <BarChart3 className="w-4 h-4 med-text-primary" aria-hidden="true" />
+            <h3 className="text-sm font-semibold med-text-deep">{periodTitle}</h3>
           </div>
           {granularity === 'daily' && dailyMode === 'days_in_month' && (
             <span className="text-xs text-slate-500">
@@ -556,14 +556,14 @@ export function UsageAnalyticsDashboard({
                 data={yearlyData}
                 margin={{ top: 10, right: 16, left: -10, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E0F2FE" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,107,82,0.12)" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#334155' }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
                 <Tooltip
                   contentStyle={{
                     fontSize: '12px',
                     borderRadius: '10px',
-                    border: '1px solid #BAE6FD',
+                    border: '1px solid var(--portal-soft-border)',
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
@@ -571,21 +571,21 @@ export function UsageAnalyticsDashboard({
                   dataKey="student"
                   name="นักศึกษาแพทย์"
                   stackId="role"
-                  fill="#08347A"
+                  fill="var(--portal-primary)"
                   radius={[0, 0, 0, 0]}
                 />
                 <Bar
                   dataKey="faculty"
                   name="อาจารย์แพทย์"
                   stackId="role"
-                  fill="#0284C7"
+                  fill="var(--portal-accent)"
                   radius={[0, 0, 0, 0]}
                 />
                 <Bar
                   dataKey="officerAdmin"
                   name="นักวิชาการและแอดมิน"
                   stackId="role"
-                  fill="#38BDF8"
+                  fill="var(--portal-gold-mid)"
                   radius={[4, 4, 0, 0]}
                 />
               </BarChart>
@@ -598,14 +598,14 @@ export function UsageAnalyticsDashboard({
                 data={monthlyData}
                 margin={{ top: 10, right: 16, left: -10, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E0F2FE" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,107,82,0.12)" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#334155' }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
                 <Tooltip
                   contentStyle={{
                     fontSize: '12px',
                     borderRadius: '10px',
-                    border: '1px solid #BAE6FD',
+                    border: '1px solid var(--portal-soft-border)',
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
@@ -613,14 +613,14 @@ export function UsageAnalyticsDashboard({
                   dataKey="sessionsAndNav"
                   name="การเข้าสู่ระบบและเปิดดูข้อมูล"
                   stackId="m"
-                  fill="#38BDF8"
+                  fill="var(--portal-gold-mid)"
                   radius={[0, 0, 0, 0]}
                 />
                 <Bar
                   dataKey="clinicalActions"
                   name="บันทึกกิจกรรมคลินิก (Logbook / เวร / OSCE)"
                   stackId="m"
-                  fill="#08347A"
+                  fill="var(--portal-primary)"
                   radius={[4, 4, 0, 0]}
                 />
               </BarChart>
@@ -633,7 +633,7 @@ export function UsageAnalyticsDashboard({
                 data={dailyMonthData}
                 margin={{ top: 10, right: 12, left: -12, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E0F2FE" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,107,82,0.12)" vertical={false} />
                 <XAxis dataKey="dayLabel" tick={{ fontSize: 11, fill: '#334155' }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
                 <Tooltip
@@ -641,7 +641,7 @@ export function UsageAnalyticsDashboard({
                   contentStyle={{
                     fontSize: '12px',
                     borderRadius: '10px',
-                    border: '1px solid #BAE6FD',
+                    border: '1px solid var(--portal-soft-border)',
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
@@ -649,13 +649,13 @@ export function UsageAnalyticsDashboard({
                   dataKey="sessionsAndNav"
                   name="เข้าสู่ระบบ / เปิดใช้งาน"
                   stackId="d"
-                  fill="#38BDF8"
+                  fill="var(--portal-gold-mid)"
                 />
                 <Bar
                   dataKey="clinicalActions"
                   name="บันทึกกิจกรรมคลินิก"
                   stackId="d"
-                  fill="#08347A"
+                  fill="var(--portal-primary)"
                   radius={[3, 3, 0, 0]}
                 />
               </BarChart>
@@ -670,15 +670,15 @@ export function UsageAnalyticsDashboard({
               >
                 <defs>
                   <linearGradient id="hourlyTotalGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0284C7" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#0284C7" stopOpacity={0.03} />
+                    <stop offset="5%" stopColor="var(--portal-gold-mid)" stopOpacity={0.38} />
+                    <stop offset="95%" stopColor="var(--portal-gold-mid)" stopOpacity={0.04} />
                   </linearGradient>
                   <linearGradient id="hourlyClinicalGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#08347A" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#08347A" stopOpacity={0.04} />
+                    <stop offset="5%" stopColor="var(--portal-primary)" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="var(--portal-primary)" stopOpacity={0.04} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E0F2FE" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,107,82,0.12)" vertical={false} />
                 <XAxis
                   dataKey="hourLabel"
                   tick={{ fontSize: 10, fill: '#475569' }}
@@ -689,7 +689,7 @@ export function UsageAnalyticsDashboard({
                   contentStyle={{
                     fontSize: '12px',
                     borderRadius: '10px',
-                    border: '1px solid #BAE6FD',
+                    border: '1px solid var(--portal-soft-border)',
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
@@ -697,7 +697,7 @@ export function UsageAnalyticsDashboard({
                   type="monotone"
                   dataKey="total"
                   name="การใช้งานทั้งหมด"
-                  stroke="#0284C7"
+                  stroke="var(--portal-gold-mid)"
                   strokeWidth={2}
                   fill="url(#hourlyTotalGrad)"
                 />
@@ -705,7 +705,7 @@ export function UsageAnalyticsDashboard({
                   type="monotone"
                   dataKey="clinicalActions"
                   name="บันทึกกิจกรรมคลินิก"
-                  stroke="#08347A"
+                  stroke="var(--portal-primary)"
                   strokeWidth={2}
                   fill="url(#hourlyClinicalGrad)"
                 />
@@ -718,9 +718,9 @@ export function UsageAnalyticsDashboard({
       {/* Module Breakdown & Live Recent Activity Table */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Module Breakdown */}
-        <div className="lg:col-span-5 rounded-xl border border-sky-200/80 bg-white p-5 space-y-4">
+        <div className="lg:col-span-5 rounded-xl border med-border-soft bg-white p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#04183B]">
+            <h3 className="text-sm font-semibold med-text-deep">
               สัดส่วนการใช้งานแยกตามหมวดเมนู
             </h3>
             <span className="text-xs text-slate-500 tabular-nums">
@@ -742,9 +742,9 @@ export function UsageAnalyticsDashboard({
                       {item.count.toLocaleString('th-TH')} ({item.pct}%)
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded bg-sky-50 overflow-hidden">
+                  <div className="h-2 w-full rounded med-bg-soft overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-[#08347A] to-[#0EA5E9] transition-all duration-300"
+                      className="h-full bg-gradient-to-r from-[var(--portal-primary)] to-[var(--portal-gold-mid)] transition-all duration-300"
                       style={{ width: `${Math.max(4, item.pct)}%` }}
                     />
                   </div>
@@ -755,9 +755,9 @@ export function UsageAnalyticsDashboard({
         </div>
 
         {/* Right: Recent Activity Log Table */}
-        <div className="lg:col-span-7 rounded-xl border border-sky-200/80 bg-white overflow-hidden">
-          <div className="px-5 py-4 border-b border-sky-100 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#04183B]">
+        <div className="lg:col-span-7 rounded-xl border med-border-soft bg-white overflow-hidden">
+          <div className="px-5 py-4 border-b med-soft-divider flex items-center justify-between">
+            <h3 className="text-sm font-semibold med-text-deep">
               บันทึกการเข้าใช้งานล่าสุดในช่วงเวลาที่เลือก
             </h3>
             <span className="text-xs text-slate-500 tabular-nums">
@@ -773,16 +773,16 @@ export function UsageAnalyticsDashboard({
             ) : (
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-sky-50/70 border-b border-sky-100 text-slate-600">
+                  <tr className="med-bg-soft border-b med-soft-divider text-slate-600">
                     <th className="py-2.5 px-4 font-medium">วัน-เวลา</th>
                     <th className="py-2.5 px-4 font-medium">ผู้ใช้งาน</th>
                     <th className="py-2.5 px-4 font-medium">หมวดเมนู</th>
                     <th className="py-2.5 px-4 font-medium">กิจกรรม</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-sky-100">
+                <tbody className="divide-y divide-slate-100">
                   {recentEvents.map((ev) => (
-                    <tr key={ev.id} className="hover:bg-sky-50/40 transition-colors">
+                    <tr key={ev.id} className="med-hover-soft transition-colors">
                       <td className="py-2.5 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap tabular-nums">
                         {formatThaiTime(ev.isoTimestamp)}
                       </td>
@@ -794,7 +794,7 @@ export function UsageAnalyticsDashboard({
                           {ROLE_THAI_LABELS[ev.role]}
                         </div>
                       </td>
-                      <td className="py-2.5 px-4 text-[#08347A] font-medium whitespace-nowrap">
+                      <td className="py-2.5 px-4 med-text-primary font-medium whitespace-nowrap">
                         {ev.moduleLabel}
                       </td>
                       <td className="py-2.5 px-4 text-slate-700">{ev.actionLabel}</td>

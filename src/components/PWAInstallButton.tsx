@@ -158,7 +158,7 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
       width: 220,
       margin: 1,
       color: {
-        dark: '#04183B',
+        dark: '#032C22',
         light: '#FFFFFF',
       },
     })
@@ -212,7 +212,7 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
         <button
           type="button"
           onClick={() => setShowGuideModal(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#7DD3FC] bg-white/10 hover:bg-white/15 border border-sky-300/30 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-text-accent-soft bg-white/10 hover:bg-white/15 border border-white/25 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
           <span>สร้างทางลัด (Shortcut)</span>
@@ -221,32 +221,32 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
         <button
           type="button"
           onClick={() => setShowGuideModal(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-medium med-soft-chip border hover:brightness-95 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           title="สร้างทางลัด (Shortcut) บนสมาร์ทโฟน แท็บเล็ต PC iOS และ macOS"
         >
-          <BookmarkPlus className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+          <BookmarkPlus className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
           <span>สร้างทางลัดทุกอุปกรณ์</span>
         </button>
       )}
 
       {showGuideModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="pwa-install-guide-title"
         >
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+          <div className="bg-white border med-border-soft rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             {/* Header */}
-            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 bg-slate-50/80">
+            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b med-soft-divider med-bg-soft">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#08347A] text-[#38BDF8] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl med-btn-primary med-text-accent-soft flex items-center justify-center shrink-0">
                   <BookmarkPlus className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   <h2
                     id="pwa-install-guide-title"
-                    className="text-base sm:text-lg font-semibold text-[#04183B] truncate"
+                    className="text-base sm:text-lg font-semibold med-text-deep truncate"
                   >
                     สร้างทางลัดเข้าใช้งานด่วน (Shortcut) ทุกอุปกรณ์
                   </h2>
@@ -280,7 +280,7 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
                   <button
                     type="button"
                     onClick={() => void install()}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold med-btn-primary rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>ติดตั้งเป็นทางลัดทันที</span>
@@ -290,9 +290,9 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
 
               {/* Quick Actions: Desktop Files (.url / .webloc) + Share + QR for Mobile/Tablet */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                <div className="lg:col-span-8 rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-3 flex flex-col justify-between">
+                <div className="lg:col-span-8 rounded-xl med-soft-panel p-4 space-y-3 flex flex-col justify-between">
                   <div className="space-y-1">
-                    <div className="text-xs font-semibold text-[#04183B]">
+                    <div className="text-xs font-semibold med-text-deep">
                       สร้างและดาวน์โหลดทางลัดทันที (Quick Shortcut Actions)
                     </div>
                     <p className="text-[11px] text-slate-600">
@@ -304,25 +304,25 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
                     <button
                       type="button"
                       onClick={handleDownloadWindowsShortcut}
-                      className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-semibold med-btn-primary rounded-lg transition-colors cursor-pointer"
                     >
-                      <Monitor className="w-4 h-4 text-[#38BDF8] shrink-0" aria-hidden="true" />
+                      <Monitor className="w-4 h-4 med-text-accent-soft shrink-0" aria-hidden="true" />
                       <span>ดาวน์โหลดทางลัด PC (.url)</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={handleDownloadMacShortcut}
-                      className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-white bg-[#0E7490] hover:bg-[#0284C7] rounded-lg transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-semibold med-cta-primary rounded-lg transition-colors cursor-pointer"
                     >
-                      <Laptop className="w-4 h-4 text-sky-100 shrink-0" aria-hidden="true" />
+                      <Laptop className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>ดาวน์โหลดทางลัด macOS (.webloc)</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => void handleCopyUrl()}
-                      className="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-medium text-[#08347A] bg-white hover:bg-slate-50 border border-sky-200 rounded-lg transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-medium med-text-primary bg-white hover:bg-slate-50 border med-border-soft rounded-lg transition-colors cursor-pointer"
                     >
                       {copiedUrl ? (
                         <Check className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
@@ -336,14 +336,14 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
                       <button
                         type="button"
                         onClick={() => void shareShortcut()}
-                        className="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-medium text-[#08347A] bg-white hover:bg-slate-50 border border-sky-200 rounded-lg transition-colors cursor-pointer"
+                        className="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-medium med-text-primary bg-white hover:bg-slate-50 border med-border-soft rounded-lg transition-colors cursor-pointer"
                       >
                         <Share className="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span>เปิดเมนู Share (iOS/Android/Mac)</span>
                       </button>
                     ) : (
                       <div className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-[11px] text-slate-600 bg-white/80 border border-slate-200 rounded-lg">
-                        <Smartphone className="w-3.5 h-3.5 text-[#0284C7] shrink-0" aria-hidden="true" />
+                        <Smartphone className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
                         <span>สแกน QR ด้านขวาบนมือถือ/แท็บเล็ต</span>
                       </div>
                     )}
@@ -357,9 +357,9 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
                 </div>
 
                 {/* Scannable QR Code for Smartphone / Tablet */}
-                <div className="lg:col-span-4 rounded-xl border border-slate-200 bg-white p-4 flex flex-col items-center justify-center text-center space-y-2">
-                  <div className="text-[11px] font-semibold text-[#04183B] flex items-center gap-1.5">
-                    <QrCode className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                <div className="lg:col-span-4 rounded-xl border med-border-soft bg-white p-4 flex flex-col items-center justify-center text-center space-y-2">
+                  <div className="text-[11px] font-semibold med-text-deep flex items-center gap-1.5">
+                    <QrCode className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
                     <span>QR เปิดบนมือถือ / แท็บเล็ต</span>
                   </div>
                   {qrDataUrl ? (
@@ -381,7 +381,7 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
 
               {/* 5-Platform Interactive Guide Tabs */}
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
+                <div className="flex flex-wrap items-center gap-1.5 p-1 med-submenu-rail rounded-xl">
                   {SHORTCUT_TARGETS.map((target) => {
                     const Icon = target.icon;
                     const active = selectedTarget === target.id;
@@ -393,7 +393,7 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
                         onClick={() => setSelectedTarget(target.id)}
                         className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                           active
-                            ? 'bg-[#08347A] text-white shadow-xs'
+                            ? 'med-submenu-active'
                             : 'text-slate-700 hover:bg-white/80'
                         }`}
                       >
@@ -402,7 +402,7 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
                         {isDetected && (
                           <span
                             className={`text-[10px] font-semibold ${
-                              active ? 'text-[#7DD3FC]' : 'text-[#0284C7]'
+                              active ? 'med-text-accent-soft' : 'med-text-accent'
                             }`}
                           >
                             (เครื่องนี้)
@@ -417,7 +417,7 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
                 <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-semibold text-[#04183B]">
+                      <h3 className="text-sm font-semibold med-text-deep">
                         {activeGuide.title}
                       </h3>
                       <p className="text-xs text-slate-500 mt-0.5">
@@ -425,7 +425,7 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
                       </p>
                     </div>
                     {detectedTarget === activeGuide.id && (
-                      <span className="px-2 py-0.5 text-[11px] font-semibold bg-sky-50 text-[#0284C7] border border-sky-200 rounded-md shrink-0">
+                      <span className="px-2 py-0.5 text-[11px] font-semibold med-soft-chip border rounded-md shrink-0">
                         อุปกรณ์ปัจจุบัน
                       </span>
                     )}
@@ -449,7 +449,7 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
               <button
                 type="button"
                 onClick={() => setShowGuideModal(false)}
-                className="px-4 py-2 min-h-[40px] text-xs font-medium text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg cursor-pointer shrink-0"
+                className="px-4 py-2 min-h-[40px] text-xs font-medium med-btn-primary rounded-lg cursor-pointer shrink-0"
               >
                 ปิดหน้าต่าง
               </button>

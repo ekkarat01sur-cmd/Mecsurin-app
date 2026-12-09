@@ -201,11 +201,11 @@ export function AuditAndSignOffPanel({
   return (
     <div className="space-y-8">
       {/* Part A: Official Course Grade Sign-Off */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <section className="clinical-surface rounded-xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b med-soft-divider pb-4">
           <div>
             <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-              <FileCheck2 className="w-5 h-5 text-[#0D9488]" aria-hidden="true" />
+              <FileCheck2 className="w-5 h-5 med-text-primary" aria-hidden="true" />
               ระบบลงนามรับรองเกรดและส่งออกผลกลับมหาวิทยาลัยคู่ร่วมผลิต (SUT / CPIRD)
             </h2>
             <p className="text-xs text-slate-600 mt-1">
@@ -236,7 +236,7 @@ export function AuditAndSignOffPanel({
               {courseSummaries.map(({ cfg, rows, passCount, avgPct, signOff }) => (
                 <tr key={cfg.courseCode} className="hover:bg-slate-50/70">
                   <td className="py-3 px-3">
-                    <div className="font-mono font-semibold text-[#0F2A4A]">{cfg.courseCode}</div>
+                    <div className="font-mono font-semibold med-text-deep">{cfg.courseCode}</div>
                     <div className="text-slate-700">{cfg.courseName}</div>
                   </td>
                   <td className="py-3 px-3 text-right tabular-nums text-slate-700">
@@ -261,7 +261,7 @@ export function AuditAndSignOffPanel({
                       </div>
                     ) : signOff.status === 'officer_verified' ? (
                       <div className="space-y-0.5">
-                        <div className="inline-flex items-center gap-1 font-semibold text-[#0F766E]">
+                        <div className="inline-flex items-center gap-1 font-semibold med-text-primary">
                           <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
                           ตรวจสอบแล้ว รอประธานฯ ลงนาม
                         </div>
@@ -279,7 +279,7 @@ export function AuditAndSignOffPanel({
                         <button
                           type="button"
                           onClick={() => onVerifyCourseGrades(cfg.courseCode)}
-                          className="px-2.5 py-1.5 text-[11px] font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-md cursor-pointer"
+                          className="px-2.5 py-1.5 text-[11px] font-semibold med-btn-primary rounded-md cursor-pointer"
                         >
                           ยืนยันตรวจคะแนน
                         </button>
@@ -288,7 +288,7 @@ export function AuditAndSignOffPanel({
                         <button
                           type="button"
                           onClick={() => onChairSignCourseGrades(cfg.courseCode)}
-                          className="px-2.5 py-1.5 text-[11px] font-semibold text-white bg-[#091A32] hover:bg-[#13294B] rounded-md cursor-pointer"
+                          className="px-2.5 py-1.5 text-[11px] font-semibold text-white med-bg-deep hover:opacity-90 rounded-md cursor-pointer"
                         >
                           ลงนามรับรอง (3B)
                         </button>
@@ -314,7 +314,7 @@ export function AuditAndSignOffPanel({
                         type="button"
                         disabled={exportingCourse === cfg.courseCode}
                         onClick={() => void handleExportOfficialPdf(cfg.courseCode)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-[#0F2A4A] bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium med-soft-chip border med-border-soft rounded-md cursor-pointer"
                       >
                         <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                         {exportingCourse === cfg.courseCode ? 'กำลังสร้าง...' : 'PDF'}
@@ -329,11 +329,11 @@ export function AuditAndSignOffPanel({
       </section>
 
       {/* Part B: Immutable Audit Log */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <section className="clinical-surface rounded-xl p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b med-soft-divider pb-4">
           <div>
             <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-              <History className="w-4.5 h-4.5 text-[#0F2A4A]" aria-hidden="true" />
+              <History className="w-4.5 h-4.5 med-text-primary" aria-hidden="true" />
               บันทึกประวัติการแก้ไขข้อมูลสำคัญ (Audit Trail สำหรับ WFME / แพทยสภา)
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -365,7 +365,7 @@ export function AuditAndSignOffPanel({
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg">
+          <div className="flex flex-wrap items-center gap-1 p-1 med-submenu-rail rounded-lg">
             {(Object.keys(AUDIT_CATEGORY_LABELS) as Array<'all' | AuditLogCategory>).map((cat) => (
               <button
                 key={cat}
@@ -373,7 +373,7 @@ export function AuditAndSignOffPanel({
                 onClick={() => setAuditCategory(cat)}
                 className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   auditCategory === cat
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'med-submenu-active'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -388,9 +388,9 @@ export function AuditAndSignOffPanel({
             ยังไม่มีบันทึกประวัติการแก้ไขที่ตรงกับตัวกรอง (ระบบจะบันทึกอัตโนมัติเมื่อมีการแก้ไขคะแนน เกรด หรือข้อมูลสำคัญ)
           </div>
         ) : (
-          <div className="overflow-x-auto max-h-[380px] overflow-y-auto border border-slate-200 rounded-lg">
+          <div className="overflow-x-auto max-h-[380px] overflow-y-auto border med-border-soft rounded-lg">
             <table className="w-full text-left border-collapse text-xs">
-              <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-600">
+              <thead className="sticky top-0 med-bg-soft border-b med-soft-divider med-text-deep">
                 <tr>
                   <th className="py-2.5 px-3 font-semibold whitespace-nowrap">วัน-เวลา</th>
                   <th className="py-2.5 px-3 font-semibold whitespace-nowrap">ผู้ดำเนินการ</th>
@@ -401,7 +401,7 @@ export function AuditAndSignOffPanel({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50/70">
+                  <tr key={log.id} className="med-hover-soft">
                     <td className="py-2.5 px-3 text-slate-500 tabular-nums whitespace-nowrap">
                       {log.timestampLabel}
                     </td>
@@ -411,13 +411,13 @@ export function AuditAndSignOffPanel({
                         @{log.actorUsername} · {ROLE_LABELS[log.actorRole]}
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 text-[#0F766E] font-medium whitespace-nowrap">
+                    <td className="py-2.5 px-3 med-text-primary font-medium whitespace-nowrap">
                       {AUDIT_CATEGORY_LABELS[log.category] ?? log.category}
                     </td>
                     <td className="py-2.5 px-3 font-medium text-slate-900">
                       {log.action}
                       {log.targetLabel && log.targetLabel !== '-' && (
-                        <span className="ml-1.5 font-mono text-[11px] text-[#0F2A4A]">
+                        <span className="ml-1.5 font-mono text-[11px] med-text-deep">
                           [{log.targetLabel}]
                         </span>
                       )}

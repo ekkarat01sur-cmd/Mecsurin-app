@@ -43,11 +43,11 @@ export function ClinicalCalculatorsPanel() {
   const mapVal = ((sbpVal + 2 * dbpVal) / 3).toFixed(0);
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+    <section className="clinical-surface rounded-xl p-6 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b med-soft-divider pb-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-            <Calculator className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+            <Calculator className="w-5 h-5 med-text-primary" aria-hidden="true" />
             เครื่องคำนวณทางคลินิกข้างเตียง (Bedside Clinical Calculators)
           </h2>
           <p className="text-xs text-slate-500 mt-1">
@@ -55,7 +55,7 @@ export function ClinicalCalculatorsPanel() {
           </p>
         </div>
 
-        <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg self-start">
+        <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg self-start">
           {(
             [
               { id: 'crcl', label: 'CrCl (Cockcroft-Gault)' },
@@ -69,7 +69,7 @@ export function ClinicalCalculatorsPanel() {
               onClick={() => setActiveCalc(tab.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 activeCalc === tab.id
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
+                  ? 'med-submenu-active'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -123,10 +123,10 @@ export function ClinicalCalculatorsPanel() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-4">
+          <div className="lg:col-span-5 med-soft-panel rounded-xl p-4 flex items-center justify-between gap-4">
             <div>
               <div className="text-xs text-slate-500">Estimated Creatinine Clearance</div>
-              <div className="text-2xl font-bold text-[#0F2A4A] tabular-nums mt-0.5">
+              <div className="text-2xl font-bold med-text-deep tabular-nums mt-0.5">
                 {crcl} <span className="text-sm font-normal text-slate-600">mL/min</span>
               </div>
               <div className="text-xs text-slate-500 mt-1">
@@ -160,13 +160,13 @@ export function ClinicalCalculatorsPanel() {
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div className="med-soft-panel rounded-xl p-4">
               <div className="text-xs text-slate-500">อัตราการหยดสารน้ำ (Maintenance Rate)</div>
-              <div className="text-2xl font-bold text-[#0F2A4A] tabular-nums mt-0.5">
+              <div className="text-2xl font-bold med-text-deep tabular-nums mt-0.5">
                 {hourlyMl.toFixed(1)} <span className="text-sm font-normal text-slate-600">mL/hr</span>
               </div>
             </div>
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div className="med-soft-panel rounded-xl p-4">
               <div className="text-xs text-slate-500">ปริมาณสารน้ำรวมต่อ 24 ชั่วโมง</div>
               <div className="text-2xl font-bold text-emerald-700 tabular-nums mt-0.5">
                 {dailyMl} <span className="text-sm font-normal text-slate-600">mL/day</span>
@@ -220,13 +220,13 @@ export function ClinicalCalculatorsPanel() {
           </div>
 
           <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div className="med-soft-panel rounded-xl p-4">
               <div className="text-xs text-slate-500">Corrected Calcium</div>
-              <div className="text-2xl font-bold text-[#0F2A4A] tabular-nums mt-0.5">
+              <div className="text-2xl font-bold med-text-deep tabular-nums mt-0.5">
                 {correctedCa} <span className="text-sm font-normal text-slate-600">mg/dL</span>
               </div>
             </div>
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div className="med-soft-panel rounded-xl p-4">
               <div className="text-xs text-slate-500">Mean Arterial Pressure (MAP)</div>
               <div
                 className={`text-2xl font-bold tabular-nums mt-0.5 ${

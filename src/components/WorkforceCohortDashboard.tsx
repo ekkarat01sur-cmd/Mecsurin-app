@@ -92,22 +92,22 @@ const YEAR_META: Array<{
     year: '4',
     title: 'ชั้นปีที่ 4',
     subtitle: 'Junior Clinical Clerkship',
-    accentText: 'text-[#08347A]',
-    barColor: 'bg-[#08347A]',
+    accentText: 'med-text-primary',
+    barColor: 'med-bg-primary',
   },
   {
     year: '5',
     title: 'ชั้นปีที่ 5',
     subtitle: 'Senior Clinical Clerkship',
-    accentText: 'text-[#0284C7]',
-    barColor: 'bg-[#0284C7]',
+    accentText: 'med-text-accent',
+    barColor: 'bg-[var(--portal-accent)]',
   },
   {
     year: '6',
     title: 'ชั้นปีที่ 6 (Extern)',
     subtitle: 'Clinical Externship',
     accentText: 'text-amber-800',
-    barColor: 'bg-gradient-to-r from-[#0EA5E9] to-[#38BDF8]',
+    barColor: 'bg-[linear-gradient(90deg,var(--portal-cta-from),var(--portal-gold-mid))]',
   },
 ];
 
@@ -397,12 +397,12 @@ export function WorkforceCohortDashboard({
   return (
     <section className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-8 animate-med-fade-up-delay-1">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-sky-100">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b med-soft-divider">
         <div>
-          <div className="text-xs font-semibold text-[#0284C7]">
+          <div className="text-xs font-semibold med-text-accent">
             แดชบอร์ดกำลังคนทางการแพทย์และนักศึกษา · ปีการศึกษา 2569
           </div>
-          <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#04183B] mt-1">
+          <h2 className="font-serif text-xl sm:text-2xl font-bold med-text-deep mt-1">
             สรุปยอดนักศึกษาแพทย์และทำเนียบบุคลากร แยกตามชั้นปีและบทบาท
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -419,9 +419,9 @@ export function WorkforceCohortDashboard({
                 yearFilter
               )
             }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold med-btn-primary rounded-lg transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Users className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+            <Users className="w-3.5 h-3.5 med-text-accent-soft" aria-hidden="true" />
             <span>เปิดหน้าต่างทำเนียบเต็ม</span>
           </button>
 
@@ -429,7 +429,7 @@ export function WorkforceCohortDashboard({
             <button
               type="button"
               onClick={onOpenAdminBackOffice}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0284C7] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-soft-chip border rounded-lg hover:brightness-95 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <Database className="w-3.5 h-3.5" aria-hidden="true" />
               <span>จัดการรายชื่อ</span>
@@ -441,14 +441,14 @@ export function WorkforceCohortDashboard({
       {/* Part 1: Total Medical Students + Year 4 / 5 / 6 Breakdown */}
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-[#04183B] flex items-center gap-2">
-            <GraduationCap className="w-4 h-4 text-[#08347A]" aria-hidden="true" />
+          <h3 className="text-sm font-semibold med-text-deep flex items-center gap-2">
+            <GraduationCap className="w-4 h-4 med-text-primary" aria-hidden="true" />
             <span>สรุปยอดนักศึกษาแพทย์ชั้นคลินิกทั้งหมด และแยกตามชั้นปี</span>
           </h3>
           <button
             type="button"
             onClick={() => applyInlineRosterFilter('student', 'ทั้งหมด')}
-            className="text-xs font-medium text-[#0284C7] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+            className="text-xs font-medium med-text-accent hover:underline cursor-pointer whitespace-nowrap shrink-0"
           >
             กรองรายชื่อ นศพ. ทั้งหมด ({totalStudents} คน) →
           </button>
@@ -456,21 +456,17 @@ export function WorkforceCohortDashboard({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           {/* Total Students Card */}
-          <div className="lg:col-span-4 rounded-xl med-hero-surface text-white p-5 flex flex-col justify-between gap-4 relative overflow-hidden shadow-[0_14px_30px_-14px_rgba(8,52,122,0.55)]">
+          <div className="lg:col-span-4 rounded-xl med-hero-surface luxe-gloss-sheen text-white p-5 flex flex-col justify-between gap-4 relative overflow-hidden shadow-[0_14px_30px_-14px_var(--portal-shadow-tint)]">
             <div className="absolute inset-0 med-hex-grid opacity-55 pointer-events-none" aria-hidden="true" />
-            <div
-              className="absolute inset-y-0 left-0 w-28 bg-gradient-to-r from-transparent via-[#38BDF8]/15 to-transparent pointer-events-none animate-med-scan"
-              aria-hidden="true"
-            />
 
             <div className="space-y-2 relative z-10">
-              <div className="text-xs font-medium text-[#7DD3FC]">
+              <div className="text-xs font-medium med-text-accent-soft">
                 นักศึกษาแพทย์ชั้นคลินิกทั้งหมด (ปี 4–6)
               </div>
               <div className="text-3xl sm:text-4xl font-bold tabular-nums">
-                {totalStudents} <span className="text-base font-normal text-sky-200">คน</span>
+                {totalStudents} <span className="text-base font-normal text-white/80">คน</span>
               </div>
-              <div className="text-xs text-sky-100/90 tabular-nums">
+              <div className="text-xs text-white/90 tabular-nums">
                 กลุ่ม A: {groupTotals.A} คน · กลุ่ม B: {groupTotals.B} คน · กลุ่ม C: {groupTotals.C} คน
               </div>
             </div>
@@ -483,16 +479,16 @@ export function WorkforceCohortDashboard({
                     style={{ width: `${yr.pct}%` }}
                     className={
                       yr.year === '4'
-                        ? 'bg-[#38BDF8] transition-all duration-500'
+                        ? 'bg-[var(--portal-cta-from)] transition-all duration-500'
                         : yr.year === '5'
-                          ? 'bg-[#22D3EE] transition-all duration-500'
+                          ? 'bg-emerald-300 transition-all duration-500'
                           : 'bg-[#FBBF24] transition-all duration-500'
                     }
                     title={`${yr.title}: ${yr.count} คน (${yr.pct}%)`}
                   />
                 ))}
               </div>
-              <div className="flex items-center justify-between text-[11px] text-sky-100/90 tabular-nums">
+              <div className="flex items-center justify-between text-[11px] text-white/90 tabular-nums">
                 <span>
                   {isAuthenticated
                     ? `มีรูปถ่ายประจำตัว ${studentsWithPhoto}/${totalStudents} คน`
@@ -501,7 +497,7 @@ export function WorkforceCohortDashboard({
                 <button
                   type="button"
                   onClick={() => applyInlineRosterFilter('student', 'ทั้งหมด')}
-                  className="text-[#7DD3FC] hover:text-white hover:underline font-medium cursor-pointer"
+                  className="med-text-accent-soft hover:text-white hover:underline font-medium cursor-pointer"
                 >
                   {isAuthenticated ? 'ดูรายชื่อ →' : 'เข้าสู่ระบบเพื่อดูรายชื่อ →'}
                 </button>
@@ -517,7 +513,7 @@ export function WorkforceCohortDashboard({
               return (
                 <div
                   key={yr.year}
-                  className="rounded-xl border border-sky-200/80 bg-white p-5 flex flex-col justify-between gap-4 clinical-surface-interactive"
+                  className="rounded-xl border med-border-soft bg-white p-5 flex flex-col justify-between gap-4 clinical-surface-interactive"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2 text-xs">
@@ -528,14 +524,14 @@ export function WorkforceCohortDashboard({
                         {yr.pct}%
                       </span>
                     </div>
-                    <div className="text-2xl sm:text-3xl font-bold text-[#04183B] tabular-nums">
+                    <div className="text-2xl sm:text-3xl font-bold med-text-deep tabular-nums">
                       {yr.count} <span className="text-sm font-normal text-slate-500">คน</span>
                     </div>
                     <div className="text-xs text-slate-500">{yr.subtitle}</div>
                   </div>
 
-                  <div className="space-y-2.5 pt-3 border-t border-sky-100">
-                    <div className="h-1.5 w-full rounded bg-sky-50 overflow-hidden">
+                  <div className="space-y-2.5 pt-3 border-t med-soft-divider">
+                    <div className="h-1.5 w-full rounded bg-slate-100 overflow-hidden">
                       <div
                         className={`h-full ${yr.barColor} transition-all duration-500`}
                         style={{ width: `${yr.pct}%` }}
@@ -548,7 +544,7 @@ export function WorkforceCohortDashboard({
                         onClick={() =>
                           applyInlineRosterFilter('student', targetYearLabel)
                         }
-                        className="inline-flex items-center gap-1 font-medium text-[#08347A] hover:text-[#0284C7] cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1 font-medium med-text-primary hover:underline cursor-pointer whitespace-nowrap"
                       >
                         <span>กรองดู</span>
                         <ArrowRight className="w-3 h-3" aria-hidden="true" />
@@ -563,10 +559,10 @@ export function WorkforceCohortDashboard({
       </div>
 
       {/* Part 2: Intern, Preceptor, Resident Summary + Department Chart */}
-      <div className="pt-6 border-t border-sky-100 space-y-5">
+      <div className="pt-6 border-t med-soft-divider space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-[#04183B] flex items-center gap-2">
-            <Stethoscope className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+          <h3 className="text-sm font-semibold med-text-deep flex items-center gap-2">
+            <Stethoscope className="w-4 h-4 med-text-accent" aria-hidden="true" />
             <span>
               สรุปยอดแพทย์ Intern · แพทย์พี่เลี้ยง · แพทย์ประจำบ้าน ({totalPersonnelCount} ท่าน)
             </span>
@@ -583,16 +579,16 @@ export function WorkforceCohortDashboard({
               return (
                 <div
                   key={cat.id}
-                  className="rounded-xl border border-sky-200/80 bg-gradient-to-b from-sky-50/70 to-white p-4 sm:p-5 flex flex-col justify-between gap-4 clinical-surface-interactive"
+                  className="rounded-xl med-soft-panel p-4 sm:p-5 flex flex-col justify-between gap-4 clinical-surface-interactive"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#08347A]">
+                      <span className="text-xs font-semibold med-text-primary">
                         {cat.title}
                       </span>
-                      <Icon className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                      <Icon className="w-4 h-4 med-text-accent shrink-0" aria-hidden="true" />
                     </div>
-                    <div className="text-2xl sm:text-3xl font-bold text-[#04183B] tabular-nums">
+                    <div className="text-2xl sm:text-3xl font-bold med-text-deep tabular-nums">
                       {cat.total}{' '}
                       <span className="text-xs font-normal text-slate-500">ท่าน</span>
                     </div>
@@ -601,16 +597,16 @@ export function WorkforceCohortDashboard({
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 pt-3 border-t border-sky-100">
+                  <div className="space-y-1.5 pt-3 border-t med-soft-divider">
                     {cat.yearBreakdown.map((yb) => (
                       <button
                         key={yb.year}
                         type="button"
                         onClick={() => applyInlineRosterFilter(cat.id, yb.year)}
-                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md bg-white border border-sky-100 hover:border-[#0EA5E9] hover:bg-sky-50/60 text-xs transition-colors cursor-pointer tabular-nums"
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md bg-white border med-border-soft hover:border-[var(--portal-primary)] med-hover-soft text-xs transition-colors cursor-pointer tabular-nums"
                       >
                         <span className="text-slate-700 font-medium">{yb.year}</span>
-                        <span className="font-semibold text-[#0284C7]">
+                        <span className="font-semibold med-text-accent">
                           {yb.count} ท่าน →
                         </span>
                       </button>
@@ -621,10 +617,10 @@ export function WorkforceCohortDashboard({
             })}
           </div>
 
-          <div className="lg:col-span-5 rounded-xl border border-sky-200/80 bg-white p-4 sm:p-5 flex flex-col justify-between">
+          <div className="lg:col-span-5 rounded-xl border med-border-soft bg-white p-4 sm:p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div>
-                <h4 className="text-xs font-semibold text-[#04183B]">
+                <h4 className="text-xs font-semibold med-text-deep">
                   สัดส่วนแพทย์ผู้ปฏิบัติงานแยกตามกลุ่มงานคลินิก
                 </h4>
                 <p className="text-[11px] text-slate-500">
@@ -639,7 +635,7 @@ export function WorkforceCohortDashboard({
                   data={deptChartData}
                   margin={{ top: 6, right: 8, left: -22, bottom: 8 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E0F2FE" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,107,82,0.12)" vertical={false} />
                   <XAxis
                     dataKey="department"
                     tick={{ fontSize: 10, fill: '#475569' }}
@@ -656,16 +652,16 @@ export function WorkforceCohortDashboard({
                     contentStyle={{
                       fontSize: '12px',
                       borderRadius: '8px',
-                      border: '1px solid #BAE6FD',
+                      border: '1px solid var(--portal-soft-border)',
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
-                  <Bar dataKey="Intern" stackId="a" fill="#38BDF8" />
-                  <Bar dataKey="แพทย์พี่เลี้ยง" stackId="a" fill="#08347A" />
+                  <Bar dataKey="Intern" stackId="a" fill="var(--portal-gold-mid)" />
+                  <Bar dataKey="แพทย์พี่เลี้ยง" stackId="a" fill="var(--portal-deep)" />
                   <Bar
                     dataKey="แพทย์ประจำบ้าน"
                     stackId="a"
-                    fill="#0284C7"
+                    fill="var(--portal-primary)"
                     radius={[3, 3, 0, 0]}
                   />
                 </BarChart>
@@ -676,10 +672,10 @@ export function WorkforceCohortDashboard({
       </div>
 
       {/* Part 3: Interactive Home Directory (Role Filter + Year Filter + Name Search) */}
-      <div ref={rosterSectionRef} className="pt-6 border-t border-sky-100 space-y-4">
+      <div ref={rosterSectionRef} className="pt-6 border-t med-soft-divider space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-semibold text-[#04183B]">
+            <h3 className="text-base font-semibold med-text-deep">
               ค้นหาและแสดงรายชื่อบนหน้าหลัก (แยกตามบทบาท · รายชั้นปี · ค้นหาชื่อ)
             </h3>
             <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
@@ -704,7 +700,7 @@ export function WorkforceCohortDashboard({
                 }}
                 placeholder="ค้นหาชื่อ-สกุล รหัส เลข ว. หรือกลุ่มงาน..."
                 aria-label="ค้นหาชื่อบุคลากรและนักศึกษาแพทย์บนหน้าหลัก"
-                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-sky-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:border-[#0284C7]"
+                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border med-border-soft rounded-lg text-slate-900 placeholder:text-slate-400 focus:border-[var(--portal-primary)]"
               />
               {searchQuery && (
                 <button
@@ -721,9 +717,9 @@ export function WorkforceCohortDashboard({
             <button
               type="button"
               onClick={handleExportHomeRosterCsv}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#08347A] bg-white hover:bg-sky-50 border border-sky-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium med-text-primary bg-white med-hover-soft border med-border-soft rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Download className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+              <Download className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
               <span>CSV</span>
             </button>
             {isAuthenticated && role === 'admin' && onOpenCsvImport && (
@@ -734,7 +730,7 @@ export function WorkforceCohortDashboard({
                     roleFilter === 'student' ? 'cohortStudents' : 'clinicalPersonnel'
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold med-btn-primary rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>นำเข้า CSV / ตัวอย่าง</span>
@@ -744,7 +740,7 @@ export function WorkforceCohortDashboard({
         </div>
 
         {/* Role & Year Filter Controls */}
-        <div className="flex flex-col gap-2.5 bg-sky-50/55 border border-sky-100 rounded-xl p-3.5">
+        <div className="flex flex-col gap-2.5 med-bg-soft border med-soft-divider rounded-xl p-3.5">
           {/* Role Filter Row */}
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-semibold text-slate-600 mr-1">บทบาท:</span>
@@ -755,8 +751,8 @@ export function WorkforceCohortDashboard({
                 onClick={() => handleRoleFilterChange(tab.id)}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   roleFilter === tab.id
-                    ? 'bg-[#08347A] text-white shadow-xs'
-                    : 'bg-white text-slate-600 border border-sky-200/80 hover:text-[#08347A]'
+                    ? 'med-submenu-active'
+                    : 'bg-white text-slate-600 border med-border-soft med-hover-text-primary'
                 }`}
               >
                 {tab.label}
@@ -774,8 +770,8 @@ export function WorkforceCohortDashboard({
                 onClick={() => setYearFilter(yr)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   yearFilter === yr
-                    ? 'bg-[#0284C7] text-white border-[#0284C7]'
-                    : 'bg-white text-slate-600 border-sky-200 hover:border-sky-300'
+                    ? 'med-btn-primary border-transparent'
+                    : 'bg-white text-slate-600 med-border-soft hover:border-[var(--portal-primary)]'
                 }`}
               >
                 {yr === 'ทั้งหมด' ? 'ทุกชั้นปี' : yr}
@@ -810,7 +806,7 @@ export function WorkforceCohortDashboard({
             <button
               type="button"
               onClick={() => onRequireLogin?.()}
-              className="font-semibold text-[#08347A] hover:underline cursor-pointer whitespace-nowrap"
+              className="font-semibold med-text-primary hover:underline cursor-pointer whitespace-nowrap"
             >
               เข้าสู่ระบบเพื่อปลดล็อก →
             </button>
@@ -818,14 +814,14 @@ export function WorkforceCohortDashboard({
         )}
 
         {/* Unified Directory Table */}
-        <div className="border border-sky-200/80 rounded-xl overflow-hidden bg-white">
+        <div className="border med-border-soft rounded-xl overflow-hidden bg-white">
           <div className="overflow-x-auto">
             {!isAuthenticated && roleFilter === 'student' ? (
               <div className="py-12 px-4 text-center space-y-3">
-                <div className="w-11 h-11 rounded-xl bg-sky-50 border border-sky-200 text-[#08347A] flex items-center justify-center mx-auto">
+                <div className="w-11 h-11 rounded-xl med-soft-chip border flex items-center justify-center mx-auto">
                   <Lock className="w-5 h-5" aria-hidden="true" />
                 </div>
-                <div className="text-sm font-semibold text-[#04183B]">
+                <div className="text-sm font-semibold med-text-deep">
                   รายชื่อ รหัสนักศึกษา และรูปถ่ายนักศึกษาแพทย์สงวนสิทธิ์เฉพาะสมาชิก (PDPA)
                 </div>
                 <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
@@ -834,9 +830,9 @@ export function WorkforceCohortDashboard({
                 <button
                   type="button"
                   onClick={() => onRequireLogin?.()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#08347A] rounded-lg hover:bg-[#0D58CF] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold med-btn-primary rounded-lg transition-colors cursor-pointer"
                 >
-                  <Lock className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+                  <Lock className="w-3.5 h-3.5 med-text-accent-soft" aria-hidden="true" />
                   <span>เข้าสู่ระบบเพื่อดูรายชื่อนักศึกษาแพทย์</span>
                 </button>
               </div>
@@ -855,7 +851,7 @@ export function WorkforceCohortDashboard({
                     setYearFilter('ทั้งหมด');
                     setSearchQuery('');
                   }}
-                  className="mt-2 inline-flex items-center px-3.5 py-1.5 text-xs font-semibold text-white bg-[#08347A] rounded-lg hover:bg-[#0D58CF] cursor-pointer"
+                  className="mt-2 inline-flex items-center px-3.5 py-1.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
                 >
                   แสดงรายชื่อทั้งหมด
                 </button>
@@ -863,7 +859,7 @@ export function WorkforceCohortDashboard({
             ) : (
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="bg-sky-50/80 border-b border-sky-100 text-xs font-medium text-[#08347A]">
+                  <tr className="med-bg-soft border-b med-soft-divider text-xs font-medium med-text-primary">
                     <th className="py-2.5 px-4">รหัส / เลข ว.</th>
                     <th className="py-2.5 px-4">ชื่อ-สกุล</th>
                     <th className="py-2.5 px-4">บทบาท / ชั้นปี</th>
@@ -871,17 +867,17 @@ export function WorkforceCohortDashboard({
                     <th className="py-2.5 px-4">เบอร์ติดต่อ / สถานะ</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-sky-100">
+                <tbody className="divide-y med-soft-divider">
                   {visibleRows.map((item) => (
                     <tr
                       key={item.key}
                       onClick={() => setSelectedPerson(item)}
-                      className="hover:bg-sky-50/60 transition-colors cursor-pointer"
+                      className="med-hover-soft transition-colors cursor-pointer"
                     >
                       <td className="py-2.5 px-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
                         <div>{item.code}</div>
                         {item.subCode && (
-                          <div className="text-[#0284C7]">{item.subCode}</div>
+                          <div className="med-text-accent">{item.subCode}</div>
                         )}
                       </td>
                       <td className="py-2.5 px-4">
@@ -904,7 +900,7 @@ export function WorkforceCohortDashboard({
                         </div>
                       </td>
                       <td className="py-2.5 px-4 text-xs whitespace-nowrap">
-                        <div className="font-semibold text-[#08347A]">
+                        <div className="font-semibold med-text-primary">
                           {item.roleLabel}
                         </div>
                         <div className="text-slate-600 tabular-nums">{item.yearTag}</div>
@@ -921,7 +917,7 @@ export function WorkforceCohortDashboard({
                           className={`font-medium ${
                             item.status === 'ลาศึกษาต่อ/ประชุม'
                               ? 'text-amber-700'
-                              : 'text-[#0284C7]'
+                              : 'med-text-accent'
                           }`}
                         >
                           {item.status}
@@ -934,7 +930,7 @@ export function WorkforceCohortDashboard({
             )}
           </div>
 
-          <div className="px-4 py-3 bg-sky-50/60 border-t border-sky-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <div className="px-4 py-3 med-bg-soft border-t med-soft-divider flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
             <span className="tabular-nums">
               กำลังแสดง {visibleRows.length} จาก {filteredRoster.length} รายการ (คลิกที่รายชื่อเพื่อดูข้อมูลพื้นฐาน)
             </span>
@@ -943,7 +939,7 @@ export function WorkforceCohortDashboard({
                 <button
                   type="button"
                   onClick={() => setShowAllRows((prev) => !prev)}
-                  className="font-semibold text-[#0284C7] hover:text-[#08347A] cursor-pointer"
+                  className="font-semibold med-text-accent med-hover-text-deep cursor-pointer"
                 >
                   {showAllRows
                     ? 'ย่อเหลือ 8 รายการแรก'
@@ -958,7 +954,7 @@ export function WorkforceCohortDashboard({
                     yearFilter
                   )
                 }
-                className="inline-flex items-center gap-1 font-semibold text-[#08347A] hover:text-[#0284C7] cursor-pointer"
+                className="inline-flex items-center gap-1 font-semibold med-text-primary hover:underline cursor-pointer"
               >
                 <span>เปิดหน้าต่างทำเนียบเต็ม</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -971,14 +967,14 @@ export function WorkforceCohortDashboard({
       {/* Quick Inline Profile Modal when clicking a row */}
       {selectedPerson && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 luxe-modal-backdrop flex items-center justify-center p-4"
           onClick={() => setSelectedPerson(null)}
         >
           <div
-            className="bg-white rounded-2xl border border-sky-200 shadow-2xl max-w-md w-full p-6 space-y-4 animate-med-fade-up"
+            className="bg-white rounded-2xl border med-border-soft shadow-2xl max-w-md w-full p-6 space-y-4 animate-med-fade-up"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-sky-100">
+            <div className="flex items-start justify-between gap-4 pb-4 border-b med-soft-divider">
               <div className="flex items-center gap-3.5">
                 <StudentAvatar
                   photoUrl={selectedPerson.photoUrl}
@@ -988,10 +984,10 @@ export function WorkforceCohortDashboard({
                   size="lg"
                 />
                 <div>
-                  <div className="text-xs font-semibold text-[#0284C7]">
+                  <div className="text-xs font-semibold med-text-accent">
                     {selectedPerson.roleLabel} · {selectedPerson.yearTag}
                   </div>
-                  <h4 className="text-base font-bold text-[#04183B]">
+                  <h4 className="text-base font-bold med-text-deep">
                     {selectedPerson.fullName}
                   </h4>
                   <div className="text-xs font-mono text-slate-500 tabular-nums">
@@ -1037,12 +1033,12 @@ export function WorkforceCohortDashboard({
               </div>
               <div className="flex justify-between gap-3 py-1">
                 <dt className="text-slate-500">สถานะปัจจุบัน</dt>
-                <dd className="font-semibold text-[#0284C7] text-right">
+                <dd className="font-semibold med-text-accent text-right">
                   {selectedPerson.status}
                 </dd>
               </div>
               {selectedPerson.note && (
-                <div className="pt-2 text-slate-600 bg-sky-50/70 rounded-lg p-3">
+                <div className="pt-2 text-slate-600 med-soft-panel rounded-lg p-3">
                   {selectedPerson.note}
                 </div>
               )}

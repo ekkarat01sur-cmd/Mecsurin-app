@@ -19,11 +19,11 @@ export function ResilientImage({
   if (hasError) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#0F2A4A] to-[#1E3A5F] text-white/90 p-6 text-center ${className}`}
+        className={`flex flex-col items-center justify-center med-hero-surface text-white/90 p-6 text-center ${className}`}
         role="img"
         aria-label={alt}
       >
-        <Building2 className="w-10 h-10 mb-3 text-white/70" aria-hidden="true" />
+        <Building2 className="w-10 h-10 mb-3 med-text-accent-soft" aria-hidden="true" />
         <p className="text-sm font-medium">{fallbackTitle}</p>
       </div>
     );

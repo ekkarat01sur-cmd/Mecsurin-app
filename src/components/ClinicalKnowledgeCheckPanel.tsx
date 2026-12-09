@@ -228,11 +228,11 @@ export function ClinicalKnowledgeCheckPanel({
   const isCurrentRotation = selectedDepartment === detectedDepartment;
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <section className="clinical-surface rounded-2xl overflow-hidden">
       {/* Header */}
       <div className="p-6 sm:p-7 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#0F766E] font-semibold">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs med-text-accent font-semibold">
             <span>แบบทดสอบความรู้ทางคลินิกประจำวัน (Clinical Knowledge Check)</span>
             <span aria-hidden="true" className="text-slate-300">
               ·
@@ -242,8 +242,8 @@ export function ClinicalKnowledgeCheckPanel({
             </span>
           </div>
 
-          <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-2">
-            <BookCheck className="w-5 h-5 text-[#0F2A4A] shrink-0" aria-hidden="true" />
+          <h2 className="text-xl font-semibold med-text-deep flex items-center gap-2">
+            <BookCheck className="w-5 h-5 med-text-primary shrink-0" aria-hidden="true" />
             <span>ทบทวนความรู้คลินิกประจำวัน: {selectedDepartment}</span>
           </h2>
 
@@ -281,7 +281,7 @@ export function ClinicalKnowledgeCheckPanel({
             type="button"
             disabled={loading}
             onClick={() => void fetchQuiz(selectedDepartment, true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-btn-primary disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {loading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -325,8 +325,8 @@ export function ClinicalKnowledgeCheckPanel({
         <div className="p-4 sm:px-6 border-l border-slate-200 lg:border-l-0">
           <div className="text-xs text-slate-500">คะแนนสะสม (Learning Points)</div>
           <div className="mt-1 flex items-center gap-2">
-            <Award className="w-5 h-5 text-[#0F766E] shrink-0" aria-hidden="true" />
-            <span className="text-xl sm:text-2xl font-semibold text-[#0F2A4A] tabular-nums">
+            <Award className="w-5 h-5 med-text-accent shrink-0" aria-hidden="true" />
+            <span className="text-xl sm:text-2xl font-semibold med-text-deep tabular-nums">
               {learningStreak.totalPoints.toLocaleString('th-TH')}
             </span>
           </div>
@@ -358,7 +358,7 @@ export function ClinicalKnowledgeCheckPanel({
       <div className="p-6 sm:p-7">
         {loading && !quiz ? (
           <div className="py-10 flex flex-col items-center justify-center text-center gap-3">
-            <Loader2 className="w-6 h-6 text-[#0F2A4A] animate-spin" aria-hidden="true" />
+            <Loader2 className="w-6 h-6 med-text-primary animate-spin" aria-hidden="true" />
             <div className="text-sm font-medium text-slate-800">
               กำลังสืบค้นแนวทางเวชปฏิบัติล่าสุดและสร้างโจทย์คลินิก 3 ข้อสำหรับ {selectedDepartment}...
             </div>
@@ -392,11 +392,11 @@ export function ClinicalKnowledgeCheckPanel({
               {/* Quiz Title & Step Tabs */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-base font-semibold text-[#0F2A4A]">{quiz.quizTitle}</h3>
+                  <h3 className="text-base font-semibold med-text-deep">{quiz.quizTitle}</h3>
                   <p className="text-xs text-slate-500 mt-0.5">{activeQuestion.clinicalContext}</p>
                 </div>
 
-                <div className="inline-flex items-center gap-1 p-1 bg-slate-100 border border-slate-200 rounded-lg self-start">
+                <div className="inline-flex items-center gap-1 p-1 med-submenu-rail rounded-lg self-start">
                   {questions.map((q, idx) => {
                     const isChecked = Boolean(checkedQuestions[q.id]);
                     const isCorrect = isChecked && selectedOptions[q.id] === q.correctIndex;
@@ -408,8 +408,8 @@ export function ClinicalKnowledgeCheckPanel({
                         onClick={() => setActiveIndex(idx)}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isActive
-                            ? 'bg-white text-[#0F2A4A] shadow-xs'
-                            : 'text-slate-600 hover:text-slate-900'
+                            ? 'med-submenu-active'
+                            : 'text-slate-600 med-hover-text-deep'
                         }`}
                       >
                         {isChecked ? (
@@ -430,7 +430,7 @@ export function ClinicalKnowledgeCheckPanel({
               <div className="border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
                 <div className="space-y-2">
                   <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
-                    <span className="font-semibold text-[#0F766E]">
+                    <span className="font-semibold med-text-accent">
                       คำถามที่ {activeIndex + 1} จาก {questions.length}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -458,7 +458,7 @@ export function ClinicalKnowledgeCheckPanel({
                         cardStyle = 'border-slate-200 bg-slate-50/40 text-slate-500';
                       }
                     } else if (isSelected) {
-                      cardStyle = 'border-[#0F2A4A] bg-[#0F2A4A]/5 text-[#0F2A4A]';
+                      cardStyle = 'med-border-primary med-bg-soft med-text-deep';
                     }
 
                     return (
@@ -502,7 +502,7 @@ export function ClinicalKnowledgeCheckPanel({
                       <span className="font-semibold text-slate-900">
                         คำอธิบายเชิงคลินิก (Clinical Rationale)
                       </span>
-                      <span className="text-[#0F766E] font-medium">
+                      <span className="med-text-accent font-medium">
                         อ้างอิง: {activeQuestion.guidelineRef}
                       </span>
                     </div>
@@ -543,7 +543,7 @@ export function ClinicalKnowledgeCheckPanel({
                       type="button"
                       disabled={selectedOptions[activeQuestion.id] === undefined}
                       onClick={() => handleCheckQuestion(activeQuestion.id)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] disabled:opacity-45 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold med-cta-primary disabled:opacity-45 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>
@@ -556,7 +556,7 @@ export function ClinicalKnowledgeCheckPanel({
                     <button
                       type="button"
                       onClick={() => setActiveIndex((prev) => prev + 1)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium med-btn-primary rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <span>ไปข้อถัดไป</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -570,7 +570,7 @@ export function ClinicalKnowledgeCheckPanel({
                 <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 text-sm font-semibold text-emerald-950">
-                      <Award className="w-4 h-4 text-[#0F766E] shrink-0" aria-hidden="true" />
+                      <Award className="w-4 h-4 med-text-accent shrink-0" aria-hidden="true" />
                       <span className="tabular-nums">
                         สรุปผลคะแนน: ตอบถูก {activeInstanceCompletion.score} / {activeInstanceCompletion.total} ข้อ · ได้รับ +{activeInstanceCompletion.pointsEarned} Learning Points
                       </span>
@@ -586,7 +586,7 @@ export function ClinicalKnowledgeCheckPanel({
                     type="button"
                     disabled={loading}
                     onClick={() => void fetchQuiz(selectedDepartment, true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F2A4A] bg-white border border-emerald-300 rounded-lg hover:bg-emerald-100/70 cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-auto"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-text-primary bg-white border border-emerald-300 rounded-lg hover:bg-emerald-100/70 cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-auto"
                   >
                     <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>ทำชุดฝึกหัดใหม่ (3 ข้อ)</span>
@@ -597,19 +597,19 @@ export function ClinicalKnowledgeCheckPanel({
 
             {/* Right 4 Cols: Streak Scoring Rules, History & Search Grounding Sources */}
             <div className="lg:col-span-4 space-y-5">
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-2.5">
-                <h4 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
+              <div className="med-soft-panel rounded-xl p-4 sm:p-5 space-y-2.5">
+                <h4 className="text-xs font-semibold med-text-deep flex items-center gap-1.5">
                   <Flame className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
                   <span>เกณฑ์การสะสม Learning Streak</span>
                 </h4>
                 <ul className="space-y-1.5 text-xs text-slate-700 tabular-nums">
                   <li className="flex items-center justify-between gap-2">
                     <span>ตอบถูกประจำวัน (ข้อละ)</span>
-                    <span className="font-mono font-semibold text-[#0F2A4A]">+10 คะแนน</span>
+                    <span className="font-mono font-semibold med-text-primary">+10 คะแนน</span>
                   </li>
                   <li className="flex items-center justify-between gap-2">
                     <span>ทำครบ 3 ข้อประจำวัน</span>
-                    <span className="font-mono font-semibold text-[#0F766E]">+20 คะแนน · +1 วัน</span>
+                    <span className="font-mono font-semibold med-text-accent">+20 คะแนน · +1 วัน</span>
                   </li>
                   <li className="flex items-center justify-between gap-2">
                     <span>โบนัสคะแนนเต็ม 3/3 ข้อ</span>
@@ -638,7 +638,7 @@ export function ClinicalKnowledgeCheckPanel({
                             {rec.completedAt} · ได้ {rec.score}/{rec.total} ข้อ
                           </div>
                         </div>
-                        <span className="font-mono font-semibold text-[#0F766E] tabular-nums shrink-0">
+                        <span className="font-mono font-semibold med-text-accent tabular-nums shrink-0">
                           +{rec.pointsEarned}
                         </span>
                       </li>
@@ -662,12 +662,12 @@ export function ClinicalKnowledgeCheckPanel({
                           href={src.uri}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block p-2.5 rounded-lg border border-slate-200 hover:border-[#0F2A4A]/40 hover:bg-slate-50 transition-colors"
+                          className="block p-2.5 rounded-lg border border-slate-200 hover:border-[var(--portal-surface-hover-border)] hover:bg-slate-50 transition-colors"
                         >
                           <div className="text-xs font-medium text-slate-900 line-clamp-2 leading-snug">
                             {src.title}
                           </div>
-                          <div className="mt-1 text-[11px] text-[#0F766E] inline-flex items-center gap-1 max-w-full">
+                          <div className="mt-1 text-[11px] med-text-accent inline-flex items-center gap-1 max-w-full">
                             <span className="truncate">{src.hostname}</span>
                             <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
                           </div>

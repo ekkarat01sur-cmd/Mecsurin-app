@@ -363,7 +363,11 @@ export function ResourceBookingPanel({
       return;
     }
     const payload = `SURINMEC-ROOM-CHECKIN:${qrModalRoom.id}`;
-    void QRCode.toDataURL(payload, { width: 220, margin: 1 })
+    void QRCode.toDataURL(payload, {
+      width: 220,
+      margin: 1,
+      color: { dark: '#032C22', light: '#FFFFFF' },
+    })
       .then((url) => setQrDataUrl(url))
       .catch(() => setQrDataUrl(''));
   }, [qrModalRoom]);
@@ -646,10 +650,10 @@ export function ResourceBookingPanel({
   return (
     <section className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-6">
       {/* Header + Sub-tab Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-sky-100 pb-5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b med-soft-divider pb-5">
         <div>
-          <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#04183B] flex items-center gap-2.5">
-            <DoorOpen className="w-5 h-5 text-[#08347A]" aria-hidden="true" />
+          <h2 className="font-serif text-xl sm:text-2xl font-bold med-text-deep flex items-center gap-2.5">
+            <DoorOpen className="w-5 h-5 med-text-primary" aria-hidden="true" />
             {roomOnlyMode
               ? 'ระบบจองห้องเรียนและห้องประชุมออนไลน์'
               : 'ระบบจองห้องประชุม ห้องติวกลุ่มย่อย และยืม-คืนสื่อการเรียนทางคลินิก'}
@@ -661,13 +665,13 @@ export function ResourceBookingPanel({
 
         <div className="flex flex-wrap items-center gap-2.5">
           {!roomOnlyMode ? (
-            <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
+            <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
               <button
                 type="button"
                 onClick={() => setActiveSubTab('rooms')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeSubTab === 'rooms'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'bg-white med-text-deep shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -679,7 +683,7 @@ export function ResourceBookingPanel({
                 onClick={() => setActiveSubTab('materials')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeSubTab === 'materials'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'bg-white med-text-deep shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -689,7 +693,7 @@ export function ResourceBookingPanel({
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2.5 text-xs">
-              <span className="font-medium text-[#0284C7] tabular-nums">
+              <span className="font-medium med-text-accent tabular-nums">
                 ว่างวันที่เลือก {availableSlotsForDate} ช่อง · {rooms.length} ห้อง
                 {pendingBookingsCount > 0 ? ` · รออนุมัติ ${pendingBookingsCount}` : ''}
               </span>
@@ -697,7 +701,7 @@ export function ResourceBookingPanel({
                 <button
                   type="button"
                   onClick={onOpenAdminRooms}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-soft-chip border rounded-lg hover:brightness-95 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   จัดการห้องและรายการจอง (Admin)
                 </button>
@@ -735,12 +739,12 @@ export function ResourceBookingPanel({
                 {isAuthenticated ? (
                   <>
                     รายการจองของคุณ:{' '}
-                    <strong className="text-[#0F2A4A] tabular-nums">
+                    <strong className="med-text-deep tabular-nums">
                       {myActiveBookingsCount} รายการ
                     </strong>
                   </>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[#08347A] font-medium">
+                  <span className="inline-flex items-center gap-1 med-text-primary font-medium">
                     <Lock className="w-3 h-3" aria-hidden="true" />
                     เข้าชมสาธารณะ (ล็อกอินเพื่อจองห้อง)
                   </span>
@@ -767,7 +771,7 @@ export function ResourceBookingPanel({
                     onClick={() => setSelectedDate(d.iso)}
                     className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       selectedDate === d.iso
-                        ? 'bg-[#0F2A4A] text-white'
+                        ? 'med-submenu-active'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -815,7 +819,7 @@ export function ResourceBookingPanel({
                     openBookingModal(firstFreeRoom.id, selectedDate, firstFreeSlot, 'single_slot');
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold med-btn-primary rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {isAuthenticated ? (
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -836,7 +840,7 @@ export function ResourceBookingPanel({
                       'multi_day'
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F766E] bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-soft-chip border rounded-lg hover:brightness-95 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <CalendarRange className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>จองหลายวัน/ระยะยาว</span>
@@ -878,11 +882,11 @@ export function ResourceBookingPanel({
 
           {/* 3-Stage LINE Group & Email Notification Status + Manual Sweep */}
           {isAuthenticated && (
-            <div className="rounded-xl border border-sky-200 bg-sky-50/45 p-4 space-y-3">
+            <div className="rounded-xl med-soft-panel p-4 space-y-3">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <div className="text-xs sm:text-sm font-semibold text-[#04183B] flex items-center gap-2">
-                    <BellRing className="w-4 h-4 text-[#08347A]" aria-hidden="true" />
+                  <div className="text-xs sm:text-sm font-semibold med-text-deep flex items-center gap-2">
+                    <BellRing className="w-4 h-4 med-text-primary" aria-hidden="true" />
                     <span>ระบบแจ้งเตือนการจองห้อง 3 ระยะ (LINE กลุ่ม & Email)</span>
                   </div>
                   <p className="text-[11px] text-slate-600">
@@ -899,7 +903,7 @@ export function ResourceBookingPanel({
                     type="button"
                     disabled={sweepRunning}
                     onClick={() => void handleTriggerSweepClick()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0D625B] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold med-btn-primary disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
@@ -988,7 +992,7 @@ export function ResourceBookingPanel({
                         <button
                           type="button"
                           onClick={() => void copyTextToClipboard(sweepBanner.digestBody || '')}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-md cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold med-btn-primary rounded-md cursor-pointer"
                         >
                           {copiedLineFlag ? (
                             <Check className="w-3 h-3" aria-hidden="true" />
@@ -1003,7 +1007,7 @@ export function ResourceBookingPanel({
                           )}?subject=${encodeURIComponent(
                             sweepBanner.digestSubject ?? 'สรุปแจ้งเตือนการใช้ห้องประชุม ศพค.'
                           )}&body=${encodeURIComponent(sweepBanner.digestBody)}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-[#08347A] bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-md"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold med-soft-chip border rounded-md hover:brightness-95"
                         >
                           <Mail className="w-3 h-3" aria-hidden="true" />
                           <span>เปิดส่ง Email สรุป</span>
@@ -1018,13 +1022,13 @@ export function ResourceBookingPanel({
 
           {/* Room View Switcher */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex items-center p-1 bg-slate-100 border border-slate-200 rounded-lg">
+            <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
               <button
                 type="button"
                 onClick={() => setRoomViewMode('daily')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   roomViewMode === 'daily'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'bg-white med-text-deep shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -1035,7 +1039,7 @@ export function ResourceBookingPanel({
                 onClick={() => setRoomViewMode('weekly')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   roomViewMode === 'weekly'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'bg-white med-text-deep shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -1046,7 +1050,7 @@ export function ResourceBookingPanel({
                 onClick={() => setRoomViewMode('queue')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   roomViewMode === 'queue'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
+                    ? 'bg-white med-text-deep shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -1101,7 +1105,7 @@ export function ResourceBookingPanel({
                             type="button"
                             onClick={() => setQrModalRoom(room)}
                             title="ดู QR Check-in หน้าห้อง"
-                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded cursor-pointer shrink-0 whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium med-soft-chip border rounded hover:brightness-95 cursor-pointer shrink-0 whitespace-nowrap"
                           >
                             <QrCode className="w-3 h-3" aria-hidden="true" />
                             <span>QR ห้อง</span>
@@ -1161,7 +1165,7 @@ export function ResourceBookingPanel({
                                 {formatPublicBooker(booking.bookedBy)}
                               </div>
                               {(booking.durationMode && booking.durationMode !== 'single_slot') && (
-                                <div className="text-[10px] font-medium text-[#08347A]">
+                                <div className="text-[10px] font-medium med-text-primary">
                                   {booking.recurrenceLabel || DURATION_MODE_LABELS[booking.durationMode]}
                                 </div>
                               )}
@@ -1226,7 +1230,7 @@ export function ResourceBookingPanel({
                             setSelectedDate(dIso);
                             setRoomViewMode('daily');
                           }}
-                          className="hover:text-[#08347A] hover:underline cursor-pointer"
+                          className="med-hover-text-primary hover:underline cursor-pointer"
                         >
                           {formatThaiDateShort(dIso)}
                         </button>
@@ -1274,7 +1278,7 @@ export function ResourceBookingPanel({
                                   : hasPending
                                     ? 'border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100'
                                     : occupiedSlots.length > 0
-                                      ? 'border-sky-200 bg-sky-50/70 text-[#08347A] hover:bg-sky-100'
+                                      ? 'med-soft-chip hover:brightness-95'
                                       : 'border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100'
                               }`}
                             >
@@ -1303,7 +1307,7 @@ export function ResourceBookingPanel({
           <div className="space-y-3 pt-1">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
-                <h3 className="text-xs font-semibold text-[#04183B] uppercase tracking-wider">
+                <h3 className="text-xs font-semibold med-text-deep uppercase tracking-wider">
                   รายการจองห้องและคิวอนุมัติ ({listedBookings.length} รายการ
                   {pendingBookingsCount > 0 ? ` · รออนุมัติ ${pendingBookingsCount}` : ''})
                 </h3>
@@ -1327,13 +1331,13 @@ export function ResourceBookingPanel({
                   />
                 </div>
 
-                <div className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg">
+                <div className="inline-flex items-center p-0.5 med-submenu-rail rounded-lg">
                   <button
                     type="button"
                     onClick={() => setBookingListFilter('active')}
                     className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer ${
                       bookingListFilter === 'active'
-                        ? 'bg-white text-[#0F2A4A] shadow-xs'
+                        ? 'bg-white med-text-deep shadow-xs'
                         : 'text-slate-600'
                     }`}
                   >
@@ -1355,7 +1359,7 @@ export function ResourceBookingPanel({
                     onClick={() => setBookingListFilter('all')}
                     className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer ${
                       bookingListFilter === 'all'
-                        ? 'bg-white text-[#0F2A4A] shadow-xs'
+                        ? 'bg-white med-text-deep shadow-xs'
                         : 'text-slate-600'
                     }`}
                   >
@@ -1386,7 +1390,7 @@ export function ResourceBookingPanel({
                       const ics = buildIcsCalendarText('ตารางจองห้องประชุม ศพค. รพ.สุรินทร์', events);
                       downloadIcsFile('surin-mec-confirmed-rooms.ics', ics);
                     }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-[#0F766E] bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium med-soft-chip border rounded-lg hover:brightness-95 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>ส่งออกทั้งหมด (.ics)</span>
@@ -1427,11 +1431,11 @@ export function ResourceBookingPanel({
                     >
                       <div className="space-y-1.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-500">
-                          <span className="font-semibold text-[#0F2A4A] tabular-nums">
+                          <span className="font-semibold med-text-deep tabular-nums">
                             {formatBookingDateSpan(booking)} · {booking.timeSlot}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span className="font-medium text-[#0F766E]">{durationText}</span>
+                          <span className="font-medium med-text-accent">{durationText}</span>
                           <span aria-hidden="true">·</span>
                           <span>{room?.name ?? booking.roomId}</span>
                           <span aria-hidden="true">·</span>
@@ -1477,7 +1481,7 @@ export function ResourceBookingPanel({
                             </span>
                           )}
                           {(booking.lastReminderLabel || booking.notificationLog) && (
-                            <span className="text-[#0F766E] font-medium">
+                            <span className="med-text-accent font-medium">
                               · {booking.lastReminderLabel || booking.notificationLog}
                             </span>
                           )}
@@ -1572,7 +1576,7 @@ export function ResourceBookingPanel({
                                 }
                                 target={booking.attachmentUrl.startsWith('data:') ? undefined : '_blank'}
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 font-semibold text-[#08347A] hover:underline"
+                                className="inline-flex items-center gap-1 font-semibold med-text-primary hover:underline"
                               >
                                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>{booking.attachmentName || 'เอกสารแนบ (.pdf)'}</span>
@@ -1607,7 +1611,7 @@ export function ResourceBookingPanel({
                               onClick={() =>
                                 downloadBookingIcs(booking, room?.name ?? booking.roomId, room?.location)
                               }
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#0F2A4A] bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium med-text-deep bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-md cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>.ics</span>
@@ -1620,7 +1624,7 @@ export function ResourceBookingPanel({
                               )}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#0F766E] bg-teal-50 border border-teal-200 hover:bg-teal-100 rounded-md whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium med-soft-chip border hover:brightness-95 rounded-md whitespace-nowrap shrink-0"
                             >
                               <ExternalLink className="w-3 h-3" aria-hidden="true" />
                               <span>Google Cal</span>
@@ -1636,7 +1640,7 @@ export function ResourceBookingPanel({
                             <button
                               type="button"
                               onClick={() => onCheckInBooking(booking.id, 'manual')}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold med-btn-primary rounded-md cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <QrCode className="w-3 h-3" aria-hidden="true" />
                               <span>เช็กอินห้อง</span>
@@ -1671,7 +1675,7 @@ export function ResourceBookingPanel({
                                 type="button"
                                 disabled={stageDispatchingId === `${booking.id}:day_before`}
                                 onClick={() => void handleQuickStageDispatch(booking, 'day_before')}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 disabled:opacity-60 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium med-soft-chip border hover:brightness-95 disabled:opacity-60 rounded-md cursor-pointer whitespace-nowrap shrink-0"
                               >
                                 <BellRing className="w-3 h-3" aria-hidden="true" />
                                 <span>แจ้งก่อนวันจอง (1 วัน)</span>
@@ -1680,7 +1684,7 @@ export function ResourceBookingPanel({
                                 type="button"
                                 disabled={stageDispatchingId === `${booking.id}:booking_day`}
                                 onClick={() => void handleQuickStageDispatch(booking, 'booking_day')}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#0F766E] bg-teal-50 hover:bg-teal-100 border border-teal-200 disabled:opacity-60 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium med-btn-primary disabled:opacity-60 rounded-md cursor-pointer whitespace-nowrap shrink-0"
                               >
                                 <Send className="w-3 h-3" aria-hidden="true" />
                                 <span>แจ้งในวันที่จอง</span>
@@ -1700,7 +1704,7 @@ export function ResourceBookingPanel({
                                   booking.status === 'ไม่อนุมัติ' ? 'ไม่อนุมัติ' : 'ยืนยันการจอง'
                                 )
                               }
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium med-soft-chip border hover:brightness-95 rounded-md cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <Send className="w-3 h-3" aria-hidden="true" />
                               <span>ส่งแจ้งเตือนซ้ำ Email/LINE กลุ่ม</span>
@@ -1730,7 +1734,7 @@ export function ResourceBookingPanel({
       {activeSubTab === 'materials' && (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 border border-slate-200 rounded-lg self-start">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 med-submenu-rail rounded-lg self-start">
               {(
                 [
                   'ทั้งหมด',
@@ -1745,7 +1749,7 @@ export function ResourceBookingPanel({
                   onClick={() => setMaterialCategory(cat)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     materialCategory === cat
-                      ? 'bg-white text-[#0F2A4A] shadow-xs'
+                      ? 'bg-white med-text-deep shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -1792,7 +1796,7 @@ export function ResourceBookingPanel({
                   return (
                     <tr key={mat.id} className="hover:bg-slate-50/70">
                       <td className="py-3.5 px-4">
-                        <div className="font-mono text-xs text-[#0F2A4A] font-semibold tabular-nums">
+                        <div className="font-mono text-xs med-text-deep font-semibold tabular-nums">
                           {mat.callNumber}
                         </div>
                         <div className="font-medium text-slate-900 mt-0.5">{mat.title}</div>
@@ -1816,7 +1820,7 @@ export function ResourceBookingPanel({
                       </td>
                       <td className="py-3.5 px-4 text-right">
                         {alreadyBorrowedByUser ? (
-                          <span className="text-xs font-medium text-[#0F2A4A] whitespace-nowrap">
+                          <span className="text-xs font-medium med-text-deep whitespace-nowrap">
                             คุณกำลังยืมรายการนี้อยู่
                           </span>
                         ) : (
@@ -1833,7 +1837,7 @@ export function ResourceBookingPanel({
                             className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                               isAuthenticated && outOfStock
                                 ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                : 'bg-[#0F2A4A] text-white hover:bg-[#163B66] cursor-pointer'
+                                : 'med-btn-primary cursor-pointer'
                             }`}
                           >
                             {!isAuthenticated
@@ -1869,7 +1873,7 @@ export function ResourceBookingPanel({
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-500">
-                        <span className="font-mono font-semibold text-[#0F2A4A]">
+                        <span className="font-mono font-semibold med-text-deep">
                           {rec.callNumber}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -1917,13 +1921,13 @@ export function ResourceBookingPanel({
       {/* Professional Multi-Mode Room Booking Modal */}
       {bookingModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="room-booking-modal-title"
         >
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-[#04183B] to-[#08347A] text-white">
+          <div className="bg-white border med-border-soft rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 med-modal-header">
               <div>
                 <h3
                   id="room-booking-modal-title"
@@ -1931,14 +1935,14 @@ export function ResourceBookingPanel({
                 >
                   แบบฟอร์มขอจองห้องเรียนและห้องประชุมออนไลน์
                 </h3>
-                <p className="text-[11px] text-sky-200 mt-0.5">
+                <p className="text-[11px] med-text-accent-soft mt-0.5">
                   เลือกจองรายช่วงเวลา ครึ่งวัน ทั้งวัน หรือต่อเนื่องหลายวัน/ระยะยาว พร้อมแจ้งผลผ่าน Email และ LINE
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setBookingModalOpen(false)}
-                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-sky-200 hover:text-white cursor-pointer"
+                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-white/80 hover:text-white cursor-pointer"
                 aria-label="ปิดหน้าต่าง"
               >
                 <X className="w-4 h-4" />
@@ -1978,7 +1982,7 @@ export function ResourceBookingPanel({
 
               {/* 2. Duration Mode Selector */}
               <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/75 p-4">
-                <div className="text-xs font-semibold text-[#04183B]">
+                <div className="text-xs font-semibold med-text-deep">
                   1. เลือกรูปแบบระยะเวลาการจอง
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
@@ -2000,8 +2004,8 @@ export function ResourceBookingPanel({
                       }}
                       className={`px-2.5 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
                         draftDurationMode === mode.id
-                          ? 'bg-[#08347A] text-white border-[#08347A]'
-                          : 'bg-white text-slate-700 border-slate-300 hover:border-sky-400'
+                          ? 'med-submenu-active border-transparent'
+                          : 'bg-white text-slate-700 border-slate-300 hover:border-[var(--portal-primary)]'
                       }`}
                     >
                       {mode.label}
@@ -2030,7 +2034,7 @@ export function ResourceBookingPanel({
                       <label className="block text-xs font-medium text-slate-700 mb-1">
                         สรุปช่วงเวลาที่ครอบคลุม
                       </label>
-                      <div className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg font-medium text-[#08347A] tabular-nums">
+                      <div className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg font-medium med-text-primary tabular-nums">
                         {buildTimeSlotDisplayLabel(draftDurationMode, computedDraftSlots)}
                       </div>
                     </div>
@@ -2043,7 +2047,7 @@ export function ResourceBookingPanel({
                         onClick={() => setDraftMultiPattern('consecutive')}
                         className={`px-3 py-1.5 text-xs font-medium rounded-md border cursor-pointer ${
                           draftMultiPattern === 'consecutive'
-                            ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                            ? 'med-btn-primary border-transparent'
                             : 'bg-white text-slate-700 border-slate-300'
                         }`}
                       >
@@ -2054,7 +2058,7 @@ export function ResourceBookingPanel({
                         onClick={() => setDraftMultiPattern('weekly')}
                         className={`px-3 py-1.5 text-xs font-medium rounded-md border cursor-pointer ${
                           draftMultiPattern === 'weekly'
-                            ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                            ? 'med-btn-primary border-transparent'
                             : 'bg-white text-slate-700 border-slate-300'
                         }`}
                       >
@@ -2160,7 +2164,7 @@ export function ResourceBookingPanel({
                             onClick={() => toggleDraftSlot(slot)}
                             className={`px-2.5 py-2 text-xs rounded-lg border text-left transition-colors cursor-pointer tabular-nums ${
                               isChecked
-                                ? 'bg-sky-50 border-[#08347A] text-[#08347A] font-semibold'
+                                ? 'med-soft-chip border-[var(--portal-primary)] font-semibold'
                                 : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
                             }`}
                           >
@@ -2289,7 +2293,7 @@ export function ResourceBookingPanel({
               {/* 4. Optional Equipment Reservation */}
               {draftEquipmentAvailability.length > 0 && (
                 <div className="rounded-xl border border-slate-200 bg-slate-50/75 p-4 space-y-2.5">
-                  <div className="text-xs font-semibold text-[#04183B]">
+                  <div className="text-xs font-semibold med-text-deep">
                     จองอุปกรณ์โสตทัศนูปกรณ์ / หุ่นจำลองเพิ่มเติม (ตรวจสอบสต็อกคงเหลือตามวัน-เวลา)
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -2359,8 +2363,8 @@ export function ResourceBookingPanel({
               {/* 5. Optional PDF / Document Attachment */}
               <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-[#04183B] flex items-center gap-1.5">
-                    <Paperclip className="w-3.5 h-3.5 text-[#08347A]" aria-hidden="true" />
+                  <div className="text-xs font-semibold med-text-deep flex items-center gap-1.5">
+                    <Paperclip className="w-3.5 h-3.5 med-text-primary" aria-hidden="true" />
                     แนบกำหนดการ / เอกสารขออนุญาต (.pdf หรือ ลิงก์ HTTPS)
                   </div>
                   <input
@@ -2391,7 +2395,7 @@ export function ResourceBookingPanel({
                   <button
                     type="button"
                     onClick={() => bookingPdfRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-[#08347A] bg-sky-50 border border-sky-200 rounded-md hover:bg-sky-100 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium med-soft-chip border rounded-md hover:brightness-95 cursor-pointer"
                   >
                     <Upload className="w-3 h-3" aria-hidden="true" />
                     <span>อัปโหลด PDF (ไม่เกิน 1.2 MB)</span>
@@ -2437,8 +2441,8 @@ export function ResourceBookingPanel({
               </div>
 
               {/* 6. Notification Preferences (Email + LINE Group 3-Stage) */}
-              <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-3">
-                <div className="text-xs font-semibold text-[#04183B]">
+              <div className="rounded-xl med-soft-panel p-4 space-y-3">
+                <div className="text-xs font-semibold med-text-deep">
                   ช่องทางแจ้งเตือน 3 ระยะ (วันที่ขอจอง · ก่อนถึงวันจอง 1 วัน · ในวันที่จอง) ผ่าน Email & LINE กลุ่ม
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2470,7 +2474,7 @@ export function ResourceBookingPanel({
                 <p className="text-[11px] text-slate-500">
                   ผู้ขอจอง: <strong className="text-slate-700">{currentUserName}</strong> ·
                   ระบบจะส่งเข้า{' '}
-                  <strong className="text-[#08347A]">
+                  <strong className="med-text-primary">
                     {notificationSettings?.lineGroupName || 'LINE กลุ่มประสานงานห้องประชุม ศพค.'}
                   </strong>{' '}
                   และอีเมลในวันที่ขอจอง ก่อนถึงวันจอง 1 วัน และในวันที่จอง (สงวนข้อมูลติดต่อ PDPA)
@@ -2493,7 +2497,7 @@ export function ResourceBookingPanel({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-semibold text-white bg-[#08347A] rounded-lg hover:bg-[#0D58CF] cursor-pointer"
+                  className="px-5 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
                 >
                   {role === 'student' ? 'ส่งคำขอจองเพื่อรอการอนุมัติ' : 'ยืนยันการจองห้องทันที'}
                 </button>
@@ -2506,25 +2510,25 @@ export function ResourceBookingPanel({
       {/* Approval & Email/LINE Dispatch Modal */}
       {reviewTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="review-booking-modal-title"
         >
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-[#04183B] text-white flex items-center justify-between gap-3">
+          <div className="bg-white border med-border-soft rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 med-modal-header flex items-center justify-between gap-3">
               <div>
                 <h3 id="review-booking-modal-title" className="font-serif text-base font-bold">
                   พิจารณาคำขอจองห้องและส่งแจ้งเตือน Email / LINE
                 </h3>
-                <p className="text-[11px] text-sky-200 mt-0.5 truncate">
+                <p className="text-[11px] med-text-accent-soft mt-0.5 truncate">
                   {reviewTarget.booking.title}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setReviewTarget(null)}
-                className="p-1 text-sky-200 hover:text-white cursor-pointer"
+                className="p-1 text-white/80 hover:text-white cursor-pointer"
                 aria-label="ปิดหน้าต่าง"
               >
                 <X className="w-4 h-4" />
@@ -2552,7 +2556,7 @@ export function ResourceBookingPanel({
                     </div>
                   )}
                   {(reviewTarget.booking.requesterEmail || reviewTarget.booking.requesterLineId) && (
-                    <div className="text-[11px] text-[#08347A] pt-1">
+                    <div className="text-[11px] med-text-primary pt-1">
                       ช่องทางติดต่อผู้ขอ: {reviewTarget.booking.requesterEmail || '-'}{' '}
                       {reviewTarget.booking.requesterLineId
                         ? `· LINE: ${reviewTarget.booking.requesterLineId}`
@@ -2604,8 +2608,8 @@ export function ResourceBookingPanel({
                   />
                 </div>
 
-                <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3.5 space-y-2">
-                  <div className="font-semibold text-[#04183B]">
+                <div className="rounded-xl med-soft-panel p-3.5 space-y-2">
+                  <div className="font-semibold med-text-deep">
                     ส่งแจ้งเตือนอัตโนมัติหลังบันทึกผล
                   </div>
                   <label className="flex items-center gap-2 cursor-pointer text-slate-700">
@@ -2613,7 +2617,7 @@ export function ResourceBookingPanel({
                       type="checkbox"
                       checked={reviewSendEmail}
                       onChange={(e) => setReviewSendEmail(e.target.checked)}
-                      className="h-4 w-4 accent-[#08347A]"
+                      className="h-4 w-4 med-accent-input"
                     />
                     <span>ส่งแจ้งเตือนทาง Email ({reviewTarget.booking.requesterEmail || 'ผู้ประสานงาน/อีเมลสำรอง'})</span>
                   </label>
@@ -2622,7 +2626,7 @@ export function ResourceBookingPanel({
                       type="checkbox"
                       checked={reviewSendLine}
                       onChange={(e) => setReviewSendLine(e.target.checked)}
-                      className="h-4 w-4 accent-[#0D9488]"
+                      className="h-4 w-4 med-accent-input"
                     />
                     <span>ส่งแจ้งเตือนทาง LINE ({reviewTarget.booking.requesterLineId || 'LINE กลุ่มประสานงาน/Relay'})</span>
                   </label>
@@ -2639,7 +2643,7 @@ export function ResourceBookingPanel({
                   <button
                     type="submit"
                     disabled={reviewSubmitting}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] disabled:opacity-60 rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold med-btn-primary disabled:opacity-60 rounded-lg cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
@@ -2671,7 +2675,7 @@ export function ResourceBookingPanel({
                     <button
                       type="button"
                       onClick={() => void copyTextToClipboard(dispatchOutcome.formattedLineText)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-lg cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
                     >
                       {copiedLineFlag ? (
                         <Check className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2687,7 +2691,7 @@ export function ResourceBookingPanel({
                       )}?subject=${encodeURIComponent(
                         dispatchOutcome.mailtoSubject
                       )}&body=${encodeURIComponent(dispatchOutcome.mailtoBody)}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#08347A] bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-lg"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold med-soft-chip border hover:brightness-95 rounded-lg"
                     >
                       <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>เปิดแอป Email ส่งถึงผู้จอง</span>
@@ -2711,23 +2715,23 @@ export function ResourceBookingPanel({
       {/* Room QR Poster & Instant Check-In Modal */}
       {qrModalRoom && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="room-qr-modal-title"
         >
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-[#04183B] text-white flex items-center justify-between gap-3">
+          <div className="bg-white border med-border-soft rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 med-modal-header flex items-center justify-between gap-3">
               <div>
                 <h3 id="room-qr-modal-title" className="font-serif text-base font-bold">
                   QR Check-in ประจำห้อง
                 </h3>
-                <p className="text-[11px] text-sky-200 mt-0.5">{qrModalRoom.name}</p>
+                <p className="text-[11px] med-text-accent-soft mt-0.5">{qrModalRoom.name}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setQrModalRoom(null)}
-                className="p-1 text-sky-200 hover:text-white cursor-pointer"
+                className="p-1 text-white/80 hover:text-white cursor-pointer"
                 aria-label="ปิดหน้าต่าง"
               >
                 <X className="w-4 h-4" />
@@ -2786,7 +2790,7 @@ export function ResourceBookingPanel({
                           <button
                             type="button"
                             onClick={() => onCheckInBooking(b.id, 'qr_scan')}
-                            className="px-3 py-1.5 text-[11px] font-semibold text-white bg-[#0F766E] hover:bg-[#0D625B] rounded-md cursor-pointer shrink-0"
+                            className="px-3 py-1.5 text-[11px] font-semibold med-btn-primary rounded-md cursor-pointer shrink-0"
                           >
                             สแกนเช็กอิน
                           </button>
@@ -2801,7 +2805,7 @@ export function ResourceBookingPanel({
                   <a
                     href={qrDataUrl}
                     download={`SurinMEC_RoomQR_${qrModalRoom.id}.png`}
-                    className="px-3.5 py-2 text-xs font-medium text-[#08347A] bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-lg"
+                    className="px-3.5 py-2 text-xs font-medium med-soft-chip border hover:brightness-95 rounded-lg"
                   >
                     ดาวน์โหลดโปสเตอร์ QR
                   </a>
@@ -2822,25 +2826,25 @@ export function ResourceBookingPanel({
       {/* Stage Reminder Dispatch Outcome Modal */}
       {stagePreviewModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="stage-reminder-modal-title"
         >
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-[#04183B] text-white flex items-center justify-between gap-3">
+          <div className="bg-white border med-border-soft rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 med-modal-header flex items-center justify-between gap-3">
               <div>
                 <h3 id="stage-reminder-modal-title" className="font-serif text-base font-bold">
                   {stagePreviewModal.stageLabel} (LINE กลุ่ม & Email)
                 </h3>
-                <p className="text-[11px] text-sky-200 mt-0.5 truncate">
+                <p className="text-[11px] med-text-accent-soft mt-0.5 truncate">
                   {stagePreviewModal.bookingTitle}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setStagePreviewModal(null)}
-                className="p-1 text-sky-200 hover:text-white cursor-pointer"
+                className="p-1 text-white/80 hover:text-white cursor-pointer"
                 aria-label="ปิดหน้าต่าง"
               >
                 <X className="w-4 h-4" />
@@ -2861,7 +2865,7 @@ export function ResourceBookingPanel({
                     onClick={() =>
                       void copyTextToClipboard(stagePreviewModal.result.formattedLineText)
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
                   >
                     {copiedLineFlag ? (
                       <Check className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2876,7 +2880,7 @@ export function ResourceBookingPanel({
                     )}?subject=${encodeURIComponent(
                       stagePreviewModal.result.mailtoSubject
                     )}&body=${encodeURIComponent(stagePreviewModal.result.mailtoBody)}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#08347A] bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-lg"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold med-soft-chip border hover:brightness-95 rounded-lg"
                   >
                     <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>เปิดแอป Email ส่งต่อ</span>

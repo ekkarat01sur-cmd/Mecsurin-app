@@ -222,15 +222,15 @@ export function NotificationsPanel({
       {/* Panel Header */}
       <div className="px-6 py-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-[#0F2A4A]/8 text-[#0F2A4A] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-lg med-soft-chip border flex items-center justify-center shrink-0">
             <Bell className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-lg sm:text-xl font-semibold text-slate-900">
+              <h2 className="text-lg sm:text-xl font-semibold med-text-deep">
                 การแจ้งเตือนและการติดตามสถานะ (Notifications)
               </h2>
-              <span className="text-xs font-semibold text-[#0F2A4A] tabular-nums">
+              <span className="text-xs font-semibold med-text-primary tabular-nums">
                 ยังไม่อ่าน {counts.unread} / {counts.all} รายการ
               </span>
             </div>
@@ -247,7 +247,7 @@ export function NotificationsPanel({
               onClick={handleMarkAllRead}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <CheckCheck className="w-3.5 h-3.5 text-[#0F2A4A]" aria-hidden="true" />
+              <CheckCheck className="w-3.5 h-3.5 med-text-primary" aria-hidden="true" />
               <span>ทำเครื่องหมายว่าอ่านแล้วทั้งหมด</span>
             </button>
           )}
@@ -256,7 +256,7 @@ export function NotificationsPanel({
 
       {/* Category Filter Bar */}
       <div className="px-6 py-3 bg-slate-50/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1 p-1 bg-slate-200/70 rounded-lg">
+        <div className="flex flex-wrap gap-1 p-1 med-submenu-rail rounded-lg">
           {(
             [
               { id: 'all', label: 'ทั้งหมด', count: counts.all },
@@ -271,7 +271,7 @@ export function NotificationsPanel({
               onClick={() => setFilterCategory(tab.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
                 filterCategory === tab.id
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
+                  ? 'bg-white med-text-primary shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -307,14 +307,14 @@ export function NotificationsPanel({
                 ? 'bg-amber-50 text-amber-700 border-amber-200'
                 : item.priority === 'success'
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-sky-50 text-[#0F2A4A] border-sky-200';
+                  : 'med-soft-chip border';
 
             const statusTextClass =
               item.priority === 'urgent'
                 ? 'text-amber-700'
                 : item.priority === 'success'
                   ? 'text-emerald-700'
-                  : 'text-[#0F2A4A]';
+                  : 'med-text-primary';
 
             return (
               <div
@@ -352,7 +352,7 @@ export function NotificationsPanel({
                           <span className="text-slate-300" aria-hidden="true">
                             ·
                           </span>
-                          <span className="font-semibold text-[#0F2A4A]">ใหม่</span>
+                          <span className="font-semibold med-text-primary">ใหม่</span>
                         </>
                       )}
                     </div>
@@ -387,7 +387,7 @@ export function NotificationsPanel({
                       handleMarkRead(item.id);
                       onNavigateTab(item.targetTab);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-text-primary bg-white border med-border-soft rounded-lg med-hover-soft cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{item.actionLabel}</span>

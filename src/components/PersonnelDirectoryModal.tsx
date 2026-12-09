@@ -46,22 +46,22 @@ export function PersonnelDirectoryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="ทำเนียบรายชื่อแพทย์ Intern แพทย์พี่เลี้ยง แพทย์ประจำบ้าน และนักศึกษาแพทย์"
     >
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 bg-[#091A32] text-white">
+      <div className="bg-white border med-border-soft rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+        <div className="px-6 py-4 flex items-center justify-between gap-4 med-modal-header">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-white/10 text-[#5EEAD4] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-white/15 border border-white/25 med-text-accent-soft flex items-center justify-center shrink-0">
               <Users className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-semibold truncate">
+              <h2 className="text-base sm:text-lg font-semibold text-white truncate">
                 ทำเนียบรายชื่อแต่ละปีและข้อมูลพื้นฐาน (แพทย์ Intern · แพทย์พี่เลี้ยง · แพทย์ประจำบ้าน · นศพ.)
               </h2>
-              <p className="text-xs text-slate-300 mt-0.5 tabular-nums">
+              <p className="text-xs med-text-accent-soft mt-0.5 tabular-nums">
                 {isAuthenticated
                   ? `แพทย์และพี่เลี้ยง ${personnel.length} ท่าน · นักศึกษาแพทย์ชั้นคลินิก ${cohortStudents.length} คน`
                   : `แพทย์และพี่เลี้ยง ${personnel.length} ท่าน · ข้อมูลนักศึกษาแพทย์และเบอร์ติดต่อส่วนบุคคลสงวนสิทธิ์ตาม PDPA`}
@@ -72,12 +72,13 @@ export function PersonnelDirectoryModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 cursor-pointer shrink-0"
+            className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
             aria-label="ปิดหน้าต่าง"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
+        <div className="med-gold-hairline shrink-0" aria-hidden="true" />
 
         <div className="flex-1 overflow-y-auto p-5 sm:p-6">
           <ClinicalPersonnelDirectoryPanel

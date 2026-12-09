@@ -34,10 +34,10 @@ interface DepartmentColorTheme {
 const DEPARTMENT_THEMES: Record<string, DepartmentColorTheme> = {
   กลุ่มงานอายุรศาสตร์: {
     shortName: 'อายุรศาสตร์',
-    swatchClass: 'bg-blue-600',
-    cardClass: 'bg-blue-50 border-blue-200 text-blue-950',
-    textClass: 'text-blue-800',
-    barClass: 'bg-blue-600',
+    swatchClass: 'bg-emerald-700',
+    cardClass: 'bg-emerald-50 border-emerald-200 text-emerald-950',
+    textClass: 'text-emerald-800',
+    barClass: 'bg-emerald-700',
   },
   กลุ่มงานเวชศาสตร์ฉุกเฉิน: {
     shortName: 'เวชศาสตร์ฉุกเฉิน (ER)',
@@ -69,17 +69,17 @@ const DEPARTMENT_THEMES: Record<string, DepartmentColorTheme> = {
   },
   กลุ่มงานออร์โธปิดิกส์: {
     shortName: 'ออร์โธปิดิกส์',
-    swatchClass: 'bg-indigo-600',
-    cardClass: 'bg-indigo-50 border-indigo-200 text-indigo-950',
-    textClass: 'text-indigo-800',
-    barClass: 'bg-indigo-600',
+    swatchClass: 'bg-cyan-700',
+    cardClass: 'bg-cyan-50 border-cyan-200 text-cyan-950',
+    textClass: 'text-cyan-800',
+    barClass: 'bg-cyan-700',
   },
   กลุ่มงานเวชศาสตร์ครอบครัวและชุมชน: {
     shortName: 'เวชศาสตร์ครอบครัว',
-    swatchClass: 'bg-emerald-600',
-    cardClass: 'bg-emerald-50 border-emerald-200 text-emerald-950',
-    textClass: 'text-emerald-800',
-    barClass: 'bg-emerald-600',
+    swatchClass: 'bg-lime-700',
+    cardClass: 'bg-lime-50 border-lime-200 text-lime-950',
+    textClass: 'text-lime-800',
+    barClass: 'bg-lime-700',
   },
 };
 
@@ -317,11 +317,11 @@ export function WardRotationCalendar({
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <div className="text-xs font-semibold text-[#0F766E] flex items-center gap-1.5">
+          <div className="text-xs font-semibold med-text-accent flex items-center gap-1.5">
             <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Ward Rotation Calendar</span>
           </div>
-          <h2 className="text-xl font-semibold text-slate-900 mt-1">
+          <h2 className="text-xl font-semibold med-text-deep mt-1">
             ปฏิทินการหมุนเวียนหอผู้ป่วยและตารางเวรรายเดือน
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -331,14 +331,14 @@ export function WardRotationCalendar({
 
         <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
           {isAuthenticated ? (
-            <div className="inline-flex p-1 bg-slate-100 rounded-lg">
+            <div className="inline-flex p-1 med-submenu-rail rounded-lg">
               <button
                 type="button"
                 onClick={() => setScope('mine')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   scope === 'mine'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'med-submenu-active'
+                    : 'text-slate-600 med-hover-text-deep'
                 }`}
               >
                 เวรของฉัน
@@ -348,16 +348,16 @@ export function WardRotationCalendar({
                 onClick={() => setScope('all')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   scope === 'all'
-                    ? 'bg-white text-[#0F2A4A] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'med-submenu-active'
+                    : 'text-slate-600 med-hover-text-deep'
                 }`}
               >
                 ภาพรวมทั้งรุ่น
               </button>
             </div>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 rounded-lg">
-              <Lock className="w-3.5 h-3.5 text-[#08347A]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-soft-chip border rounded-lg">
+              <Lock className="w-3.5 h-3.5 med-text-primary" aria-hidden="true" />
               <span>ภาพรวมตารางหมุนเวียน (สงวนนาม PDPA)</span>
             </span>
           )}
@@ -365,7 +365,7 @@ export function WardRotationCalendar({
           <button
             type="button"
             onClick={onNavigateCurriculum}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F2A4A] bg-slate-50 border border-slate-300 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-text-primary bg-white border med-border-soft rounded-lg med-hover-soft transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>{isAuthenticated ? 'จัดการเวร / แลกเวร' : 'ดูหลักสูตรและตารางเวร'}</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -400,7 +400,7 @@ export function WardRotationCalendar({
           <button
             type="button"
             onClick={handleResetToCurrentMonth}
-            className="px-3 py-2 text-xs font-medium text-[#0F2A4A] bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+            className="px-3 py-2 text-xs font-medium med-soft-chip med-hover-soft border rounded-lg cursor-pointer whitespace-nowrap shrink-0"
           >
             พ.ย. 2569
           </button>
@@ -416,7 +416,7 @@ export function WardRotationCalendar({
             onClick={() => setDepartmentFilter('ทั้งหมด')}
             className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               departmentFilter === 'ทั้งหมด'
-                ? 'bg-[#0F2A4A] text-white border-[#0F2A4A]'
+                ? 'med-bg-deep text-white border-[var(--portal-deep)]'
                 : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
             }`}
           >
@@ -437,7 +437,7 @@ export function WardRotationCalendar({
                 }
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-slate-900 text-white border-slate-900'
+                    ? 'med-bg-deep text-white border-[var(--portal-deep)]'
                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                 }`}
               >
@@ -510,7 +510,7 @@ export function WardRotationCalendar({
                       !cell.inCurrentMonth
                         ? 'bg-slate-50/70 text-slate-400'
                         : isSelected
-                          ? 'bg-[#0F2A4A]/[0.04] ring-2 ring-inset ring-[#0F2A4A]'
+                          ? 'med-bg-soft ring-2 ring-inset ring-[var(--portal-primary)]'
                           : 'bg-white hover:bg-slate-50/80'
                     }`}
                   >
@@ -518,9 +518,9 @@ export function WardRotationCalendar({
                       <span
                         className={`text-xs font-semibold tabular-nums inline-flex items-center justify-center w-6 h-6 rounded-md ${
                           isToday
-                            ? 'bg-[#0F2A4A] text-white'
+                            ? 'med-bg-primary text-white'
                             : isSelected
-                              ? 'text-[#0F2A4A] font-bold'
+                              ? 'med-text-primary font-bold'
                               : cell.inCurrentMonth
                                 ? 'text-slate-800'
                                 : 'text-slate-400'
@@ -529,7 +529,7 @@ export function WardRotationCalendar({
                         {cell.dayNumber}
                       </span>
                       {isToday && (
-                        <span className="text-[10px] font-medium text-[#0F2A4A]">
+                        <span className="text-[10px] font-semibold med-text-primary">
                           วันนี้
                         </span>
                       )}
@@ -573,7 +573,7 @@ export function WardRotationCalendar({
                       })}
 
                       {dayShifts.length > 2 && (
-                        <div className="text-[10px] font-medium text-[#0F2A4A] px-1 pt-0.5 tabular-nums">
+                        <div className="text-[10px] font-medium med-text-primary px-1 pt-0.5 tabular-nums">
                           + อีก {dayShifts.length - 2} เวร
                         </div>
                       )}
@@ -590,8 +590,8 @@ export function WardRotationCalendar({
           {/* Monthly Department / Ward Rotation Summary */}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-                <Stethoscope className="w-4 h-4 text-[#0F2A4A]" aria-hidden="true" />
+              <h3 className="text-sm font-semibold med-text-deep flex items-center gap-1.5">
+                <Stethoscope className="w-4 h-4 med-text-primary" aria-hidden="true" />
                 <span>สรุปการหมุนเวียนเดือน{THAI_MONTHS_FULL[viewMonthIndex]}</span>
               </h3>
               <span className="text-xs font-mono text-slate-500 tabular-nums">
@@ -622,7 +622,7 @@ export function WardRotationCalendar({
                       }
                       className={`w-full text-left bg-white border rounded-lg p-2.5 transition-colors cursor-pointer space-y-1.5 ${
                         departmentFilter === item.department
-                          ? 'border-[#0F2A4A] ring-1 ring-[#0F2A4A]'
+                          ? 'med-border-primary ring-1 ring-[var(--portal-primary)]'
                           : 'border-slate-200 hover:border-slate-300'
                       }`}
                     >
@@ -703,7 +703,7 @@ export function WardRotationCalendar({
                             <span>{shift.wardOrUnit}</span>
                           </div>
                         </div>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-mono font-medium text-[#0F2A4A] tabular-nums shrink-0">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-mono font-medium med-text-primary tabular-nums shrink-0">
                           <Clock className="w-3 h-3" aria-hidden="true" />
                           {shift.timeRange} น.
                         </span>
@@ -737,7 +737,7 @@ export function WardRotationCalendar({
                               : shift.swapStatus === 'approved'
                                 ? 'text-emerald-700'
                                 : shift.checkedInAt
-                                  ? 'text-sky-700'
+                                  ? 'med-text-accent'
                                   : 'text-slate-500'
                           }`}
                         >

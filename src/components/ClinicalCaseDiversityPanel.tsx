@@ -49,13 +49,13 @@ const CORE_ROTATION_META: Array<{
     department: 'กลุ่มงานอายุรศาสตร์',
     shortTh: 'อายุรศาสตร์',
     shortEn: 'Medicine',
-    color: '#0F2A4A',
+    color: 'var(--portal-deep)',
   },
   {
     department: 'กลุ่มงานศัลยศาสตร์',
     shortTh: 'ศัลยศาสตร์',
     shortEn: 'Surgery',
-    color: '#0F766E',
+    color: 'var(--portal-primary)',
   },
   {
     department: 'กลุ่มงานเวชศาสตร์ฉุกเฉิน',
@@ -67,7 +67,7 @@ const CORE_ROTATION_META: Array<{
     department: 'กลุ่มงานกุมารเวชศาสตร์',
     shortTh: 'กุมารเวชศาสตร์',
     shortEn: 'Pediatrics',
-    color: '#1D4ED8',
+    color: 'var(--portal-gold-mid)',
   },
   {
     department: 'กลุ่มงานสูติศาสตร์-นรีเวชวิทยา',
@@ -79,22 +79,22 @@ const CORE_ROTATION_META: Array<{
     department: 'กลุ่มงานออร์โธปิดิกส์',
     shortTh: 'ออร์โธปิดิกส์',
     shortEn: 'Ortho',
-    color: '#0284C7',
+    color: 'var(--portal-accent)',
   },
 ];
 
-const EXTRA_PALETTE = ['#334155', '#B45309', '#0D9488', '#64748B', '#1E3A8A'];
+const EXTRA_PALETTE = ['#334155', '#B45309', 'var(--portal-primary)', '#64748B', 'var(--portal-deep)'];
 
 const SETTING_META: Array<{
   key: LogbookEntry['setting'];
   label: string;
   color: string;
 }> = [
-  { key: 'IPD', label: 'หอผู้ป่วยใน (IPD)', color: '#0F2A4A' },
+  { key: 'IPD', label: 'หอผู้ป่วยใน (IPD)', color: 'var(--portal-deep)' },
   { key: 'ER', label: 'ห้องฉุกเฉิน (ER)', color: '#D97706' },
-  { key: 'OR', label: 'ห้องผ่าตัด (OR)', color: '#0F766E' },
+  { key: 'OR', label: 'ห้องผ่าตัด (OR)', color: 'var(--portal-primary)' },
   { key: 'LR', label: 'ห้องคลอด (LR)', color: '#475569' },
-  { key: 'OPD', label: 'ผู้ป่วยนอก (OPD)', color: '#1D4ED8' },
+  { key: 'OPD', label: 'ผู้ป่วยนอก (OPD)', color: 'var(--portal-gold-mid)' },
 ];
 
 const ROLE_META: Array<{
@@ -279,17 +279,17 @@ export function ClinicalCaseDiversityPanel({
 
   return (
     <section
-      className="bg-white border border-slate-200 rounded-xl p-6 sm:p-7 space-y-6"
+      className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-6"
       aria-label="ความหลากหลายของประสบการณ์เคสทางคลินิก (Clinical Case Diversity)"
     >
       {/* Header + Interactive Scope/Chart Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F766E]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold med-text-accent">
             <Scale className="w-3.5 h-3.5" aria-hidden="true" />
             <span>E-LOGBOOK EXPOSURE BALANCE</span>
           </div>
-          <h2 className="text-xl font-semibold text-slate-900 mt-1">
+          <h2 className="text-xl font-semibold med-text-deep mt-1">
             ความหลากหลายของเคสทางคลินิก (Clinical Case Diversity)
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -298,14 +298,14 @@ export function ClinicalCaseDiversityPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
-          <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg">
+          <div className="inline-flex items-center p-0.5 med-submenu-rail rounded-lg">
             <button
               type="button"
               onClick={() => setStatusScope('all')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 statusScope === 'all'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'med-submenu-active'
+                  : 'text-slate-600 med-hover-text-deep'
               }`}
             >
               ทุกเคส ({logbookEntries.length})
@@ -315,8 +315,8 @@ export function ClinicalCaseDiversityPanel({
               onClick={() => setStatusScope('approved')}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 statusScope === 'approved'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'med-submenu-active'
+                  : 'text-slate-600 med-hover-text-deep'
               }`}
             >
               รับรองแล้ว (
@@ -324,14 +324,14 @@ export function ClinicalCaseDiversityPanel({
             </button>
           </div>
 
-          <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg">
+          <div className="inline-flex items-center p-0.5 med-submenu-rail rounded-lg">
             <button
               type="button"
               onClick={() => setChartMode('pie')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 chartMode === 'pie'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'med-submenu-active'
+                  : 'text-slate-600 med-hover-text-deep'
               }`}
             >
               <PieChartIcon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -342,8 +342,8 @@ export function ClinicalCaseDiversityPanel({
               onClick={() => setChartMode('bar')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 chartMode === 'bar'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'med-submenu-active'
+                  : 'text-slate-600 med-hover-text-deep'
               }`}
             >
               <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -354,8 +354,8 @@ export function ClinicalCaseDiversityPanel({
       </div>
 
       {/* 4-Column Exposure Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200 bg-slate-50/60">
-        <div className="p-4 sm:p-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200 bg-slate-50/60 overflow-hidden">
+        <div className="p-4 sm:p-5 luxe-metric-tile">
           <div className="text-xs text-slate-500">
             เคสทางคลินิกที่บันทึก ({statusScope === 'all' ? 'ทั้งหมด' : 'รับรองแล้ว'})
           </div>
@@ -367,9 +367,9 @@ export function ClinicalCaseDiversityPanel({
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 border-l border-slate-200 lg:border-l-0">
+        <div className="p-4 sm:p-5 border-l border-slate-200 lg:border-l-0 luxe-metric-tile">
           <div className="text-xs text-slate-500">ความครอบคลุมกลุ่มงานหลัก</div>
-          <div className="mt-1 text-2xl font-bold text-[#0F2A4A] tabular-nums">
+          <div className="mt-1 text-2xl font-bold med-text-deep tabular-nums">
             {coveredCoreCount} / {CORE_ROTATION_META.length} กลุ่มงาน
           </div>
           <div className="mt-1 text-xs text-slate-500">
@@ -377,9 +377,9 @@ export function ClinicalCaseDiversityPanel({
           </div>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="p-4 sm:p-5 luxe-metric-tile">
           <div className="text-xs text-slate-500">ดัชนีสมดุลความหลากหลาย</div>
-          <div className="mt-1 text-2xl font-bold text-[#0F766E] tabular-nums">
+          <div className="mt-1 text-2xl font-bold med-text-primary tabular-nums">
             {balanceScore}%
           </div>
           <div className="mt-1 text-xs text-slate-500">
@@ -436,7 +436,7 @@ export function ClinicalCaseDiversityPanel({
               <button
                 type="button"
                 onClick={() => setStatusScope('all')}
-                className="px-3 py-1.5 text-xs font-medium text-[#0F2A4A] bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                className="px-3 py-1.5 text-xs font-medium med-soft-chip med-hover-soft border rounded-lg cursor-pointer"
               >
                 แสดงทุกเคสใน E-Logbook
               </button>
@@ -552,7 +552,7 @@ export function ClinicalCaseDiversityPanel({
                       dataKey="approved"
                       name="รับรองแล้ว (Approved)"
                       stackId="cases"
-                      fill="#0F2A4A"
+                      fill="var(--portal-primary)"
                       radius={[0, 0, 0, 0]}
                       barSize={28}
                     />
@@ -570,7 +570,7 @@ export function ClinicalCaseDiversityPanel({
               <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 pt-1">
                 <span className="inline-flex items-center gap-1.5">
                   <span
-                    className="w-2.5 h-2.5 rounded-xs bg-[#0F2A4A]"
+                    className="w-2.5 h-2.5 rounded-xs med-bg-primary"
                     aria-hidden="true"
                   />
                   <span>รับรองแล้ว (Approved)</span>
@@ -642,8 +642,8 @@ export function ClinicalCaseDiversityPanel({
           </div>
 
           {/* Exposure Balance Guidance & Quick Actions */}
-          <div className="border border-slate-200 bg-slate-50/70 rounded-xl p-5 space-y-3">
-            <div className="text-xs font-semibold text-[#0F2A4A]">
+          <div className="med-soft-panel rounded-xl p-5 space-y-3">
+            <div className="text-xs font-semibold med-text-deep">
               ข้อเสนอแนะเพื่อสมดุลประสบการณ์คลินิก
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
@@ -677,7 +677,7 @@ export function ClinicalCaseDiversityPanel({
               <button
                 type="button"
                 onClick={onOpenNewLogbook}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-btn-primary rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>บันทึกเคสเพิ่มใน E-Logbook</span>
@@ -685,7 +685,7 @@ export function ClinicalCaseDiversityPanel({
               <button
                 type="button"
                 onClick={onNavigateLogbook}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-text-primary bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <span>เปิดดูสมุด E-Logbook</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

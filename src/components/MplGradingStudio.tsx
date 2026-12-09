@@ -234,11 +234,11 @@ export function MplGradingStudio({
   return (
     <div className="space-y-8">
       {/* Header & Course Selector */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+      <section className="clinical-surface rounded-2xl p-6 space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b med-soft-divider pb-5">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-              <SlidersHorizontal className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+            <h2 className="text-lg font-semibold med-text-deep flex items-center gap-2">
+              <SlidersHorizontal className="w-5 h-5 med-text-primary" aria-hidden="true" />
               ระบบกำหนดสัดส่วนร้อยละรายวิชา และการตัดเกรดตามเกณฑ์ Minimal Passing Level (MPL)
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -341,13 +341,13 @@ export function MplGradingStudio({
               {customGradeGroups.map((grp) => (
                 <div
                   key={grp.id}
-                  className="p-3.5 flex items-center justify-between gap-4 bg-teal-50/40"
+                  className="p-3.5 flex items-center justify-between gap-4 med-bg-soft"
                 >
                   <div>
-                    <div className="text-xs sm:text-sm font-semibold text-[#0F2A4A]">
+                    <div className="text-xs sm:text-sm font-semibold med-text-deep">
                       กลุ่มรวม: {grp.name}
                     </div>
-                    <div className="text-[11px] text-[#0F766E] tabular-nums">
+                    <div className="text-[11px] med-text-primary tabular-nums">
                       รวม {grp.includedItemIds.length} หัวข้อข้ามแบบฟอร์ม
                     </div>
                   </div>
@@ -415,20 +415,20 @@ export function MplGradingStudio({
                         mplPercent: Math.min(85, Math.max(40, Number(e.target.value))),
                       })
                     }
-                    className="w-20 px-2.5 py-1.5 text-base font-mono font-bold text-right text-[#0F2A4A] bg-white border border-slate-300 rounded-lg tabular-nums disabled:bg-slate-100"
+                    className="w-20 px-2.5 py-1.5 text-base font-mono font-bold text-right med-text-deep bg-white border border-slate-300 rounded-lg tabular-nums disabled:bg-slate-100"
                   />
                   <span className="text-sm font-semibold text-slate-700">%</span>
                 </div>
               </div>
 
               {/* Modified Angoff MPL Helper */}
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
+              <div className="p-3.5 med-soft-panel rounded-lg space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-800 flex items-center gap-1.5">
-                    <Calculator className="w-3.5 h-3.5 text-[#0F2A4A]" aria-hidden="true" />
+                  <span className="font-semibold med-text-deep flex items-center gap-1.5">
+                    <Calculator className="w-3.5 h-3.5 med-text-primary" aria-hidden="true" />
                     ตัวช่วยคำนวณ MPL ตามวิธี Modified Angoff
                   </span>
-                  <span className="font-mono font-semibold text-[#0F2A4A] tabular-nums">
+                  <span className="font-mono font-semibold med-text-primary tabular-nums">
                     MPL แนะนำ: {suggestedAngoffMpl}%
                   </span>
                 </div>
@@ -491,7 +491,7 @@ export function MplGradingStudio({
                       onClick={() =>
                         onUpdateConfig({ ...config, mplPercent: suggestedAngoffMpl })
                       }
-                      className="px-3 py-1 text-xs font-medium text-white bg-[#0F2A4A] rounded-md hover:bg-[#163B66] cursor-pointer"
+                      className="px-3 py-1 text-xs font-medium med-btn-primary rounded-md cursor-pointer"
                     >
                       ใช้ค่า MPL {suggestedAngoffMpl}%
                     </button>
@@ -555,7 +555,7 @@ export function MplGradingStudio({
                     onChange={(e) =>
                       onUpdateConfig({ ...config, strictMedicalMpl: e.target.checked })
                     }
-                    className="w-4 h-4 accent-[#0F2A4A]"
+                    className="w-4 h-4 med-accent-input"
                   />
                   <span>เกณฑ์แพทยศาสตร์เข้มข้น: คะแนนรวมต่ำกว่า MPL ({config.mplPercent}%) ให้เกรด F ทันที (ไม่ให้ D/D+)</span>
                 </label>
@@ -567,7 +567,7 @@ export function MplGradingStudio({
                     onChange={(e) =>
                       onUpdateConfig({ ...config, enforceAttitudeGate: e.target.checked })
                     }
-                    className="w-4 h-4 accent-[#0F2A4A]"
+                    className="w-4 h-4 med-accent-input"
                   />
                   <span>บังคับเกณฑ์เจตคติ (Form E / Form C): ไม่ผ่านเจตคติหรือจริยธรรม = เกรด F</span>
                 </label>
@@ -575,28 +575,28 @@ export function MplGradingStudio({
             </div>
 
             {/* Live Grade Scale Preview */}
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
-              <div className="text-xs font-semibold text-slate-700 mb-2.5">
+            <div className="p-4 med-soft-panel rounded-xl">
+              <div className="text-xs font-semibold med-text-deep mb-2.5">
                 ช่วงเกณฑ์ตัดเกรดที่คำนวณจาก MPL {config.mplPercent}%
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center font-mono text-xs tabular-nums">
-                <div className="p-2 bg-white border border-slate-200 rounded-md">
+                <div className="p-2 bg-white border med-border-soft rounded-md">
                   <div className="font-bold text-emerald-700">A</div>
                   <div className="text-slate-600 mt-0.5">≥ {cutoffs.cutA}</div>
                 </div>
-                <div className="p-2 bg-white border border-slate-200 rounded-md">
+                <div className="p-2 bg-white border med-border-soft rounded-md">
                   <div className="font-bold text-emerald-700">B+</div>
                   <div className="text-slate-600 mt-0.5">≥ {cutoffs.cutBPlus}</div>
                 </div>
-                <div className="p-2 bg-white border border-slate-200 rounded-md">
-                  <div className="font-bold text-[#0F2A4A]">B</div>
+                <div className="p-2 bg-white border med-border-soft rounded-md">
+                  <div className="font-bold med-text-deep">B</div>
                   <div className="text-slate-600 mt-0.5">≥ {cutoffs.cutB}</div>
                 </div>
-                <div className="p-2 bg-white border border-slate-200 rounded-md">
-                  <div className="font-bold text-[#0F2A4A]">C+</div>
+                <div className="p-2 bg-white border med-border-soft rounded-md">
+                  <div className="font-bold med-text-primary">C+</div>
                   <div className="text-slate-600 mt-0.5">≥ {cutoffs.cutCPlus}</div>
                 </div>
-                <div className="p-2 bg-white border border-slate-200 rounded-md">
+                <div className="p-2 bg-white border med-border-soft rounded-md">
                   <div className="font-bold text-slate-900">C (MPL)</div>
                   <div className="text-slate-600 mt-0.5">≥ {cutoffs.cutC}</div>
                 </div>
@@ -613,10 +613,10 @@ export function MplGradingStudio({
       </section>
 
       {/* Live Cohort MPL Gradebook */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <section className="clinical-surface rounded-2xl overflow-hidden">
+        <div className="px-6 py-4 border-b med-soft-divider flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-semibold text-slate-900">
+            <h3 className="text-base font-semibold med-text-deep">
               ตารางคำนวณเกรดรายวิชา {config.courseCode} ตามเกณฑ์ MPL ({visibleScores.length} คน)
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -631,7 +631,7 @@ export function MplGradingStudio({
                 <button
                   type="button"
                   onClick={() => setReportPreviewOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F2A4A] bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium med-soft-chip border hover:opacity-90 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>ตัวอย่างรายงาน A4</span>
@@ -651,7 +651,7 @@ export function MplGradingStudio({
                       })
                       .finally(() => setIsExportingPdf(false));
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] disabled:opacity-60 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium med-btn-primary disabled:opacity-60 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{isExportingPdf ? 'กำลังสร้าง PDF...' : 'ส่งออก PDF (.pdf)'}</span>
@@ -669,7 +669,7 @@ export function MplGradingStudio({
                     });
                     onNotify?.(`ส่งออกรายงานผลเกรด ${config.courseCode} เป็น Excel (.xlsx) เรียบร้อยแล้ว`);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium med-cta-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>ส่งออก Excel (.xlsx)</span>
@@ -702,7 +702,7 @@ export function MplGradingStudio({
                 {customGradeGroups.map((grp) => (
                   <th
                     key={grp.id}
-                    className="py-3 px-2.5 text-right tabular-nums text-[#0F2A4A] bg-teal-50/50"
+                    className="py-3 px-2.5 text-right tabular-nums med-text-deep med-bg-soft"
                   >
                     <span className="block truncate max-w-[110px] ml-auto" title={grp.name}>
                       {grp.name}
@@ -802,7 +802,7 @@ export function MplGradingStudio({
                       return (
                         <td
                           key={grp.id}
-                          className="py-3.5 px-2.5 text-right font-mono text-xs tabular-nums bg-teal-50/30"
+                          className="py-3.5 px-2.5 text-right font-mono text-xs tabular-nums med-bg-soft"
                         >
                           {canConfigure ? (
                             <input
@@ -837,7 +837,7 @@ export function MplGradingStudio({
                     <td className="py-3.5 px-3 text-center">
                       <span
                         className={`font-mono text-base font-bold ${
-                          res.passed ? 'text-[#0F2A4A]' : 'text-red-700'
+                          res.passed ? 'med-text-deep' : 'text-red-700'
                         }`}
                       >
                         {res.grade}

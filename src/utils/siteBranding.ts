@@ -16,12 +16,24 @@ export interface PortalTemplateMeta {
 
 export const PORTAL_TEMPLATE_CATALOG: PortalTemplateMeta[] = [
   {
+    id: 'moph_jade_luxe',
+    nameTh: 'เขียวหยก · ขาว · ทอง สาธารณสุขไทย (หรูหรา วิบวับ)',
+    nameEn: 'MOPH Jade, White & Gold Luxe',
+    description:
+      'เทมเพลตอัตลักษณ์สาธารณสุขไทย ผสานสีเขียวหยกจักรพรรดิ พื้นขาวบริสุทธิ์มันวาว และเส้นขอบทองแชมเปญหรูหรามีมิติแสงเงา',
+    badgeHint: 'แนะนำ · โทนสาธารณสุขไทย',
+    themeColor: '#032C22',
+    primaryHex: '#006B52',
+    accentHex: '#E5BE53',
+    canvasHex: '#F6FAF8',
+  },
+  {
     id: 'royal_sapphire_luxe',
     nameTh: 'รอยัล แซฟไฟร์ & แชมเปญโกลด์ (หรูหรา วิบวับ)',
     nameEn: 'Royal Sapphire & Champagne Luxe',
     description:
-      'เทมเพลตเรือธงดีไซน์ใหม่ล่าสุด ผสานพื้นผิวกระจกมันวาว แสงสะท้อนขอบทองแชมเปญ และมิติเงาลึกหรูหราคุมโทนระดับพรีเมียม',
-    badgeHint: 'แนะนำ · เทมเพลตหรูหราใหม่',
+      'เทมเพลตโทนน้ำเงินไพลินผสานพื้นผิวกระจกมันวาว แสงสะท้อนขอบทองแชมเปญ และมิติเงาลึกหรูหรา',
+    badgeHint: 'พรีเมียม · น้ำเงินทอง',
     themeColor: '#04122B',
     primaryHex: '#0A2558',
     accentHex: '#E5C158',
@@ -85,7 +97,7 @@ export const PORTAL_TEMPLATE_CATALOG: PortalTemplateMeta[] = [
 ];
 
 export const DEFAULT_SITE_BRANDING: SiteBrandingConfig = {
-  templateId: 'royal_sapphire_luxe',
+  templateId: 'moph_jade_luxe',
   siteName: 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
   siteShortName: 'ศพค. โรงพยาบาลสุรินทร์',
   siteSubtitle: 'โครงการผลิตแพทย์เพิ่มเพื่อชาวชนบท (CPIRD) · โรงพยาบาลสุรินทร์',
@@ -97,6 +109,7 @@ export const DEFAULT_SITE_BRANDING: SiteBrandingConfig = {
 
 export function isValidPortalTemplateId(raw: unknown): raw is PortalTemplateId {
   return (
+    raw === 'moph_jade_luxe' ||
     raw === 'royal_sapphire_luxe' ||
     raw === 'royal_navy' ||
     raw === 'clinical_emerald' ||

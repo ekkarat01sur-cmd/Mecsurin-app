@@ -227,9 +227,9 @@ export function AssessmentSection({
   return (
     <div className="space-y-8">
       {/* Header + Sub-module Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 pb-6">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b med-soft-divider pb-6">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold med-text-deep">
             ระบบประเมินผลอาจารย์แพทย์ การตัดเกรด MPL และ OSCE / EPA
           </h1>
           <p className="text-sm text-slate-600 mt-1.5">
@@ -237,7 +237,7 @@ export function AssessmentSection({
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap items-center p-1 bg-slate-200/75 rounded-lg self-start">
+        <div className="inline-flex flex-wrap items-center p-1 med-submenu-rail rounded-lg self-start">
           {(role === 'student'
             ? ([
                 { id: 'my_grades', label: 'ผลการเรียนของฉัน (Transcript & MPL)' },
@@ -263,7 +263,7 @@ export function AssessmentSection({
               onClick={() => setSubTab(t.id)}
               className={`px-3.5 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 subTab === t.id
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
+                  ? 'med-submenu-active'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -276,7 +276,7 @@ export function AssessmentSection({
       {subTab === 'my_grades' && (
         <div className="space-y-8">
           {/* Student Academic Identity Header with Portrait */}
-          <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <section className="clinical-surface rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <StudentAvatar
                 studentId={currentStudentId}
@@ -285,10 +285,10 @@ export function AssessmentSection({
                 size="lg"
               />
               <div>
-                <div className="text-xs font-medium text-[#0F766E]">
+                <div className="text-xs font-medium med-text-primary">
                   ระเบียนผลการเรียนนักศึกษาแพทย์ (Student Academic Profile)
                 </div>
-                <h2 className="text-lg font-semibold text-slate-900">
+                <h2 className="text-lg font-semibold med-text-deep">
                   {resolvedStudentName}
                 </h2>
                 <div className="text-xs text-slate-600 tabular-nums mt-0.5">
@@ -299,7 +299,7 @@ export function AssessmentSection({
             <div className="flex flex-col sm:items-end gap-2.5 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
               <div className="text-left sm:text-right">
                 <div className="text-xs text-slate-500">เกรดเฉลี่ยสะสม (GPAX)</div>
-                <div className="text-2xl font-bold text-[#0F2A4A] tabular-nums">{gpax}</div>
+                <div className="text-2xl font-bold med-text-deep tabular-nums">{gpax}</div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -323,7 +323,7 @@ export function AssessmentSection({
                     });
                     onNotify?.(`ส่งออกแฟ้มสะสมผลงานและ Transcript PDF (${currentStudentId}) แล้ว`);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Download className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>ส่งออก Portfolio / Transcript (.pdf)</span>
@@ -332,7 +332,7 @@ export function AssessmentSection({
                   <button
                     type="button"
                     onClick={onOpenVerifyCertificate}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold med-soft-chip border hover:opacity-90 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>ออกใบรับรอง QR Verify</span>
@@ -344,26 +344,26 @@ export function AssessmentSection({
 
           {/* Student GPAX & National License Summary */}
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
+            <div className="clinical-surface rounded-xl p-5">
               <div className="text-xs text-slate-500">เกรดเฉลี่ยสะสมชั้นคลินิก (GPAX)</div>
-              <div className="mt-1 text-2xl font-bold text-[#0F2A4A] tabular-nums">{gpax}</div>
+              <div className="mt-1 text-2xl font-bold med-text-deep tabular-nums">{gpax}</div>
               <div className="mt-1 text-xs text-slate-500 tabular-nums">
                 หน่วยกิตรวม {totalCreditsAll} หน่วยกิต
               </div>
             </div>
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
+            <div className="clinical-surface rounded-xl p-5">
               <div className="text-xs text-slate-500">ศรว. ขั้นตอนที่ 1 (Basic Science)</div>
               <div className="mt-1 text-2xl font-bold text-emerald-700">สอบผ่าน</div>
               <div className="mt-1 text-xs text-slate-500">รับรองผลโดย ศรว.</div>
             </div>
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
+            <div className="clinical-surface rounded-xl p-5">
               <div className="text-xs text-slate-500">ศรว. ขั้นตอนที่ 2 (Clinical Science)</div>
               <div className="mt-1 text-2xl font-bold text-emerald-700">สอบผ่าน</div>
               <div className="mt-1 text-xs text-slate-500">สูงกว่าค่าเฉลี่ยประเทศ</div>
             </div>
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
+            <div className="clinical-surface rounded-xl p-5">
               <div className="text-xs text-slate-500">ศรว. ขั้นตอนที่ 3 (OSCE & MEQ)</div>
-              <div className="mt-1 text-2xl font-bold text-slate-900">เตรียมสอบ มี.ค. 2570</div>
+              <div className="mt-1 text-2xl font-bold med-text-deep">เตรียมสอบ มี.ค. 2570</div>
               <div className="mt-1 text-xs text-slate-500">อยู่ระหว่างฝึกสอบจำลอง Mock OSCE</div>
             </div>
           </section>
@@ -376,11 +376,11 @@ export function AssessmentSection({
           />
 
           {/* Live MPL Course Grades & Component Breakdown */}
-          <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <section className="clinical-surface rounded-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b med-soft-divider flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                  <GraduationCap className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+                <h2 className="text-base font-semibold med-text-deep flex items-center gap-2">
+                  <GraduationCap className="w-5 h-5 med-text-primary" aria-hidden="true" />
                   คะแนนแยกองค์ประกอบและเกรดรายวิชาตามเกณฑ์ MPL (เฉพาะของท่าน)
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -420,13 +420,13 @@ export function AssessmentSection({
                           <div className="font-mono text-xs text-slate-500">{cfg.courseCode}</div>
                           <div className="font-medium text-slate-900">{cfg.courseName}</div>
                           {(cfg.customGradeGroups ?? []).length > 0 && (
-                            <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] font-mono text-[#0F766E] tabular-nums">
+                            <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] font-mono med-text-primary tabular-nums">
                               {(cfg.customGradeGroups ?? []).map((grp) => {
                                 const val = myRow.customGroupScores?.[grp.id];
                                 return (
                                   <span
                                     key={grp.id}
-                                    className="px-1.5 py-0.5 bg-teal-50 border border-teal-200 rounded"
+                                    className="px-1.5 py-0.5 med-soft-chip border rounded"
                                   >
                                     {grp.name} ({grp.weightPercent}%):{' '}
                                     {val !== null && val !== undefined ? `${val}%` : '-'}
@@ -463,7 +463,7 @@ export function AssessmentSection({
                           </span>
                           <span className="text-slate-400"> / {cfg.mplPercent}%</span>
                         </td>
-                        <td className="py-3.5 px-3 text-center font-mono text-base font-bold text-[#0F2A4A]">
+                        <td className="py-3.5 px-3 text-center font-mono text-base font-bold med-text-deep">
                           {res.grade}
                         </td>
                         <td className="py-3.5 px-4 text-xs">
@@ -488,9 +488,9 @@ export function AssessmentSection({
           </section>
 
           {/* Official Clinical Academic Transcript */}
-          <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold text-slate-900">
+          <section className="clinical-surface rounded-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b med-soft-divider flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold med-text-deep">
                 ใบแสดงผลการศึกษาชั้นคลินิก (Clinical Academic Transcript)
               </h2>
               <span className="text-xs font-mono text-slate-600 tabular-nums">
@@ -516,7 +516,7 @@ export function AssessmentSection({
                       <td className="py-3 px-4 font-medium text-slate-900">{g.courseName}</td>
                       <td className="py-3 px-4 text-right tabular-nums text-slate-600">ปี {g.yearLevel}</td>
                       <td className="py-3 px-4 text-right tabular-nums text-slate-700">{g.credits}</td>
-                      <td className="py-3 px-4 text-right font-mono font-semibold text-[#0F2A4A] tabular-nums">
+                      <td className="py-3 px-4 text-right font-mono font-semibold med-text-deep tabular-nums">
                         {g.grade}
                       </td>
                       <td className="py-3 px-4 text-right text-xs font-medium">
@@ -532,8 +532,8 @@ export function AssessmentSection({
           </section>
 
           {/* Faculty Evaluation Feedback Received */}
-          <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <h2 className="text-base font-semibold text-slate-900 border-b border-slate-200 pb-3">
+          <section className="clinical-surface rounded-2xl p-6 space-y-4">
+            <h2 className="text-base font-semibold med-text-deep border-b med-soft-divider pb-3">
               ผลประเมินและข้อเสนอแนะจากอาจารย์แพทย์ที่ได้รับ
             </h2>
             <div className="divide-y divide-slate-200">
@@ -543,7 +543,7 @@ export function AssessmentSection({
                   <div key={sub.id} className="py-4 first:pt-1 last:pb-1 space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                       <span>
-                        <span className="font-mono font-semibold text-[#0F2A4A]">{sub.courseCode}</span>
+                        <span className="font-mono font-semibold med-text-primary">{sub.courseCode}</span>
                         {' · '}
                         Ward: {sub.wardOrSubrotation || 'ไม่ระบุ'}
                         {' · '}
@@ -636,35 +636,35 @@ export function AssessmentSection({
 
       {/* National Licensing (ศรว.) & GPAX Summary Strip */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="clinical-surface rounded-xl p-5">
           <div className="text-xs text-slate-500">เกรดเฉลี่ยสะสมชั้นคลินิก (GPAX)</div>
-          <div className="mt-1 text-2xl font-bold text-[#0F2A4A] tabular-nums">{gpax}</div>
+          <div className="mt-1 text-2xl font-bold med-text-deep tabular-nums">{gpax}</div>
           <div className="mt-1 text-xs text-slate-500 tabular-nums">
             หน่วยกิตรวม {totalCreditsAll} หน่วยกิต
           </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="clinical-surface rounded-xl p-5">
           <div className="text-xs text-slate-500">ศรว. ขั้นตอนที่ 1 (Basic Science)</div>
           <div className="mt-1 text-2xl font-bold text-emerald-700">สอบผ่าน</div>
           <div className="mt-1 text-xs text-slate-500">รับรองผลโดย ศรว.</div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="clinical-surface rounded-xl p-5">
           <div className="text-xs text-slate-500">ศรว. ขั้นตอนที่ 2 (Clinical Science)</div>
           <div className="mt-1 text-2xl font-bold text-emerald-700">สอบผ่าน</div>
           <div className="mt-1 text-xs text-slate-500">ผลคะแนนสูงกว่าค่าเฉลี่ยประเทศ</div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="clinical-surface rounded-xl p-5">
           <div className="text-xs text-slate-500">ศรว. ขั้นตอนที่ 3 (OSCE & MEQ)</div>
-          <div className="mt-1 text-2xl font-bold text-slate-900">เตรียมสอบ มี.ค. 2570</div>
+          <div className="mt-1 text-2xl font-bold med-text-deep">เตรียมสอบ มี.ค. 2570</div>
           <div className="mt-1 text-xs text-slate-500">อยู่ระหว่างฝึกสอบจำลอง Mock OSCE</div>
         </div>
       </section>
 
       {/* EPA Competency Matrix */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-4">
+      <section className="clinical-surface rounded-2xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b med-soft-divider pb-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-lg font-semibold med-text-deep">
               ตารางพัฒนาการสมรรถนะวิชาชีพ (Entrustable Professional Activities: EPA)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -672,7 +672,7 @@ export function AssessmentSection({
             </p>
           </div>
           {role === 'faculty' && (
-            <span className="text-xs font-medium text-[#0F2A4A]">
+            <span className="text-xs font-medium med-text-primary">
               โหมดอาจารย์: สามารถปรับระดับสมรรถนะ EPA ได้โดยตรง
             </span>
           )}
@@ -689,7 +689,7 @@ export function AssessmentSection({
               >
                 <div className="lg:col-span-6 space-y-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-                    <span className="font-mono font-semibold text-[#0F2A4A]">{epa.code}</span>
+                    <span className="font-mono font-semibold med-text-primary">{epa.code}</span>
                     <span aria-hidden="true">·</span>
                     <span>ประเมินล่าสุด {epa.lastAssessedDate} โดย {epa.lastAssessedBy}</span>
                   </div>
@@ -707,7 +707,7 @@ export function AssessmentSection({
                   <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all ${
-                        metTarget ? 'bg-emerald-600' : 'bg-[#0F2A4A]'
+                        metTarget ? 'bg-emerald-600' : 'med-bg-primary'
                       }`}
                       style={{ width: `${pct}%` }}
                     />
@@ -743,10 +743,10 @@ export function AssessmentSection({
       {/* OSCE Rubric Evaluator + Exam Schedule */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Interactive OSCE / Mini-CEX Rubric Form */}
-        <section className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-          <div className="border-b border-slate-200 pb-4">
-            <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-              <ClipboardCheck className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+        <section className="lg:col-span-6 clinical-surface rounded-2xl p-6 space-y-5">
+          <div className="border-b med-soft-divider pb-4">
+            <h2 className="text-lg font-semibold med-text-deep flex items-center gap-2">
+              <ClipboardCheck className="w-5 h-5 med-text-primary" aria-hidden="true" />
               แบบประเมินทักษะทางคลินิก (OSCE & Mini-CEX Rubric)
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -810,7 +810,7 @@ export function AssessmentSection({
                         onClick={() => criterion.set(score)}
                         className={`w-8 h-8 text-xs font-mono font-medium rounded-md transition-colors cursor-pointer tabular-nums ${
                           criterion.val === score
-                            ? 'bg-[#0F2A4A] text-white'
+                            ? 'med-bg-deep text-white'
                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                         }`}
                       >
@@ -863,7 +863,7 @@ export function AssessmentSection({
 
             <button
               type="submit"
-              className="w-full py-2.5 text-sm font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] transition-colors cursor-pointer"
+              className="w-full py-2.5 text-sm font-medium med-btn-primary rounded-lg transition-colors cursor-pointer"
             >
               บันทึกผลประเมินเข้าสู่ระบบ
             </button>
@@ -872,8 +872,8 @@ export function AssessmentSection({
 
         {/* Right Column: Exam Schedule & Recorded OSCE History */}
         <div className="lg:col-span-6 space-y-8">
-          <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-slate-900 border-b border-slate-200 pb-3">
+          <section className="clinical-surface rounded-2xl p-6 space-y-4">
+            <h2 className="text-lg font-semibold med-text-deep border-b med-soft-divider pb-3">
               กำหนดการสอบ OSCE, MEQ และ Long Case
             </h2>
             <div className="divide-y divide-slate-200">
@@ -889,7 +889,7 @@ export function AssessmentSection({
                           ? 'text-emerald-700'
                           : ex.status === 'กำลังจะมาถึง'
                           ? 'text-amber-700'
-                          : 'text-[#0F2A4A]'
+                          : 'med-text-primary'
                       }`}
                     >
                       {ex.status}
@@ -904,8 +904,8 @@ export function AssessmentSection({
             </div>
           </section>
 
-          <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-slate-900 border-b border-slate-200 pb-3">
+          <section className="clinical-surface rounded-2xl p-6 space-y-4">
+            <h2 className="text-lg font-semibold med-text-deep border-b med-soft-divider pb-3">
               ประวัติผลการประเมิน OSCE / Mini-CEX ล่าสุด
             </h2>
             <div className="divide-y divide-slate-200">
@@ -936,9 +936,9 @@ export function AssessmentSection({
       </div>
 
       {/* Academic Transcript Table */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-slate-900">
+      <section className="clinical-surface rounded-2xl overflow-hidden">
+        <div className="px-6 py-4 border-b med-soft-divider flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold med-text-deep">
             ใบแสดงผลการศึกษาชั้นคลินิก (Clinical Academic Transcript)
           </h2>
           <span className="text-xs font-mono text-slate-600 tabular-nums">
@@ -964,7 +964,7 @@ export function AssessmentSection({
                   <td className="py-3 px-4 font-medium text-slate-900">{g.courseName}</td>
                   <td className="py-3 px-4 text-right tabular-nums text-slate-600">ปี {g.yearLevel}</td>
                   <td className="py-3 px-4 text-right tabular-nums text-slate-700">{g.credits}</td>
-                  <td className="py-3 px-4 text-right font-mono font-semibold text-[#0F2A4A] tabular-nums">
+                  <td className="py-3 px-4 text-right font-mono font-semibold med-text-deep tabular-nums">
                     {g.grade}
                   </td>
                   <td className="py-3 px-4 text-right text-xs font-medium">

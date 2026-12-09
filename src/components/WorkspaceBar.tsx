@@ -131,7 +131,7 @@ export function WorkspaceBar({
   }, []);
 
   return (
-    <div className="bg-white/95 backdrop-blur-md border-b border-sky-200/80 relative z-30">
+    <div className="bg-white/95 backdrop-blur-md border-b med-border-soft relative z-30">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-1.5 flex flex-col gap-1.5">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
           {isAuthenticated && authUser ? (
@@ -143,13 +143,13 @@ export function WorkspaceBar({
                 studentPhotos={studentPhotos}
                 size="xs"
               />
-              <span className="inline-flex items-center gap-1 font-semibold text-[#08347A]">
-                <Shield className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 font-semibold med-text-primary">
+                <Shield className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
                 สิทธิ์ {profile.level}
               </span>
               <span aria-hidden="true" className="text-slate-300">·</span>
               <span className="font-semibold text-slate-900 truncate max-w-[200px] sm:max-w-none">{displayName}</span>
-              <span className="font-mono text-[11px] text-[#0284C7]">
+              <span className="font-mono text-[11px] med-text-accent">
                 @{authUser.username}
               </span>
               <span aria-hidden="true" className="text-slate-300 hidden md:inline">·</span>
@@ -161,7 +161,7 @@ export function WorkspaceBar({
                 authUser.assignedCourseCodes.length > 0 && (
                   <>
                     <span aria-hidden="true" className="text-slate-300">·</span>
-                    <span className="font-mono text-[11px] font-medium text-[#08347A]">
+                    <span className="font-mono text-[11px] font-medium med-text-primary">
                       {authUser.assignedCourseCodes.join(', ')}
                     </span>
                   </>
@@ -176,7 +176,7 @@ export function WorkspaceBar({
               )}
               <span aria-hidden="true" className="text-slate-300">·</span>
               <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                <Cloud className={`w-3.5 h-3.5 ${firebaseCloudEmail ? 'text-emerald-600' : 'text-[#0284C7]'}`} aria-hidden="true" />
+                <Cloud className={`w-3.5 h-3.5 ${firebaseCloudEmail ? 'text-emerald-600' : 'med-text-accent'}`} aria-hidden="true" />
                 {firebaseCloudEmail
                   ? 'Cloud Firestore'
                   : serverSyncMode === 'server'
@@ -186,8 +186,8 @@ export function WorkspaceBar({
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
-              <span className="inline-flex items-center gap-1 font-semibold text-[#08347A]">
-                <Lock className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 font-semibold med-text-primary">
+                <Lock className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
                 เข้าชมสาธารณะ (หน้าหลัก · หลักสูตรและเวร · คลังความรู้)
               </span>
               <span aria-hidden="true" className="text-slate-300 hidden md:inline">·</span>
@@ -198,7 +198,7 @@ export function WorkspaceBar({
               <button
                 type="button"
                 onClick={() => setShowMatrix((prev) => !prev)}
-                className="text-[11px] font-medium text-[#08347A] hover:underline cursor-pointer"
+                className="text-[11px] font-medium med-text-primary hover:underline cursor-pointer"
               >
                 {showMatrix ? 'ซ่อนตารางสิทธิ์' : 'ดูระดับสิทธิ์'}
               </button>
@@ -245,9 +245,9 @@ export function WorkspaceBar({
                   <button
                     type="button"
                     onClick={onOpenAdminBackOffice}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 min-h-[34px] text-xs font-semibold text-[#04183B] bg-[#F5C563] hover:bg-[#fbbf24] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 min-h-[34px] text-xs font-semibold med-cta-primary rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                   >
-                    <Database className="w-3.5 h-3.5 text-[#04183B]" aria-hidden="true" />
+                    <Database className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>จัดการแอดมิน (หน้าเดียว)</span>
                   </button>
                 )}
@@ -262,9 +262,9 @@ export function WorkspaceBar({
                         setAccountMenuOpen(false);
                       }}
                       aria-expanded={manageMenuOpen}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[34px] text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D47A1] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[34px] text-xs font-semibold med-btn-primary rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
                     >
-                      <Settings2 className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+                      <Settings2 className="w-3.5 h-3.5 med-text-accent-soft" aria-hidden="true" />
                       <span>จัดการระบบและบุคลากร</span>
                       <ChevronDown
                         className={`w-3.5 h-3.5 transition-transform ${
@@ -275,7 +275,7 @@ export function WorkspaceBar({
                     </button>
 
                     {manageMenuOpen && (
-                      <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl border border-sky-200 shadow-xl py-2 z-50 animate-med-fade-up">
+                      <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl border med-border-soft shadow-xl py-2 z-50 animate-med-fade-up">
                         <div className="px-3.5 py-1.5 text-[11px] font-semibold text-slate-400">
                           หมวดบุคลากรและรูปถ่าย
                         </div>
@@ -285,12 +285,12 @@ export function WorkspaceBar({
                             setManageMenuOpen(false);
                             onOpenStudentDirectory();
                           }}
-                          className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-[#08347A] flex items-center gap-2.5 cursor-pointer"
+                          className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 med-hover-soft med-hover-text-primary flex items-center gap-2.5 cursor-pointer"
                         >
                           {isBackOfficeManager ? (
-                            <Camera className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                            <Camera className="w-4 h-4 med-text-accent shrink-0" aria-hidden="true" />
                           ) : (
-                            <Users className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                            <Users className="w-4 h-4 med-text-accent shrink-0" aria-hidden="true" />
                           )}
                           <span>
                             {isBackOfficeManager
@@ -306,9 +306,9 @@ export function WorkspaceBar({
                               setManageMenuOpen(false);
                               onOpenAuthModal('manage');
                             }}
-                            className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-[#08347A] flex items-center gap-2.5 cursor-pointer"
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 med-hover-soft med-hover-text-primary flex items-center gap-2.5 cursor-pointer"
                           >
-                            <UserCog className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                            <UserCog className="w-4 h-4 med-text-accent shrink-0" aria-hidden="true" />
                             <span>จัดการบัญชีสมาชิก (CRUD)</span>
                           </button>
                         )}
@@ -329,9 +329,9 @@ export function WorkspaceBar({
                               setManageMenuOpen(false);
                               onOpenSheetsSync();
                             }}
-                            className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-[#08347A] flex items-center gap-2.5 cursor-pointer"
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 med-hover-soft med-hover-text-primary flex items-center gap-2.5 cursor-pointer"
                           >
-                            <FileSpreadsheet className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                            <FileSpreadsheet className="w-4 h-4 med-text-accent shrink-0" aria-hidden="true" />
                             <span>ซิงค์ข้อมูล Google Sheets</span>
                           </button>
                         )}
@@ -347,7 +347,7 @@ export function WorkspaceBar({
                                 onFirebaseGoogleConnect?.();
                               }
                             }}
-                            className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-[#08347A] flex items-center gap-2.5 cursor-pointer"
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 med-hover-soft med-hover-text-primary flex items-center gap-2.5 cursor-pointer"
                           >
                             <Cloud className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
                             <span>
@@ -365,9 +365,9 @@ export function WorkspaceBar({
                               setManageMenuOpen(false);
                               onOpenAdminBackOffice();
                             }}
-                            className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#04183B] hover:bg-sky-50 flex items-center gap-2.5 cursor-pointer"
+                            className="w-full px-3.5 py-2.5 text-left text-xs font-semibold med-text-deep med-hover-soft flex items-center gap-2.5 cursor-pointer"
                           >
-                            <Database className="w-4 h-4 text-[#08347A] shrink-0" aria-hidden="true" />
+                            <Database className="w-4 h-4 med-text-primary shrink-0" aria-hidden="true" />
                             <span>ระบบหลังบ้านทั้งหมด (Admin)</span>
                           </button>
                         )}
@@ -389,7 +389,7 @@ export function WorkspaceBar({
                     aria-expanded={accountMenuOpen}
                     className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[34px] text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Shield className="w-3.5 h-3.5 text-[#08347A]" aria-hidden="true" />
+                    <Shield className="w-3.5 h-3.5 med-text-primary" aria-hidden="true" />
                     <span>บัญชีและสิทธิ์</span>
                     <ChevronDown
                       className={`w-3.5 h-3.5 text-slate-500 transition-transform ${
@@ -400,12 +400,12 @@ export function WorkspaceBar({
                   </button>
 
                   {accountMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-60 bg-white rounded-xl border border-sky-200 shadow-xl py-2 z-50 animate-med-fade-up">
+                    <div className="absolute right-0 mt-2 w-60 bg-white rounded-xl border med-border-soft shadow-xl py-2 z-50 animate-med-fade-up">
                       <div className="px-3.5 py-2 border-b border-slate-100">
                         <div className="text-xs font-semibold text-slate-900 truncate">
                           {displayName}
                         </div>
-                        <div className="text-[11px] font-mono text-[#0284C7] truncate">
+                        <div className="text-[11px] font-mono med-text-accent truncate">
                           @{authUser.username} · {profile.title}
                         </div>
                       </div>
@@ -416,9 +416,9 @@ export function WorkspaceBar({
                           setAccountMenuOpen(false);
                           setShowMatrix((prev) => !prev);
                         }}
-                        className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-[#08347A] flex items-center gap-2.5 cursor-pointer"
+                        className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 med-hover-soft med-hover-text-primary flex items-center gap-2.5 cursor-pointer"
                       >
-                        <Shield className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                        <Shield className="w-4 h-4 med-text-accent shrink-0" aria-hidden="true" />
                         <span>{showMatrix ? 'ซ่อนตารางระดับสิทธิ์' : 'ดูตารางระดับสิทธิ์ (RBAC)'}</span>
                       </button>
 
@@ -428,7 +428,7 @@ export function WorkspaceBar({
                           setAccountMenuOpen(false);
                           onOpenAuthModal('password');
                         }}
-                        className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-sky-50 hover:text-[#08347A] flex items-center gap-2.5 cursor-pointer"
+                        className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 med-hover-soft med-hover-text-primary flex items-center gap-2.5 cursor-pointer"
                       >
                         <KeyRound className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
                         <span>เปลี่ยนรหัสผ่าน</span>
@@ -447,7 +447,7 @@ export function WorkspaceBar({
                                 onClick={() => onChangeIdleTimeout(mins)}
                                 className={`py-1 text-[11px] font-medium rounded border cursor-pointer ${
                                   idleTimeoutMinutes === mins
-                                    ? 'bg-[#08347A] text-white border-[#08347A]'
+                                    ? 'med-bg-primary med-border-primary text-white'
                                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                                 }`}
                               >
@@ -465,9 +465,9 @@ export function WorkspaceBar({
                             setAccountMenuOpen(false);
                             onLockScreen();
                           }}
-                          className="w-full px-3.5 py-2.5 text-left text-xs font-medium text-[#08347A] hover:bg-sky-50 flex items-center gap-2.5 cursor-pointer"
+                          className="w-full px-3.5 py-2.5 text-left text-xs font-medium med-text-primary med-hover-soft flex items-center gap-2.5 cursor-pointer"
                         >
-                          <Lock className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                          <Lock className="w-4 h-4 med-text-accent shrink-0" aria-hidden="true" />
                           <span>ล็อกหน้าจอชั่วคราวทันที</span>
                         </button>
                       )}
@@ -495,7 +495,7 @@ export function WorkspaceBar({
                 <button
                   type="button"
                   onClick={() => onOpenAuthModal('login')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[#08347A] to-[#0284C7] hover:from-[#052357] hover:to-[#0369A1] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold med-btn-primary rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>เข้าสู่ระบบ (Username/Password)</span>

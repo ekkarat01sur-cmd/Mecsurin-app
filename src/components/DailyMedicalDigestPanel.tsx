@@ -158,11 +158,11 @@ export function DailyMedicalDigestPanel({
   const isCurrentRotation = selectedDepartment === detectedDepartment;
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl p-6 sm:p-7 space-y-5">
+    <section className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-5">
       {/* Header */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#0F766E] font-semibold">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs med-text-accent font-semibold">
             <span>สรุปแนวทางเวชปฏิบัติประจำวัน (Daily Medical Digest)</span>
             <span aria-hidden="true" className="text-slate-300">
               ·
@@ -172,8 +172,8 @@ export function DailyMedicalDigestPanel({
             </span>
           </div>
 
-          <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-2">
-            <BookOpenCheck className="w-5 h-5 text-[#0F2A4A] shrink-0" aria-hidden="true" />
+          <h2 className="text-xl font-semibold med-text-deep flex items-center gap-2">
+            <BookOpenCheck className="w-5 h-5 med-text-primary shrink-0" aria-hidden="true" />
             <span>อัปเดตความรู้คลินิก: {selectedDepartment}</span>
           </h2>
 
@@ -231,7 +231,7 @@ export function DailyMedicalDigestPanel({
               type="button"
               disabled={loading}
               onClick={() => void fetchDigest(selectedDepartment, activeTopic, true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-btn-primary disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {loading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -247,7 +247,7 @@ export function DailyMedicalDigestPanel({
       {/* Body */}
       {loading && !digest ? (
         <div className="py-10 flex flex-col items-center justify-center text-center gap-3">
-          <Loader2 className="w-6 h-6 text-[#0F2A4A] animate-spin" aria-hidden="true" />
+          <Loader2 className="w-6 h-6 med-text-primary animate-spin" aria-hidden="true" />
           <div className="text-sm font-medium text-slate-800">
             กำลังสืบค้นแนวทางเวชปฏิบัติและงานวิจัยล่าสุดสำหรับ {selectedDepartment}...
           </div>
@@ -277,7 +277,7 @@ export function DailyMedicalDigestPanel({
       ) : digest ? (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base sm:text-lg font-semibold text-[#0F2A4A]">
+            <h3 className="text-base sm:text-lg font-semibold med-text-deep">
               {digest.digestTitle}
             </h3>
             {digest.focusTopic && (
@@ -301,7 +301,7 @@ export function DailyMedicalDigestPanel({
                       key={idx}
                       className="py-3.5 text-xs sm:text-sm text-slate-700 leading-relaxed flex items-start gap-2.5"
                     >
-                      <span className="font-mono text-xs font-semibold text-[#0F766E] tabular-nums mt-0.5 shrink-0">
+                      <span className="font-mono text-xs font-semibold med-text-accent tabular-nums mt-0.5 shrink-0">
                         {String(idx + 1).padStart(2, '0')}.
                       </span>
                       <span>{renderFormattedLine(point)}</span>
@@ -318,15 +318,15 @@ export function DailyMedicalDigestPanel({
             {/* Bedside Takeaways & Guideline References */}
             <div className="lg:col-span-5 space-y-5">
               {digest.bedsideTakeaways.length > 0 && (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-2.5">
-                  <h4 className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                    <Stethoscope className="w-4 h-4 text-[#0F766E]" aria-hidden="true" />
+                <div className="med-soft-panel rounded-xl p-4 sm:p-5 space-y-2.5">
+                  <h4 className="text-xs font-semibold med-text-deep flex items-center gap-1.5">
+                    <Stethoscope className="w-4 h-4 med-text-accent" aria-hidden="true" />
                     <span>การประยุกต์ใช้ข้างเตียงและเตรียมสอบ OSCE</span>
                   </h4>
                   <ul className="space-y-2 text-xs text-slate-700 leading-relaxed">
                     {digest.bedsideTakeaways.map((tip, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <span className="text-[#0F2A4A] font-bold" aria-hidden="true">
+                        <span className="med-text-primary font-bold" aria-hidden="true">
                           •
                         </span>
                         <span>{renderFormattedLine(tip)}</span>
@@ -376,12 +376,12 @@ export function DailyMedicalDigestPanel({
                       href={src.uri}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-3 rounded-lg border border-slate-200 hover:border-[#0F2A4A]/40 hover:bg-slate-50 transition-colors flex flex-col justify-between gap-1.5"
+                      className="p-3 rounded-lg border border-slate-200 hover:border-[var(--portal-surface-hover-border)] hover:bg-slate-50 transition-colors flex flex-col justify-between gap-1.5"
                     >
                       <span className="text-xs font-medium text-slate-900 line-clamp-2 leading-snug">
                         {src.title}
                       </span>
-                      <span className="text-[11px] text-[#0F766E] inline-flex items-center gap-1 truncate">
+                      <span className="text-[11px] med-text-accent inline-flex items-center gap-1 truncate">
                         <span className="truncate">{src.hostname}</span>
                         <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
                       </span>

@@ -92,7 +92,7 @@ function getDensityVisuals(densityIndex: number): {
     return {
       tier: 'high',
       tierLabel: 'ความหนาแน่นสูง',
-      fillColor: '#0F2A4A',
+      fillColor: 'var(--portal-deep)',
       textColor: '#FFFFFF',
     };
   }
@@ -100,7 +100,7 @@ function getDensityVisuals(densityIndex: number): {
     return {
       tier: 'moderate',
       tierLabel: 'ความหนาแน่นปานกลาง',
-      fillColor: '#0F766E',
+      fillColor: 'var(--portal-primary)',
       textColor: '#FFFFFF',
     };
   }
@@ -108,7 +108,7 @@ function getDensityVisuals(densityIndex: number): {
     return {
       tier: 'low',
       tierLabel: 'ประสบการณ์เริ่มต้น',
-      fillColor: '#0284C7',
+      fillColor: 'var(--portal-gold-mid)',
       textColor: '#FFFFFF',
     };
   }
@@ -396,17 +396,17 @@ export function ClinicalCaseDensityMap({
 
   return (
     <section
-      className="bg-white border border-slate-200 rounded-xl p-6 sm:p-7 space-y-6"
+      className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-6"
       aria-label="แผนผังความหนาแน่นเคสและเวลาปฏิบัติงานรายกลุ่มงานและหอผู้ป่วย (Clinical Case Density Map)"
     >
       {/* Header & Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F766E]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold med-text-accent">
             <Compass className="w-4 h-4" aria-hidden="true" />
             <span>CLINICAL CASE DENSITY MAP</span>
           </div>
-          <h2 className="text-xl font-semibold text-slate-900 mt-1">
+          <h2 className="text-xl font-semibold med-text-deep mt-1">
             แผนผังความหนาแน่นเวลาปฏิบัติงานและเคสทางคลินิกตามกลุ่มงานและหอผู้ป่วย
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -415,14 +415,14 @@ export function ClinicalCaseDensityMap({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
-          <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg">
+          <div className="inline-flex items-center p-0.5 med-submenu-rail rounded-lg">
             <button
               type="button"
               onClick={() => setMetricMode('combined')}
               className={`px-3 py-1.5 min-h-[38px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 metricMode === 'combined'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'med-submenu-active'
+                  : 'text-slate-600 med-hover-text-deep'
               }`}
             >
               เวลา + เคสรวม
@@ -432,8 +432,8 @@ export function ClinicalCaseDensityMap({
               onClick={() => setMetricMode('hours')}
               className={`px-3 py-1.5 min-h-[38px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 metricMode === 'hours'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'med-submenu-active'
+                  : 'text-slate-600 med-hover-text-deep'
               }`}
             >
               ชั่วโมงปฏิบัติงาน
@@ -443,22 +443,22 @@ export function ClinicalCaseDensityMap({
               onClick={() => setMetricMode('cases')}
               className={`px-3 py-1.5 min-h-[38px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 metricMode === 'cases'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'med-submenu-active'
+                  : 'text-slate-600 med-hover-text-deep'
               }`}
             >
               จำนวนเคส
             </button>
           </div>
 
-          <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg">
+          <div className="inline-flex items-center p-0.5 med-submenu-rail rounded-lg">
             <button
               type="button"
               onClick={() => setViewMode('treemap')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 viewMode === 'treemap'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'med-submenu-active'
+                  : 'text-slate-600 med-hover-text-deep'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
@@ -469,8 +469,8 @@ export function ClinicalCaseDensityMap({
               onClick={() => setViewMode('matrix')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 viewMode === 'matrix'
-                  ? 'bg-white text-[#0F2A4A] shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'med-submenu-active'
+                  : 'text-slate-600 med-hover-text-deep'
               }`}
             >
               <Grid2x2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -481,10 +481,10 @@ export function ClinicalCaseDensityMap({
       </div>
 
       {/* 4-Column Exposure Density Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200 bg-slate-50/60">
-        <div className="p-4 sm:p-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200 bg-slate-50/60 overflow-hidden">
+        <div className="p-4 sm:p-5 luxe-metric-tile">
           <div className="text-xs text-slate-500">กลุ่มงานที่มีเวลาและเคสสูงสุด</div>
-          <div className="mt-1 text-base sm:text-lg font-bold text-[#0F2A4A] leading-snug">
+          <div className="mt-1 text-base sm:text-lg font-bold med-text-deep leading-snug">
             {summaryStats.topDept?.shortTh ?? '-'}
           </div>
           <div className="mt-1 text-xs text-slate-600 tabular-nums">
@@ -494,9 +494,9 @@ export function ClinicalCaseDensityMap({
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 border-l border-slate-200 lg:border-l-0">
+        <div className="p-4 sm:p-5 border-l border-slate-200 lg:border-l-0 luxe-metric-tile">
           <div className="text-xs text-slate-500">หอผู้ป่วยที่ปฏิบัติงานมากที่สุด</div>
-          <div className="mt-1 text-sm sm:text-base font-bold text-[#0F766E] leading-snug truncate">
+          <div className="mt-1 text-sm sm:text-base font-bold med-text-primary leading-snug truncate">
             {summaryStats.topWard?.wardName ?? 'ยังไม่มีการลงเวลา'}
           </div>
           <div className="mt-1 text-xs text-slate-600 tabular-nums">
@@ -637,15 +637,15 @@ export function ClinicalCaseDensityMap({
           {/* Color Intensity Legend */}
           <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-200 text-xs text-slate-600">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-xs bg-[#0F2A4A]" aria-hidden="true" />
+              <span className="w-3 h-3 rounded-xs med-bg-deep" aria-hidden="true" />
               <span>ความหนาแน่นสูง</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-xs bg-[#0F766E]" aria-hidden="true" />
+              <span className="w-3 h-3 rounded-xs med-bg-primary" aria-hidden="true" />
               <span>ปานกลาง</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-xs bg-[#0284C7]" aria-hidden="true" />
+              <span className="w-3 h-3 rounded-xs bg-[var(--portal-gold-mid)]" aria-hidden="true" />
               <span>เริ่มต้น</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -663,11 +663,11 @@ export function ClinicalCaseDensityMap({
           <div className="lg:col-span-5 border border-slate-200 rounded-xl p-5 space-y-4 bg-slate-50/60">
             <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-200">
               <div>
-                <div className="text-xs font-medium text-[#0F766E]">
+                <div className="text-xs font-medium med-text-accent">
                   ชั้นปีที่ {selectedRecord.yearLevel} · เกณฑ์หมุนเวียน{' '}
                   {selectedRecord.expectedWeeks} สัปดาห์
                 </div>
-                <h3 className="text-base font-semibold text-slate-900 mt-0.5">
+                <h3 className="text-base font-semibold med-text-deep mt-0.5">
                   {selectedRecord.department}
                 </h3>
                 <div className="text-xs text-slate-500">{selectedRecord.nameEn}</div>
@@ -676,7 +676,7 @@ export function ClinicalCaseDensityMap({
                 className={`text-xs font-semibold whitespace-nowrap shrink-0 ${
                   selectedRecord.densityIndex === 0
                     ? 'text-amber-800'
-                    : 'text-[#0F2A4A]'
+                    : 'med-text-primary'
                 }`}
               >
                 {selectedRecord.tierLabel}
@@ -686,13 +686,13 @@ export function ClinicalCaseDensityMap({
             {/* Department Numeric Breakdown */}
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="bg-white border border-slate-200 rounded-lg p-2.5">
-                <div className="text-base font-bold text-[#0F2A4A] tabular-nums">
+                <div className="text-base font-bold med-text-deep tabular-nums">
                   {selectedRecord.totalTimeHours} ชม.
                 </div>
                 <div className="text-[11px] text-slate-500">เวลาปฏิบัติจริง</div>
               </div>
               <div className="bg-white border border-slate-200 rounded-lg p-2.5">
-                <div className="text-base font-bold text-[#0F766E] tabular-nums">
+                <div className="text-base font-bold med-text-primary tabular-nums">
                   {selectedRecord.caseCount} เคส
                 </div>
                 <div className="text-[11px] text-slate-500">
@@ -711,7 +711,7 @@ export function ClinicalCaseDensityMap({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
                 <span className="inline-flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-[#0F2A4A]" aria-hidden="true" />
+                  <Building2 className="w-3.5 h-3.5 med-text-primary" aria-hidden="true" />
                   หอผู้ป่วยและจุดฝึกปฏิบัติงานในกลุ่มงานนี้
                 </span>
                 <span className="text-slate-500 font-normal tabular-nums">
@@ -728,7 +728,7 @@ export function ClinicalCaseDensityMap({
                     <div className="flex items-center gap-2 min-w-0">
                       <MapPin
                         className={`w-3.5 h-3.5 shrink-0 ${
-                          ward.visited ? 'text-[#0F766E]' : 'text-slate-300'
+                          ward.visited ? 'med-text-accent' : 'text-slate-300'
                         }`}
                         aria-hidden="true"
                       />
@@ -745,7 +745,7 @@ export function ClinicalCaseDensityMap({
                     <span
                       className={`font-mono tabular-nums shrink-0 ${
                         ward.visited
-                          ? 'font-semibold text-[#0F2A4A]'
+                          ? 'font-semibold med-text-primary'
                           : 'text-amber-700'
                       }`}
                     >
@@ -763,7 +763,7 @@ export function ClinicalCaseDensityMap({
               <button
                 type="button"
                 onClick={onOpenNewLogbook}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-medium med-btn-primary rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>บันทึกเคสในกลุ่มงานนี้</span>
@@ -771,7 +771,7 @@ export function ClinicalCaseDensityMap({
               <button
                 type="button"
                 onClick={() => onNavigateTab('curriculum')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-medium med-text-primary bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <span>ดูตารางเวรและข้างเตียง</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

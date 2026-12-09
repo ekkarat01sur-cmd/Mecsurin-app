@@ -65,14 +65,19 @@ const THEME_VARIANT_OPTIONS: Array<{
   swatchClass: string;
 }> = [
   {
-    id: 'sapphire_gold',
-    label: 'รอยัลแซฟไฟร์ & แชมเปญโกลด์',
-    swatchClass: 'bg-gradient-to-r from-[#031026] via-[#0B295E] to-[#E5BE53]',
+    id: 'jade_gold',
+    label: 'เขียวหยก · ขาว · ทอง (สธ.)',
+    swatchClass: 'bg-gradient-to-r from-[#02261D] via-[#007056] to-[#E5BE53]',
   },
   {
     id: 'pearl_glass',
-    label: 'กระจกไข่มุกขาวสะอาดตา',
-    swatchClass: 'bg-gradient-to-r from-white via-sky-100 to-amber-200 border border-slate-300',
+    label: 'ขาวมุกหยกบริสุทธิ์',
+    swatchClass: 'bg-gradient-to-r from-white via-emerald-100 to-amber-200 border border-slate-300',
+  },
+  {
+    id: 'sapphire_gold',
+    label: 'รอยัลแซฟไฟร์ & ทอง',
+    swatchClass: 'bg-gradient-to-r from-[#031026] via-[#0B295E] to-[#E5BE53]',
   },
   {
     id: 'obsidian_luxe',
@@ -205,8 +210,8 @@ export function AdminEntryPromoEditor({
       {/* Header Control Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5">
         <div>
-          <h3 className="text-sm sm:text-base font-semibold text-slate-900 flex items-center gap-2">
-            <Megaphone className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+          <h3 className="text-sm sm:text-base font-semibold med-text-deep flex items-center gap-2">
+            <Megaphone className="w-4 h-4 med-text-primary" aria-hidden="true" />
             <span>จัดการ Popup ประชาสัมพันธ์ก่อนเข้าหน้าแรก (วีดีโอ · รูปภาพ · ข้อความ)</span>
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -223,7 +228,7 @@ export function AdminEntryPromoEditor({
           <button
             type="button"
             onClick={() => onPreviewPopup(sanitizeEntryPromoPopupConfig(draft))}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold med-soft-chip border med-hover-soft rounded-lg cursor-pointer whitespace-nowrap"
           >
             <Eye className="w-3.5 h-3.5" aria-hidden="true" />
             <span>ดูตัวอย่าง Popup ทันที</span>
@@ -238,7 +243,7 @@ export function AdminEntryPromoEditor({
           </button>
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#091A32] hover:bg-[#0F2A4A] rounded-lg cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap"
           >
             <Check className="w-3.5 h-3.5" aria-hidden="true" />
             <span>บันทึก Popup ประชาสัมพันธ์</span>
@@ -263,7 +268,7 @@ export function AdminEntryPromoEditor({
               type="checkbox"
               checked={draft.enabled}
               onChange={(e) => setDraft((p) => ({ ...p, enabled: e.target.checked }))}
-              className="w-4 h-4 accent-[#08347A]"
+              className="w-4 h-4 med-accent-input"
             />
             <span className="text-xs font-semibold text-slate-800">
               {draft.enabled ? 'เปิดแสดง Popup ก่อนเข้าหน้าแรก' : 'ปิดการแสดง Popup ชั่วคราว'}
@@ -281,7 +286,7 @@ export function AdminEntryPromoEditor({
                 onClick={() => setDraft((p) => ({ ...p, mediaMode: opt.id }))}
                 className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
                   active
-                    ? 'border-[#08347A] bg-sky-50/70 ring-1 ring-[#08347A]'
+                    ? 'border-[var(--portal-primary)] med-bg-soft ring-1 ring-[var(--portal-primary)]'
                     : 'border-slate-200 bg-white hover:bg-slate-50'
                 }`}
               >
@@ -319,7 +324,7 @@ export function AdminEntryPromoEditor({
             <label className="block text-xs font-medium text-slate-700 mb-1">
               โทนสีหรูหราของหน้าต่าง Popup
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {THEME_VARIANT_OPTIONS.map((v) => {
                 const selected = draft.themeVariant === v.id;
                 return (
@@ -329,7 +334,7 @@ export function AdminEntryPromoEditor({
                     onClick={() => setDraft((p) => ({ ...p, themeVariant: v.id }))}
                     className={`p-2 rounded-lg border text-left transition-all cursor-pointer ${
                       selected
-                        ? 'border-[#08347A] bg-sky-50/60 ring-1 ring-[#08347A]'
+                        ? 'border-[var(--portal-primary)] med-bg-soft ring-1 ring-[var(--portal-primary)]'
                         : 'border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -350,8 +355,8 @@ export function AdminEntryPromoEditor({
         {/* Video Section */}
         <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-            <h4 className="text-xs sm:text-sm font-bold text-[#091A32] flex items-center gap-2">
-              <Film className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+            <h4 className="text-xs sm:text-sm font-bold med-text-deep flex items-center gap-2">
+              <Film className="w-4 h-4 med-text-primary" aria-hidden="true" />
               <span>2. วีดีโอประชาสัมพันธ์ (อัปโหลด MP4/WebM หรือวางลิงก์)</span>
             </h4>
             {draft.videoUrl && (
@@ -392,7 +397,7 @@ export function AdminEntryPromoEditor({
                 type="button"
                 disabled={uploadingVideo}
                 onClick={() => videoInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#08347A] hover:bg-[#0D58CF] disabled:opacity-60 rounded-lg cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium med-btn-primary disabled:opacity-60 rounded-lg cursor-pointer whitespace-nowrap"
               >
                 <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{uploadingVideo ? 'กำลังอัปโหลด...' : 'อัปโหลดวิดีโอ'}</span>
@@ -422,7 +427,7 @@ export function AdminEntryPromoEditor({
                 type="checkbox"
                 checked={Boolean(draft.videoAutoplay)}
                 onChange={(e) => setDraft((p) => ({ ...p, videoAutoplay: e.target.checked }))}
-                className="w-4 h-4 accent-[#08347A]"
+                className="w-4 h-4 med-accent-input"
               />
               <span>เล่นอัตโนมัติเมื่อเปิดหน้าเว็บ</span>
             </label>
@@ -431,7 +436,7 @@ export function AdminEntryPromoEditor({
                 type="checkbox"
                 checked={draft.videoMuted !== false}
                 onChange={(e) => setDraft((p) => ({ ...p, videoMuted: e.target.checked }))}
-                className="w-4 h-4 accent-[#08347A]"
+                className="w-4 h-4 med-accent-input"
               />
               <span>ปิดเสียงเริ่มต้น (Muted) เพื่อรองรับ Autoplay</span>
             </label>
@@ -471,8 +476,8 @@ export function AdminEntryPromoEditor({
         {/* Image Section */}
         <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-            <h4 className="text-xs sm:text-sm font-bold text-[#091A32] flex items-center gap-2">
-              <ImageIcon className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+            <h4 className="text-xs sm:text-sm font-bold med-text-deep flex items-center gap-2">
+              <ImageIcon className="w-4 h-4 med-text-primary" aria-hidden="true" />
               <span>3. รูปภาพโปสเตอร์ / ภาพประชาสัมพันธ์</span>
             </h4>
             {draft.imageUrl && (
@@ -512,7 +517,7 @@ export function AdminEntryPromoEditor({
               <button
                 type="button"
                 onClick={() => imageInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap"
               >
                 <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>อัปโหลดรูปภาพ</span>
@@ -569,7 +574,7 @@ export function AdminEntryPromoEditor({
                   }
                   className={`w-16 h-11 rounded-md overflow-hidden border-2 shrink-0 cursor-pointer transition-all ${
                     draft.imageUrl === slide.url
-                      ? 'border-[#08347A] ring-1 ring-[#08347A]'
+                      ? 'border-[var(--portal-primary)] ring-1 ring-[var(--portal-primary)]'
                       : 'border-slate-200 hover:border-slate-400'
                   }`}
                   title={slide.title}
@@ -604,8 +609,8 @@ export function AdminEntryPromoEditor({
 
       {/* 4. Text & Call-to-Action Button */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
-        <h4 className="text-xs sm:text-sm font-bold text-[#091A32] border-b border-slate-100 pb-2.5 flex items-center gap-2">
-          <Type className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+        <h4 className="text-xs sm:text-sm font-bold med-text-deep border-b border-slate-100 pb-2.5 flex items-center gap-2">
+          <Type className="w-4 h-4 med-text-primary" aria-hidden="true" />
           <span>4. ข้อความประชาสัมพันธ์และปุ่มดำเนินการ (Text & CTA)</span>
         </h4>
 
@@ -758,14 +763,14 @@ export function AdminEntryPromoEditor({
         <button
           type="button"
           onClick={() => onPreviewPopup(sanitizeEntryPromoPopupConfig(draft))}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold med-soft-chip border med-hover-soft rounded-lg cursor-pointer"
         >
           <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
           <span>ทดลองเปิดดู Popup หน้าแรก</span>
         </button>
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#091A32] hover:bg-[#0F2A4A] rounded-lg cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs sm:text-sm font-semibold med-btn-primary rounded-lg cursor-pointer"
         >
           <Check className="w-4 h-4" aria-hidden="true" />
           <span>บันทึก Popup ประชาสัมพันธ์</span>

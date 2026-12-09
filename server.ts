@@ -187,6 +187,7 @@ function sanitizeServerAvatarUrl(raw: unknown): string | undefined {
 }
 
 const VALID_PORTAL_TEMPLATES = new Set([
+  'moph_jade_luxe',
   'royal_sapphire_luxe',
   'royal_navy',
   'clinical_emerald',
@@ -218,7 +219,7 @@ function sanitizeServerSiteBranding(raw: unknown): Record<string, string> | unde
   const templateId =
     typeof src.templateId === 'string' && VALID_PORTAL_TEMPLATES.has(src.templateId)
       ? src.templateId
-      : 'royal_sapphire_luxe';
+      : 'moph_jade_luxe';
   const siteName =
     typeof src.siteName === 'string' && src.siteName.trim()
       ? src.siteName.trim().slice(0, 140)
@@ -289,11 +290,12 @@ function sanitizeServerEntryPromoPopup(raw: unknown): Record<string, unknown> | 
       ? src.mediaMode
       : 'image';
   const themeVariant =
+    src.themeVariant === 'jade_gold' ||
     src.themeVariant === 'sapphire_gold' ||
     src.themeVariant === 'pearl_glass' ||
     src.themeVariant === 'obsidian_luxe'
       ? src.themeVariant
-      : 'sapphire_gold';
+      : 'jade_gold';
   const displayFrequency =
     src.displayFrequency === 'every_visit' ||
     src.displayFrequency === 'once_per_session' ||
@@ -2494,6 +2496,8 @@ async function startServer(): Promise<void> {
   const ADMIN_ONLY_STATE_KEYS = new Set([
     'siteBranding',
     'entryPromoPopup',
+    'customExternalPages',
+    'customNavMenus',
     'orgProfile',
     'publicDocuments',
     'departments',
@@ -2521,6 +2525,8 @@ async function startServer(): Promise<void> {
   const PUBLIC_ALLOWLIST_STATE_KEYS = [
     'siteBranding',
     'entryPromoPopup',
+    'customExternalPages',
+    'customNavMenus',
     'orgProfile',
     'historyMilestones',
     'executives',
@@ -2537,6 +2543,20 @@ async function startServer(): Promise<void> {
     'researchProjects',
     'referenceMaterials',
   ] as const;
+
+  const sanitizeServerHttpUrl = (raw: unknown): string | undefined => {
+    if (typeof raw !== 'string') return undefined;
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.length > 2048) return undefined;
+    if (/^(javascript|data|vbscript|file):/i.test(trimmed)) return undefined;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined;
+      return parsed.toString();
+    } catch {
+      return undefined;
+    }
+  };
 
   app.get('/api/portal/public-state', (_req: Request, res: Response) => {
     const safeState: Record<string, unknown> = {};
@@ -2746,6 +2766,102 @@ async function startServer(): Promise<void> {
         if (sanitizedPopup) {
           nextState[key] = sanitizedPopup;
         }
+        continue;
+      }
+      if (key === 'customExternalPages' && Array.isArray(value)) {
+        nextState[key] = value
+          .slice(0, 40)
+          .map((item, idx) => {
+            if (!item || typeof item !== 'object') return null;
+            const rec = item as Record<string, unknown>;
+            const safeUrl = sanitizeServerHttpUrl(rec.externalUrl);
+            const title = typeof rec.title === 'string' ? rec.title.trim().slice(0, 160) : '';
+            if (!safeUrl || !title) return null;
+            const id =
+              typeof rec.id === 'string' && rec.id.trim()
+                ? rec.id.trim().slice(0, 64)
+                : `ext-page-${idx + 1}`;
+            const slug =
+              typeof rec.slug === 'string' && rec.slug.trim()
+                ? rec.slug
+                    .trim()
+                    .toLowerCase()
+                    .replace(/[^a-z0-9_-]+/g, '-')
+                    .slice(0, 64)
+                : id;
+            const displayMode =
+              rec.displayMode === 'embed_media' || rec.displayMode === 'portal_card'
+                ? rec.displayMode
+                : 'embed_iframe';
+            return {
+              id,
+              slug,
+              title,
+              subtitle:
+                typeof rec.subtitle === 'string' ? rec.subtitle.trim().slice(0, 220) : undefined,
+              description:
+                typeof rec.description === 'string'
+                  ? rec.description.trim().slice(0, 2000)
+                  : undefined,
+              externalUrl: safeUrl,
+              displayMode,
+              iconKey: typeof rec.iconKey === 'string' ? rec.iconKey.slice(0, 32) : 'globe',
+              isActive: rec.isActive !== false,
+              openLinkLabel:
+                typeof rec.openLinkLabel === 'string'
+                  ? rec.openLinkLabel.trim().slice(0, 80)
+                  : undefined,
+              updatedAtLabel:
+                typeof rec.updatedAtLabel === 'string'
+                  ? rec.updatedAtLabel.trim().slice(0, 60)
+                  : undefined,
+            };
+          })
+          .filter(Boolean);
+        continue;
+      }
+      if (key === 'customNavMenus' && Array.isArray(value)) {
+        const validPlacements = new Set(['header', 'submenu', 'hub', 'footer']);
+        nextState[key] = value
+          .slice(0, 40)
+          .map((item, idx) => {
+            if (!item || typeof item !== 'object') return null;
+            const rec = item as Record<string, unknown>;
+            const label = typeof rec.label === 'string' ? rec.label.trim().slice(0, 120) : '';
+            if (!label) return null;
+            const targetType = rec.targetType === 'custom_page' ? 'custom_page' : 'external_url';
+            const safeUrl = sanitizeServerHttpUrl(rec.externalUrl);
+            const customPageId =
+              typeof rec.customPageId === 'string' && rec.customPageId.trim()
+                ? rec.customPageId.trim().slice(0, 64)
+                : undefined;
+            if (targetType === 'external_url' && !safeUrl) return null;
+            if (targetType === 'custom_page' && !customPageId) return null;
+            const placements = Array.isArray(rec.placements)
+              ? rec.placements.filter((p): p is string => typeof p === 'string' && validPlacements.has(p))
+              : ['submenu'];
+            return {
+              id:
+                typeof rec.id === 'string' && rec.id.trim()
+                  ? rec.id.trim().slice(0, 64)
+                  : `nav-ext-${idx + 1}`,
+              label,
+              subtitle:
+                typeof rec.subtitle === 'string' ? rec.subtitle.trim().slice(0, 180) : undefined,
+              targetType,
+              externalUrl: targetType === 'external_url' ? safeUrl : undefined,
+              customPageId: targetType === 'custom_page' ? customPageId : undefined,
+              openInNewTab: rec.openInNewTab !== false,
+              placements: placements.length > 0 ? placements : ['submenu'],
+              iconKey: typeof rec.iconKey === 'string' ? rec.iconKey.slice(0, 32) : 'globe',
+              isActive: rec.isActive !== false,
+              orderIndex:
+                typeof rec.orderIndex === 'number' && Number.isFinite(rec.orderIndex)
+                  ? rec.orderIndex
+                  : idx + 1,
+            };
+          })
+          .filter(Boolean);
         continue;
       }
       if (key === 'orgProfile' && value && typeof value === 'object') {

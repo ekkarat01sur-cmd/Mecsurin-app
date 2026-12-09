@@ -131,7 +131,7 @@ function MemberPhotoEditor({
           />
           <div className="min-w-0">
             <div className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-              <Camera className="w-3.5 h-3.5 text-[#08347A]" aria-hidden="true" />
+              <Camera className="w-3.5 h-3.5 med-text-primary" aria-hidden="true" />
               <span>{label}</span>
             </div>
             <div className="text-[11px] text-slate-500">
@@ -155,7 +155,7 @@ function MemberPhotoEditor({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-md cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium med-btn-primary rounded-md cursor-pointer"
           >
             <Upload className="w-3 h-3" aria-hidden="true" />
             <span>อัปโหลดรูป</span>
@@ -198,7 +198,7 @@ function MemberPhotoEditor({
               }}
               className={`inline-flex items-center gap-1 px-2 py-1 text-[10px] font-medium rounded-md border cursor-pointer transition-colors ${
                 photoUrl === preset.url
-                  ? 'bg-[#08347A] text-white border-[#08347A]'
+                  ? 'med-submenu-active border-transparent'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
               }`}
               title={preset.label}
@@ -918,11 +918,11 @@ export function AuthPortalModal({
   if (!isOpen) return null;
 
   const cardBody = (
-      <div className={embedded ? 'bg-white border border-slate-200 rounded-xl w-full flex flex-col overflow-hidden' : 'bg-white border border-slate-200 rounded-xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden'}>
+      <div className={embedded ? 'clinical-surface rounded-xl w-full flex flex-col overflow-hidden' : 'bg-white border med-border-soft rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden'}>
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 bg-slate-50">
+        <div className={embedded ? 'px-6 py-4 border-b med-soft-divider flex items-center justify-between gap-4 med-bg-soft' : 'med-modal-header px-6 py-4 flex items-center justify-between gap-4'}>
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden p-0.5">
+            <div className="w-10 h-10 rounded-lg bg-white border med-border-soft flex items-center justify-center shrink-0 overflow-hidden p-0.5">
               {logoUrl ? (
                 <img src={logoUrl} alt={siteShortName} className="w-full h-full object-contain" />
               ) : (
@@ -932,10 +932,10 @@ export function AuthPortalModal({
               )}
             </div>
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-slate-900 truncate">
+              <h2 className={`text-lg font-semibold truncate ${embedded ? 'med-text-deep' : 'text-white'}`}>
                 ระบบบัญชีผู้ใช้งานรายบุคคล (Username / Password) · {siteShortName}
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className={`text-xs mt-0.5 ${embedded ? 'text-slate-600' : 'text-white/80'}`}>
                 {authUser
                   ? `เข้าสู่ระบบในนาม ${authUser.displayName} (${authUser.username})`
                   : 'เข้าสู่ระบบด้วย Username และ Password รายบุคคลสำหรับนักศึกษาแพทย์ อาจารย์แพทย์ นักวิชาการรายวิชา และแอดมิน'}
@@ -948,22 +948,23 @@ export function AuthPortalModal({
               type="button"
               onClick={onClose}
               aria-label="ปิดหน้าต่าง"
-              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 cursor-pointer shrink-0"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-white/90 hover:bg-white/10 cursor-pointer shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
           )}
         </div>
+        {!embedded && <div className="med-gold-hairline" aria-hidden="true" />}
 
         {/* Sub-nav tabs */}
-        <div className="px-6 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center gap-2">
+        <div className="px-6 py-2.5 border-b med-soft-divider bg-white flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('login')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg cursor-pointer ${
               activeTab === 'login'
-                ? 'bg-[#0F2A4A] text-white'
-                : 'text-slate-700 hover:bg-slate-100'
+                ? 'med-submenu-active'
+                : 'text-slate-700 med-hover-soft'
             }`}
           >
             <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
@@ -975,8 +976,8 @@ export function AuthPortalModal({
             onClick={() => setActiveTab('forgot')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg cursor-pointer ${
               activeTab === 'forgot'
-                ? 'bg-[#0F2A4A] text-white'
-                : 'text-slate-700 hover:bg-slate-100'
+                ? 'med-submenu-active'
+                : 'text-slate-700 med-hover-soft'
             }`}
           >
             <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -989,8 +990,8 @@ export function AuthPortalModal({
               onClick={() => setActiveTab('manage')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg cursor-pointer ${
                 activeTab === 'manage'
-                  ? 'bg-[#0F2A4A] text-white'
-                  : 'text-slate-700 hover:bg-slate-100'
+                  ? 'med-submenu-active'
+                  : 'text-slate-700 med-hover-soft'
               }`}
             >
               <Users className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1009,8 +1010,8 @@ export function AuthPortalModal({
               onClick={() => setActiveTab('password')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg cursor-pointer ${
                 activeTab === 'password'
-                  ? 'bg-[#0F2A4A] text-white'
-                  : 'text-slate-700 hover:bg-slate-100'
+                  ? 'med-submenu-active'
+                  : 'text-slate-700 med-hover-soft'
               }`}
             >
               <Lock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1025,10 +1026,10 @@ export function AuthPortalModal({
               {!adminConfigured && (
                 <form
                   onSubmit={handleFirstRunAdminSetup}
-                  className="p-5 bg-teal-50/70 border border-teal-200 rounded-xl space-y-4"
+                  className="p-5 med-soft-panel rounded-xl space-y-4"
                 >
                   <div>
-                    <div className="text-xs font-semibold text-[#0F766E]">
+                    <div className="text-xs font-semibold med-text-primary">
                       ตั้งค่าความปลอดภัยเริ่มต้น (First-Run Administrator Setup)
                     </div>
                     <h3 className="text-base font-semibold text-slate-900 mt-0.5">
@@ -1077,7 +1078,7 @@ export function AuthPortalModal({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-[#0F766E] rounded-lg hover:bg-[#0D625B] cursor-pointer disabled:opacity-60"
+                    className="px-4 py-2 text-xs sm:text-sm font-medium med-btn-primary rounded-lg cursor-pointer disabled:opacity-60"
                   >
                     {submitting ? 'กำลังตั้งค่า...' : 'เปิดใช้งาน admin และเข้าสู่ระบบทันที'}
                   </button>
@@ -1126,7 +1127,7 @@ export function AuthPortalModal({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full py-2.5 text-sm font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer disabled:opacity-60"
+                    className="w-full py-2.5 text-sm font-medium med-btn-primary rounded-lg cursor-pointer disabled:opacity-60"
                   >
                     {submitting ? 'กำลังตรวจสอบ...' : 'เข้าสู่ระบบ'}
                   </button>
@@ -1139,7 +1140,7 @@ export function AuthPortalModal({
                         if (username.trim()) setForgotUsername(username.trim());
                         setActiveTab('forgot');
                       }}
-                      className="font-semibold text-[#0D58CF] hover:underline cursor-pointer"
+                      className="font-semibold med-text-primary hover:underline cursor-pointer"
                     >
                       แจ้งขอรีเซ็ตรหัสผ่าน →
                     </button>
@@ -1147,9 +1148,9 @@ export function AuthPortalModal({
                 </form>
 
                 {/* Directory Username Lookup */}
-                <div className="lg:col-span-7 border border-slate-200 rounded-xl overflow-hidden">
-                  <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-xs font-semibold text-slate-800">
+                <div className="lg:col-span-7 border med-border-soft rounded-xl overflow-hidden">
+                  <div className="px-4 py-3 med-bg-soft border-b med-soft-divider flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-semibold med-text-deep">
                       ทำเนียบ Username ประจำบุคคล (คลิกเพื่อกรอก Username)
                     </div>
                     <select
@@ -1170,7 +1171,7 @@ export function AuthPortalModal({
                         key={item.username}
                         type="button"
                         onClick={() => setUsername(item.username)}
-                        className="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center justify-between gap-3 cursor-pointer"
+                        className="w-full px-4 py-2.5 text-left med-hover-soft flex items-center justify-between gap-3 cursor-pointer"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <StudentAvatar
@@ -1191,7 +1192,7 @@ export function AuthPortalModal({
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="font-mono text-xs font-semibold text-[#0F2A4A]">
+                          <div className="font-mono text-xs font-semibold med-text-deep">
                             {item.username}
                           </div>
                           <div className="text-[11px]">
@@ -1213,10 +1214,10 @@ export function AuthPortalModal({
           {activeTab === 'forgot' && (
             <form
               onSubmit={handleRequestPasswordReset}
-              className="max-w-lg mx-auto bg-slate-50 border border-slate-200 rounded-xl p-6 space-y-4"
+              className="max-w-lg mx-auto med-soft-panel rounded-xl p-6 space-y-4"
             >
               <div className="space-y-1">
-                <div className="text-xs font-semibold text-[#0284C7]">
+                <div className="text-xs font-semibold med-text-primary">
                   Self-Service Password Reset Request
                 </div>
                 <h3 className="text-base font-semibold text-slate-900">
@@ -1277,7 +1278,7 @@ export function AuthPortalModal({
                 <button
                   type="submit"
                   disabled={forgotSubmitting}
-                  className="px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer disabled:opacity-60"
+                  className="px-5 py-2.5 text-xs sm:text-sm font-semibold med-btn-primary rounded-lg cursor-pointer disabled:opacity-60"
                 >
                   {forgotSubmitting ? 'กำลังส่งคำขอ...' : 'ส่งคำขอรีเซ็ตรหัสผ่าน'}
                 </button>
@@ -1301,7 +1302,7 @@ export function AuthPortalModal({
                         <div className="min-w-0 space-y-0.5">
                           <div className="font-semibold text-slate-900">
                             {reqItem.displayName}{' '}
-                            <span className="font-mono text-[#08347A]">@{reqItem.username}</span>
+                            <span className="font-mono med-text-primary">@{reqItem.username}</span>
                           </div>
                           <div className="text-[11px] text-slate-600">
                             ช่องทางติดต่อ: {reqItem.contactNote}
@@ -1311,7 +1312,7 @@ export function AuthPortalModal({
                           <button
                             type="button"
                             onClick={() => void handleIssueAndResolveReset(reqItem)}
-                            className="px-3 py-1.5 text-[11px] font-semibold text-white bg-[#0F766E] hover:bg-[#0D625B] rounded-md cursor-pointer whitespace-nowrap"
+                            className="px-3 py-1.5 text-[11px] font-semibold med-btn-primary rounded-md cursor-pointer whitespace-nowrap"
                           >
                             ออกรหัสใหม่ + ปิดคำขอ
                           </button>
@@ -1334,10 +1335,10 @@ export function AuthPortalModal({
               )}
 
               {/* Batch Issuance Strip */}
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="p-4 med-soft-panel rounded-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
                   <div className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-[#0F766E]" aria-hidden="true" />
+                    <ShieldCheck className="w-4 h-4 med-text-primary" aria-hidden="true" />
                     ออก Username / Password ทั้งกลุ่ม (Batch Credential Generator)
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -1349,14 +1350,14 @@ export function AuthPortalModal({
                   <button
                     type="button"
                     onClick={() => void handleBatchIssue('student')}
-                    className="px-3 py-1.5 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
+                    className="px-3 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                   >
                     ออกรหัสให้นักศึกษาที่ยังไม่มีรหัส
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleBatchIssue('faculty')}
-                    className="px-3 py-1.5 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
+                    className="px-3 py-1.5 text-xs font-medium med-text-deep bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     ออกรหัสให้อาจารย์แพทย์
                   </button>
@@ -1364,7 +1365,7 @@ export function AuthPortalModal({
                     <button
                       type="button"
                       onClick={() => void handleBatchIssue('course_officer')}
-                      className="px-3 py-1.5 text-xs font-medium text-[#0F766E] bg-white border border-teal-300 rounded-lg hover:bg-teal-50 cursor-pointer whitespace-nowrap shrink-0"
+                      className="px-3 py-1.5 text-xs font-medium med-soft-chip border med-border-soft rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                     >
                       ออกรหัสให้นักวิชาการรายวิชา
                     </button>
@@ -1385,7 +1386,7 @@ export function AuthPortalModal({
 
               {/* Issued Credentials Slips */}
               {issuedSlips.length > 0 && (
-                <div className="border border-teal-200 bg-teal-50/40 rounded-xl p-4 space-y-3">
+                <div className="med-soft-panel rounded-xl p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-xs font-semibold text-slate-900">
                       ใบแจ้ง Username / Password ที่ออกล่าสุด ({issuedSlips.length} บัญชี — แสดงครั้งเดียวเพื่อความปลอดภัย)
@@ -1393,7 +1394,7 @@ export function AuthPortalModal({
                     <button
                       type="button"
                       onClick={handleExportSlipsCsv}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-text-deep bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       ส่งออก CSV แจกจ่าย
@@ -1412,7 +1413,7 @@ export function AuthPortalModal({
                           <div className="font-mono text-slate-700">
                             User: <span className="font-bold">{slip.username}</span>
                           </div>
-                          <div className="font-mono text-[#0F766E]">
+                          <div className="font-mono med-text-primary">
                             Pass: <span className="font-bold">{slip.temporaryPassword}</span>
                           </div>
                         </div>
@@ -1420,7 +1421,7 @@ export function AuthPortalModal({
                           type="button"
                           onClick={() => handleCopySlip(slip)}
                           aria-label={`คัดลอกรหัสผ่านของ ${slip.username}`}
-                          className="p-1.5 text-slate-500 hover:text-[#0F2A4A] cursor-pointer shrink-0"
+                          className="p-1.5 text-slate-500 med-hover-text-deep cursor-pointer shrink-0"
                         >
                           {copiedKey === slip.username ? (
                             <Check className="w-4 h-4 text-emerald-700" />
@@ -1435,11 +1436,11 @@ export function AuthPortalModal({
               )}
 
               {/* Bulk CSV Account Import Card */}
-              <div className="border border-sky-200 bg-sky-50/40 rounded-xl p-4 space-y-3">
+              <div className="med-soft-panel rounded-xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-                      <FileSpreadsheet className="w-4 h-4 text-[#08347A]" aria-hidden="true" />
+                      <FileSpreadsheet className="w-4 h-4 med-text-primary" aria-hidden="true" />
                       นำเข้าบัญชีผู้ใช้และออกรหัสผ่านจาก CSV (Bulk Member Import)
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5">
@@ -1450,7 +1451,7 @@ export function AuthPortalModal({
                     <button
                       type="button"
                       onClick={handleDownloadSampleAccountCsv}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-text-deep bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       ดาวน์โหลด CSV ตัวอย่าง
@@ -1458,7 +1459,7 @@ export function AuthPortalModal({
                     <button
                       type="button"
                       onClick={() => setShowCsvPanel((v) => !v)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                       {showCsvPanel ? 'ซ่อนแผงนำเข้า CSV' : 'เลือกไฟล์ CSV นำเข้า'}
@@ -1467,7 +1468,7 @@ export function AuthPortalModal({
                 </div>
 
                 {showCsvPanel && (
-                  <div className="pt-2 border-t border-sky-200/80 space-y-3">
+                  <div className="pt-2 border-t med-soft-divider space-y-3">
                     <input
                       ref={csvAccountFileRef}
                       type="file"
@@ -1493,7 +1494,7 @@ export function AuthPortalModal({
                       <button
                         type="button"
                         onClick={() => csvAccountFileRef.current?.click()}
-                        className="px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 border border-sky-200 rounded-md hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
+                        className="px-3 py-1.5 text-xs font-medium med-soft-chip border med-border-soft rounded-md cursor-pointer whitespace-nowrap shrink-0"
                       >
                         อัปโหลดไฟล์ .csv
                       </button>
@@ -1523,7 +1524,7 @@ export function AuthPortalModal({
                             <tbody className="divide-y divide-slate-200">
                               {csvImportRows.slice(0, 20).map((row, idx) => (
                                 <tr key={`${row.username}-${idx}`}>
-                                  <td className="py-1.5 px-3 font-mono font-semibold text-[#0F2A4A]">
+                                  <td className="py-1.5 px-3 font-mono font-semibold med-text-deep">
                                     {row.username}
                                   </td>
                                   <td className="py-1.5 px-3 text-slate-900">{row.displayName}</td>
@@ -1531,7 +1532,7 @@ export function AuthPortalModal({
                                   <td className="py-1.5 px-3 text-slate-500">
                                     {row.studentId || row.department || '-'}
                                   </td>
-                                  <td className="py-1.5 px-3 font-mono text-[#0F766E]">
+                                  <td className="py-1.5 px-3 font-mono med-text-primary">
                                     {row.customPassword ? 'กำหนดเอง' : 'สุ่มอัตโนมัติ'}
                                   </td>
                                 </tr>
@@ -1555,7 +1556,7 @@ export function AuthPortalModal({
                             type="button"
                             disabled={csvImporting}
                             onClick={() => void handleExecuteCsvAccountImport()}
-                            className="px-4 py-1.5 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0D625B] rounded-lg cursor-pointer disabled:opacity-60"
+                            className="px-4 py-1.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer disabled:opacity-60"
                           >
                             {csvImporting
                               ? 'กำลังสร้างบัญชี...'
@@ -1574,7 +1575,7 @@ export function AuthPortalModal({
                 className="border border-slate-200 rounded-xl p-4 space-y-3 bg-white"
               >
                 <div className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
-                  <UserPlus className="w-4 h-4 text-[#0F2A4A]" aria-hidden="true" />
+                  <UserPlus className="w-4 h-4 med-text-primary" aria-hidden="true" />
                   เพิ่มสมาชิกใหม่และข้อมูลส่วนตัวครบถ้วน (Create Member)
                 </div>
 
@@ -1701,7 +1702,7 @@ export function AuthPortalModal({
                   />
                   <button
                     type="submit"
-                    className="px-3 py-2 text-xs font-semibold text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap"
+                    className="px-3 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap"
                   >
                     เพิ่มสมาชิกและออกรหัส
                   </button>
@@ -1716,7 +1717,7 @@ export function AuthPortalModal({
 
               {/* Existing User Directory */}
               <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="px-4 py-3 med-bg-soft border-b med-soft-divider flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="relative flex-1 max-w-xs">
                     <Search
                       className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
@@ -1766,14 +1767,14 @@ export function AuthPortalModal({
                                 <span className="font-semibold text-slate-900">
                                   {u.displayName}
                                 </span>
-                                <span className="font-mono text-[#0F766E]">@{u.username}</span>
+                                <span className="font-mono med-text-primary">@{u.username}</span>
                                 {u.studentId && (
                                   <span className="font-mono text-[11px] text-slate-500">
                                     รหัส {u.studentId}
                                   </span>
                                 )}
                                 {u.licenseOrCode && (
-                                  <span className="font-mono text-[11px] text-[#08347A]">
+                                  <span className="font-mono text-[11px] med-text-deep">
                                     [{u.licenseOrCode}]
                                   </span>
                                 )}
@@ -1789,7 +1790,7 @@ export function AuthPortalModal({
                                 {u.department ? ` · ${u.department}` : ''}
                                 {u.affiliation ? ` · ${u.affiliation}` : ''}
                                 {u.assignedCourseCodes && u.assignedCourseCodes.length > 0 && (
-                                  <span className="font-mono text-[#0F2A4A]">
+                                  <span className="font-mono med-text-deep">
                                     {' '}· วิชา: {u.assignedCourseCodes.join(', ')}
                                   </span>
                                 )}
@@ -1829,7 +1830,7 @@ export function AuthPortalModal({
                             <button
                               type="button"
                               onClick={() => void handleIssueCredential(u.username)}
-                              className="px-2.5 py-1 text-xs font-medium text-[#0F2A4A] bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer whitespace-nowrap"
+                              className="px-2.5 py-1 text-xs font-medium med-soft-chip border med-border-soft rounded-md cursor-pointer whitespace-nowrap"
                             >
                               {u.hasPasswordSet ? 'รีเซ็ตรหัสผ่าน' : 'ออกรหัสผ่าน'}
                             </button>
@@ -2065,7 +2066,7 @@ export function AuthPortalModal({
                               <button
                                 type="submit"
                                 disabled={savingEdit}
-                                className="inline-flex items-center justify-center gap-1 px-4 py-1.5 text-xs font-semibold text-white bg-[#0D9488] hover:bg-[#0F766E] rounded-md cursor-pointer whitespace-nowrap disabled:opacity-60"
+                                className="inline-flex items-center justify-center gap-1 px-4 py-1.5 text-xs font-semibold med-btn-primary rounded-md cursor-pointer whitespace-nowrap disabled:opacity-60"
                               >
                                 <Save className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>{savingEdit ? 'กำลังบันทึก...' : 'บันทึกการแก้ไขทั้งหมด'}</span>
@@ -2084,7 +2085,7 @@ export function AuthPortalModal({
           {activeTab === 'password' && authUser && (
             <form
               onSubmit={handleChangeOwnPassword}
-              className="max-w-md mx-auto bg-slate-50 border border-slate-200 rounded-xl p-6 space-y-4"
+              className="max-w-md mx-auto med-soft-panel rounded-xl p-6 space-y-4"
             >
               <h3 className="text-base font-semibold text-slate-900">
                 เปลี่ยนรหัสผ่านส่วนตัว ({authUser.username})
@@ -2120,7 +2121,7 @@ export function AuthPortalModal({
               )}
               <button
                 type="submit"
-                className="w-full py-2.5 text-sm font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer"
+                className="w-full py-2.5 text-sm font-medium med-btn-primary rounded-lg cursor-pointer"
               >
                 บันทึกรหัสผ่านใหม่
               </button>
@@ -2136,7 +2137,7 @@ export function AuthPortalModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="ระบบเข้าสู่ระบบและจัดการบัญชีผู้ใช้ ศพค. รพ.สุรินทร์"

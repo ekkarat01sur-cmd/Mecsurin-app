@@ -430,11 +430,11 @@ export function CourseEvaluationConfigPanel({
 
   return (
     <div className="space-y-8">
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+      <section className="clinical-surface rounded-2xl p-6 space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b med-soft-divider pb-5">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-              <ClipboardCheck className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+            <h2 className="text-lg font-semibold med-text-deep flex items-center gap-2">
+              <ClipboardCheck className="w-5 h-5 med-text-primary" aria-hidden="true" />
               กำหนดโครงสร้างแบบประเมิน เพิ่มหัวข้อประเมิน และจัดกลุ่มรวมคะแนนคิดเกรด
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -444,7 +444,7 @@ export function CourseEvaluationConfigPanel({
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             {isCourseOfficerScoped && (
-              <span className="text-xs font-medium text-[#0F766E] px-2.5 py-1.5 bg-teal-50 border border-teal-200 rounded-lg">
+              <span className="text-xs font-medium med-soft-chip px-2.5 py-1.5 border rounded-lg">
                 ขอบเขตนักวิชาการประจำวิชา: {assignedCourseCodes?.join(', ')}
               </span>
             )}
@@ -503,7 +503,7 @@ export function CourseEvaluationConfigPanel({
                     <div
                       key={formType}
                       className={`p-3.5 transition-colors flex items-start justify-between gap-3 ${
-                        isFocused ? 'bg-[#0F2A4A]/5' : 'bg-white'
+                        isFocused ? 'med-bg-soft' : 'bg-white'
                       }`}
                     >
                       <div className="flex items-start gap-3 min-w-0">
@@ -512,7 +512,7 @@ export function CourseEvaluationConfigPanel({
                           disabled={!canEditSelectedCourse}
                           onClick={() => toggleFormEnabled(formType)}
                           aria-label={`เปิด/ปิด ${meta.shortName}`}
-                          className="mt-0.5 text-[#0F2A4A] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed shrink-0"
+                          className="mt-0.5 med-text-primary disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed shrink-0"
                         >
                           {isChecked ? (
                             <CheckSquare className="w-4 h-4" />
@@ -524,7 +524,7 @@ export function CourseEvaluationConfigPanel({
                           <button
                             type="button"
                             onClick={() => setExpandedForm(formType)}
-                            className="text-left text-xs sm:text-sm font-semibold text-slate-900 hover:text-[#0F2A4A] cursor-pointer"
+                            className="text-left text-xs sm:text-sm font-semibold text-slate-900 med-hover-text-primary cursor-pointer"
                           >
                             {meta.shortName}
                           </button>
@@ -540,7 +540,7 @@ export function CourseEvaluationConfigPanel({
                               <span className="text-slate-400">ไม่ได้เปิดใช้ในรายวิชานี้</span>
                             )}
                             {customCount > 0 && (
-                              <span className="text-[#0F2A4A] font-sans font-semibold">
+                              <span className="med-text-deep font-sans font-semibold">
                                 (+เพิ่มเอง {customCount} ข้อ)
                               </span>
                             )}
@@ -553,8 +553,8 @@ export function CourseEvaluationConfigPanel({
                         onClick={() => setExpandedForm(formType)}
                         className={`px-2.5 py-1.5 text-[11px] font-medium rounded-md border shrink-0 cursor-pointer whitespace-nowrap ${
                           isFocused
-                            ? 'bg-[#0F2A4A] text-white border-[#0F2A4A]'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                            ? 'med-bg-deep text-white med-border-primary'
+                            : 'bg-white text-slate-700 border-slate-300 med-hover-soft'
                         }`}
                       >
                         ตั้งหัวข้อ
@@ -566,10 +566,10 @@ export function CourseEvaluationConfigPanel({
             </div>
 
             {/* Ward / Sub-rotation List */}
-            <div className="space-y-3 border border-slate-200 rounded-xl p-4 bg-slate-50/70">
+            <div className="space-y-3 med-soft-panel rounded-xl p-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4 text-[#0F2A4A]" aria-hidden="true" />
+                <h3 className="text-sm font-semibold med-text-deep flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 med-text-primary" aria-hidden="true" />
                   รายชื่อ Ward / Sub-rotation ประจำวิชา
                 </h3>
                 <span className="text-xs text-slate-500 tabular-nums">
@@ -609,7 +609,7 @@ export function CourseEvaluationConfigPanel({
                   />
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     เพิ่ม
@@ -620,13 +620,13 @@ export function CourseEvaluationConfigPanel({
           </div>
 
           {/* Right: Topic/Item Checklist + Custom Topic Builder + Per-Topic Grade Target */}
-          <div className="lg:col-span-7 border border-slate-200 rounded-xl overflow-hidden bg-white">
-            <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="lg:col-span-7 border med-border-soft rounded-xl overflow-hidden bg-white">
+            <div className="px-5 py-4 med-bg-soft border-b med-soft-divider flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-mono text-[#0F2A4A] font-semibold">
+                <div className="text-xs font-mono med-text-primary font-semibold">
                   {config.courseCode} · {FORM_METADATA[expandedForm].shortName}
                 </div>
-                <h3 className="text-sm font-semibold text-slate-900 mt-0.5">
+                <h3 className="text-sm font-semibold med-text-deep mt-0.5">
                   2. เลือก / เพิ่มหัวข้อประเมิน และเลือกกลุ่มคะแนนที่ใช้คิดเกรด
                 </h3>
               </div>
@@ -639,7 +639,7 @@ export function CourseEvaluationConfigPanel({
                   <button
                     type="button"
                     onClick={() => handleSelectAllItems(expandedForm)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium med-text-deep bg-white border med-border-soft rounded-lg med-hover-soft cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <RotateCcw className="w-3 h-3" aria-hidden="true" />
                     เลือกครบทุกข้อ
@@ -658,10 +658,10 @@ export function CourseEvaluationConfigPanel({
             {canEditSelectedCourse && (
               <form
                 onSubmit={handleAddCustomTopic}
-                className="px-5 py-4 bg-[#0F2A4A]/[0.03] border-b border-slate-200 space-y-3"
+                className="px-5 py-4 med-bg-soft border-b med-soft-divider space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#0F2A4A] flex items-center gap-1.5">
+                  <span className="text-xs font-semibold med-text-deep flex items-center gap-1.5">
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     เพิ่มหัวข้อประเมินใหม่ใน {FORM_METADATA[expandedForm].shortName}
                   </span>
@@ -697,7 +697,7 @@ export function CourseEvaluationConfigPanel({
                           type="checkbox"
                           checked={newTopicAllowNa}
                           onChange={(e) => setNewTopicAllowNa(e.target.checked)}
-                          className="w-3.5 h-3.5 accent-[#0F2A4A]"
+                          className="w-3.5 h-3.5 med-accent-input"
                         />
                         <span>Rubric 4–10 (มี N/A)</span>
                       </label>
@@ -717,7 +717,7 @@ export function CourseEvaluationConfigPanel({
                     )}
                     <button
                       type="submit"
-                      className="px-3 py-2 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0 ml-auto"
+                      className="px-3 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0 ml-auto"
                     >
                       + เพิ่มหัวข้อ
                     </button>
@@ -750,7 +750,7 @@ export function CourseEvaluationConfigPanel({
                         disabled={!canEditSelectedCourse}
                         checked={checked}
                         onChange={() => toggleItemEnabled(expandedForm, item.id)}
-                        className="mt-0.5 w-4 h-4 accent-[#0F2A4A] shrink-0"
+                        className="mt-0.5 w-4 h-4 med-accent-input shrink-0"
                       />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
@@ -760,7 +760,7 @@ export function CourseEvaluationConfigPanel({
                             </span>
                           )}
                           {item.isCustom && (
-                            <span className="text-[11px] font-semibold text-[#0F766E]">
+                            <span className="text-[11px] font-semibold med-text-primary">
                               [หัวข้อเพิ่มเอง]
                             </span>
                           )}
@@ -786,7 +786,7 @@ export function CourseEvaluationConfigPanel({
                           }
                           className={`px-2 py-1 text-[11px] rounded-md border max-w-[185px] disabled:bg-slate-100 ${
                             isRemapped
-                              ? 'bg-teal-50 border-teal-300 text-[#0F766E] font-medium'
+                              ? 'med-soft-chip font-medium'
                               : 'bg-white border-slate-300 text-slate-700'
                           }`}
                         >
@@ -830,11 +830,11 @@ export function CourseEvaluationConfigPanel({
         </div>
 
         {/* Section 3: Custom Combined Grade Groups Builder */}
-        <div className="pt-4 border-t border-slate-200 space-y-5">
+        <div className="pt-4 border-t med-soft-divider space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                <Layers className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+              <h3 className="text-base font-semibold med-text-deep flex items-center gap-2">
+                <Layers className="w-5 h-5 med-text-primary" aria-hidden="true" />
                 3. จัดกลุ่มรวมคะแนนหัวข้อข้ามแบบฟอร์มเพื่อคิดเกรด ({config.courseCode})
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -868,11 +868,11 @@ export function CourseEvaluationConfigPanel({
                     return (
                       <div
                         key={grp.id}
-                        className="border border-slate-200 rounded-xl p-4 bg-white space-y-3"
+                        className="border med-border-soft rounded-xl p-4 bg-white space-y-3"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <div className="text-sm font-semibold text-slate-900">
+                            <div className="text-sm font-semibold med-text-deep">
                               {grp.name}
                             </div>
                             {grp.description && (
@@ -880,7 +880,7 @@ export function CourseEvaluationConfigPanel({
                                 {grp.description}
                               </div>
                             )}
-                            <div className="text-[11px] font-mono text-[#0F766E] mt-1 tabular-nums">
+                            <div className="text-[11px] font-mono med-text-primary mt-1 tabular-nums">
                               รวม {grp.includedItemIds.length} หัวข้อข้ามแบบฟอร์ม
                             </div>
                           </div>
@@ -922,9 +922,9 @@ export function CourseEvaluationConfigPanel({
                             return (
                               <span
                                 key={tk}
-                                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] bg-slate-100 text-slate-800 rounded-md border border-slate-200"
+                                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] med-bg-soft text-slate-800 rounded-md border med-border-soft"
                               >
-                                <span className="font-mono text-[#0F2A4A] font-semibold">
+                                <span className="font-mono med-text-primary font-semibold">
                                   {FORM_METADATA[found.formType].shortName.split(' ')[0]}
                                 </span>
                                 <span className="truncate max-w-[180px]">{found.label}</span>
@@ -940,7 +940,7 @@ export function CourseEvaluationConfigPanel({
                               onClick={() =>
                                 setEditingGroupTopicsId(isEditingTopics ? null : grp.id)
                               }
-                              className="text-xs font-medium text-[#0F2A4A] hover:underline cursor-pointer"
+                              className="text-xs font-medium med-text-primary hover:underline cursor-pointer"
                             >
                               {isEditingTopics
                                 ? 'ซ่อนรายการเลือกหัวข้อ'
@@ -954,7 +954,7 @@ export function CourseEvaluationConfigPanel({
                                   if (items.length === 0) return null;
                                   return (
                                     <div key={ft} className="space-y-1">
-                                      <div className="text-[11px] font-semibold text-[#0F2A4A]">
+                                      <div className="text-[11px] font-semibold med-text-deep">
                                         {FORM_METADATA[ft].shortName}
                                       </div>
                                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
@@ -976,7 +976,7 @@ export function CourseEvaluationConfigPanel({
                                                     topic.topicKey
                                                   )
                                                 }
-                                                className="mt-0.5 w-3.5 h-3.5 accent-[#0F2A4A]"
+                                                className="mt-0.5 w-3.5 h-3.5 med-accent-input"
                                               />
                                               <span className="leading-snug">{topic.label}</span>
                                             </label>
@@ -1001,9 +1001,9 @@ export function CourseEvaluationConfigPanel({
             {canEditSelectedCourse && (
               <form
                 onSubmit={handleCreateGradeGroup}
-                className="lg:col-span-6 border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-3.5"
+                className="lg:col-span-6 med-soft-panel rounded-xl p-4 space-y-3.5"
               >
-                <div className="text-xs font-semibold text-slate-900">
+                <div className="text-xs font-semibold med-text-deep">
                   สร้างกลุ่มคะแนนรวมใหม่ (ดึงหัวข้อจากหลายแบบประเมินมารวมคิดเกรด)
                 </div>
 
@@ -1071,7 +1071,7 @@ export function CourseEvaluationConfigPanel({
                       if (items.length === 0) return null;
                       return (
                         <div key={ft} className="space-y-1">
-                          <div className="text-[11px] font-semibold text-[#0F2A4A] border-b border-slate-100 pb-0.5">
+                          <div className="text-[11px] font-semibold med-text-deep border-b border-slate-100 pb-0.5">
                             {FORM_METADATA[ft].shortName}
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
@@ -1086,12 +1086,12 @@ export function CourseEvaluationConfigPanel({
                                     type="checkbox"
                                     checked={checked}
                                     onChange={() => handleToggleNewGroupTopic(topic.topicKey)}
-                                    className="mt-0.5 w-3.5 h-3.5 accent-[#0F2A4A] shrink-0"
+                                    className="mt-0.5 w-3.5 h-3.5 med-accent-input shrink-0"
                                   />
                                   <span className="leading-snug">
                                     {topic.label}{' '}
                                     {topic.isCustom && (
-                                      <span className="text-[#0F766E] font-medium">(เพิ่มเอง)</span>
+                                      <span className="med-text-primary font-medium">(เพิ่มเอง)</span>
                                     )}
                                   </span>
                                 </label>
@@ -1108,7 +1108,7 @@ export function CourseEvaluationConfigPanel({
                   <button
                     type="submit"
                     disabled={!newGroupName.trim() || newGroupSelectedTopics.length === 0}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium med-btn-primary rounded-lg disabled:opacity-50 cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     สร้างกลุ่มรวมคะแนนเพื่อคิดเกรด

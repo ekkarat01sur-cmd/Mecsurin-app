@@ -131,7 +131,7 @@ export function HeroCoverShowcase({ orgProfile, siteBranding }: HeroCoverShowcas
                 isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
               } ${
                 slide.isArchitecturalCutout
-                  ? 'bg-[linear-gradient(180deg,#7CBCEB_0%,#C8E7FC_22%,#EFF7FE_36%,#FFFFFF_46%)]'
+                  ? 'bg-[linear-gradient(180deg,#CBEBE0_0%,#E6F6F0_24%,#F7FBF9_42%,#FFFFFF_56%)]'
                   : 'bg-slate-900'
               }`}
             >
@@ -171,7 +171,7 @@ export function HeroCoverShowcase({ orgProfile, siteBranding }: HeroCoverShowcas
             onClick={() => setIsPaused((prev) => !prev)}
             aria-label={isPaused ? 'เล่นภาพปกอัตโนมัติ' : 'หยุดภาพปกชั่วคราว'}
             title={isPaused ? 'เล่นภาพปกอัตโนมัติ' : 'หยุดภาพปกชั่วคราว'}
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-950/60 hover:bg-slate-950/85 text-white border border-amber-200/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[var(--portal-deep)]/70 hover:bg-[var(--portal-deep)]/95 text-white border border-amber-200/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md transition-colors cursor-pointer"
           >
             {isPaused ? (
               <Play className="w-4 h-4" aria-hidden="true" />
@@ -184,14 +184,14 @@ export function HeroCoverShowcase({ orgProfile, siteBranding }: HeroCoverShowcas
             onClick={() => setLightboxOpen(true)}
             aria-label="ขยายดูภาพหน้าปกขนาดเต็ม"
             title="ขยายดูภาพเต็ม"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-950/60 hover:bg-slate-950/85 text-white border border-amber-200/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[var(--portal-deep)]/70 hover:bg-[var(--portal-deep)]/95 text-white border border-amber-200/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-md transition-colors cursor-pointer"
           >
             <Expand className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Measured Bottom Contrast Scrim with Caption + Thumbnail Strip */}
-        <div className="absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-slate-950/95 via-slate-950/72 to-transparent pt-14 pb-4 px-4 sm:px-6 text-white">
+        <div className="absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-[var(--portal-deep)]/95 via-[var(--portal-deep)]/72 to-transparent pt-14 pb-4 px-4 sm:px-6 text-white">
           <div className="flex flex-col gap-3">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div className="min-w-0 space-y-0.5">
@@ -255,8 +255,8 @@ export function HeroCoverShowcase({ orgProfile, siteBranding }: HeroCoverShowcas
                         : 'border-white/30 opacity-70 hover:opacity-100 hover:border-white/75'
                     } ${
                       slide.isArchitecturalCutout
-                        ? 'bg-[linear-gradient(180deg,#7CBCEB_0%,#D9EEFC_38%,#FFFFFF_55%)]'
-                        : 'bg-slate-800'
+                        ? 'bg-[linear-gradient(180deg,#CBEBE0_0%,#E6F6F0_40%,#FFFFFF_62%)]'
+                        : 'med-bg-deep'
                     }`}
                   >
                     <ResilientImage
@@ -277,7 +277,7 @@ export function HeroCoverShowcase({ orgProfile, siteBranding }: HeroCoverShowcas
       {/* Fullscreen Lightbox Modal */}
       {lightboxOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-sm flex flex-col justify-between p-4 sm:p-6"
+          className="fixed inset-0 z-50 luxe-modal-backdrop flex flex-col justify-between p-4 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-label={activeSlide.title}
@@ -316,7 +316,7 @@ export function HeroCoverShowcase({ orgProfile, siteBranding }: HeroCoverShowcas
             <div
               className={`max-w-5xl max-h-full rounded-xl overflow-hidden shadow-2xl border border-white/15 ${
                 activeSlide.isArchitecturalCutout
-                  ? 'bg-[linear-gradient(180deg,#7CBCEB_0%,#C8E7FC_24%,#EFF7FE_38%,#FFFFFF_48%)]'
+                  ? 'bg-[linear-gradient(180deg,#CBEBE0_0%,#E6F6F0_24%,#F7FBF9_42%,#FFFFFF_56%)]'
                   : 'bg-slate-900'
               }`}
             >

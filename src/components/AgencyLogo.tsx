@@ -32,7 +32,7 @@ export function AgencyLogo({
 
   return (
     <div
-      className={`inline-flex items-center justify-center shrink-0 bg-white/95 border border-sky-200/70 shadow-[0_4px_14px_-2px_rgba(56,189,248,0.35)] overflow-hidden ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center shrink-0 bg-white/95 border border-[rgba(229,193,88,0.45)] shadow-[0_4px_14px_-2px_var(--portal-shadow-tint)] overflow-hidden ${SIZE_CLASSES[size]} ${className}`}
     >
       {hasError ? (
         <ShieldCheck className="w-2/3 h-2/3 med-text-primary" aria-hidden="true" />

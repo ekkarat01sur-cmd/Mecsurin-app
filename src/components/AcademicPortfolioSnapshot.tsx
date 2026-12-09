@@ -85,10 +85,10 @@ function parseClockSpanHours(timeRange: string): number {
 }
 
 const DEPT_COLORS: Record<string, string> = {
-  กลุ่มงานอายุรศาสตร์: '#0F2A4A',
+  กลุ่มงานอายุรศาสตร์: 'var(--portal-deep)',
   กลุ่มงานเวชศาสตร์ฉุกเฉิน: '#D97706',
-  กลุ่มงานกุมารเวชศาสตร์: '#0F766E',
-  กลุ่มงานศัลยศาสตร์: '#1D4ED8',
+  กลุ่มงานกุมารเวชศาสตร์: 'var(--portal-primary)',
+  กลุ่มงานศัลยศาสตร์: 'var(--portal-gold-mid)',
   กลุ่มงานสูติศาสตร์_นรีเวชวิทยา: '#475569',
 };
 
@@ -208,7 +208,7 @@ export function AcademicPortfolioSnapshot({
         sublabel: `${enrichedCourses.filter((c) => c.status === 'ผ่านเกณฑ์' && c.grade === 'A').length} รายวิชา`,
         value: creditsA,
         unit: 'หน่วยกิต',
-        color: '#0F2A4A',
+        color: 'var(--portal-deep)',
       },
       {
         key: 'grade-bplus',
@@ -216,7 +216,7 @@ export function AcademicPortfolioSnapshot({
         sublabel: `${enrichedCourses.filter((c) => c.status === 'ผ่านเกณฑ์' && c.grade === 'B+').length} รายวิชา`,
         value: creditsBPlus,
         unit: 'หน่วยกิต',
-        color: '#0F766E',
+        color: 'var(--portal-primary)',
       },
       {
         key: 'grade-other',
@@ -224,7 +224,7 @@ export function AcademicPortfolioSnapshot({
         sublabel: `${enrichedCourses.filter((c) => c.status === 'ผ่านเกณฑ์' && c.grade !== 'A' && c.grade !== 'B+').length} รายวิชา`,
         value: creditsOtherPassed,
         unit: 'หน่วยกิต',
-        color: '#1D4ED8',
+        color: 'var(--portal-gold-mid)',
       },
       {
         key: 'in-progress',
@@ -279,7 +279,7 @@ export function AcademicPortfolioSnapshot({
       {
         key: 'historyTaking' as const,
         label: 'ซักประวัติ (History Taking)',
-        color: '#0F2A4A',
+        color: 'var(--portal-deep)',
       },
       {
         key: 'physicalExam' as const,
@@ -289,12 +289,12 @@ export function AcademicPortfolioSnapshot({
       {
         key: 'clinicalReasoning' as const,
         label: 'เหตุผลทางคลินิก (Clinical Reasoning)',
-        color: '#0F766E',
+        color: 'var(--portal-primary)',
       },
       {
         key: 'communication' as const,
         label: 'การสื่อสาร (Communication)',
-        color: '#1D4ED8',
+        color: 'var(--portal-gold-mid)',
       },
       {
         key: 'professionalism' as const,
@@ -389,7 +389,7 @@ export function AcademicPortfolioSnapshot({
       deptHoursMap.set(s.department, (deptHoursMap.get(s.department) ?? 0) + hrs);
     });
 
-    const deptPalette = ['#0F2A4A', '#0F766E', '#1D4ED8', '#334155'];
+    const deptPalette = ['var(--portal-deep)', 'var(--portal-primary)', 'var(--portal-gold-mid)', '#334155'];
     const completedDeptSlices: PieSliceItem[] = Array.from(deptHoursMap.entries()).map(
       ([dept, hrs], idx) => ({
         key: `dept-${dept}`,
@@ -412,7 +412,7 @@ export function AcademicPortfolioSnapshot({
         sublabel: `Conference ${conferenceHours} ชม. · Bedside ${bedsideHours} ชม.`,
         value: Math.round((conferenceHours + bedsideHours) * 10) / 10,
         unit: 'ชม.',
-        color: '#0284C7',
+        color: 'var(--portal-accent)',
       });
     }
     if (scheduledShiftHours > 0) {
@@ -473,17 +473,17 @@ export function AcademicPortfolioSnapshot({
 
   return (
     <section
-      className="bg-white border border-slate-200 rounded-xl p-6 sm:p-7 space-y-6"
+      className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-6"
       aria-label="สรุปพอร์ตโฟลิโอวิชาการและเตรียมสอบ (Academic Portfolio Snapshot)"
     >
       {/* Header & Interactive Chart Mode Switcher */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F766E]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold med-text-accent">
             <GraduationCap className="w-4 h-4" aria-hidden="true" />
             <span>ACADEMIC PORTFOLIO SNAPSHOT</span>
           </div>
-          <h2 className="text-xl font-semibold text-slate-900 mt-1">
+          <h2 className="text-xl font-semibold med-text-deep mt-1">
             สรุปสถิติท้ายรายวิชา คะแนน OSCE รวม และชั่วโมงปฏิบัติงานคลินิก
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -494,14 +494,14 @@ export function AcademicPortfolioSnapshot({
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg self-start lg:self-auto">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 med-submenu-rail rounded-lg self-start lg:self-auto">
           <button
             type="button"
             onClick={() => setChartMode('hours')}
             className={`px-3 py-2 min-h-[40px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               chartMode === 'hours'
-                ? 'bg-white text-[#0F2A4A] shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'med-submenu-active'
+                : 'text-slate-600 med-hover-text-deep'
             }`}
           >
             ชั่วโมงปฏิบัติงาน
@@ -511,8 +511,8 @@ export function AcademicPortfolioSnapshot({
             onClick={() => setChartMode('courses')}
             className={`px-3 py-2 min-h-[40px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               chartMode === 'courses'
-                ? 'bg-white text-[#0F2A4A] shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'med-submenu-active'
+                : 'text-slate-600 med-hover-text-deep'
             }`}
           >
             สถิติท้ายรายวิชา
@@ -522,8 +522,8 @@ export function AcademicPortfolioSnapshot({
             onClick={() => setChartMode('osce')}
             className={`px-3 py-2 min-h-[40px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               chartMode === 'osce'
-                ? 'bg-white text-[#0F2A4A] shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'med-submenu-active'
+                : 'text-slate-600 med-hover-text-deep'
             }`}
           >
             คะแนน OSCE รวม
@@ -532,12 +532,12 @@ export function AcademicPortfolioSnapshot({
       </div>
 
       {/* 3 Core Summary Metric Strips (End-of-Rotation, Cumulative OSCE, Clinical Hours) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 border border-slate-200 rounded-xl divide-y md:divide-y-0 md:divide-x divide-slate-200 bg-slate-50/60">
+      <div className="grid grid-cols-1 md:grid-cols-3 border border-slate-200 rounded-xl divide-y md:divide-y-0 md:divide-x divide-slate-200 bg-slate-50/60 overflow-hidden">
         {/* 1. End-of-Rotation Course Summary */}
-        <div className="p-5 space-y-2">
+        <div className="p-5 space-y-2 luxe-metric-tile">
           <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-              <BookOpen className="w-3.5 h-3.5 text-[#0F2A4A]" aria-hidden="true" />
+              <BookOpen className="w-3.5 h-3.5 med-text-primary" aria-hidden="true" />
               สถิติท้ายรายวิชา (End-of-Rotation)
             </span>
             <span className="font-mono tabular-nums">
@@ -545,7 +545,7 @@ export function AcademicPortfolioSnapshot({
             </span>
           </div>
           <div className="flex items-baseline gap-2.5">
-            <span className="text-2xl sm:text-3xl font-bold text-[#0F2A4A] tabular-nums">
+            <span className="text-2xl sm:text-3xl font-bold med-text-deep tabular-nums">
               GPAX {courseAnalytics.gpax.toFixed(2)}
             </span>
             <span className="text-xs font-semibold text-emerald-700 tabular-nums">
@@ -559,10 +559,10 @@ export function AcademicPortfolioSnapshot({
         </div>
 
         {/* 2. Cumulative OSCE Score */}
-        <div className="p-5 space-y-2">
+        <div className="p-5 space-y-2 luxe-metric-tile">
           <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-              <Award className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
+              <Award className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
               คะแนน OSCE รวม (Cumulative)
             </span>
             <span className="font-mono tabular-nums">
@@ -570,7 +570,7 @@ export function AcademicPortfolioSnapshot({
             </span>
           </div>
           <div className="flex items-baseline gap-2.5">
-            <span className="text-2xl sm:text-3xl font-bold text-[#0F766E] tabular-nums">
+            <span className="text-2xl sm:text-3xl font-bold med-text-primary tabular-nums">
               {osceAnalytics.totalStationScore}/{osceAnalytics.maxStationScore}
             </span>
             <span className="text-xs font-semibold text-slate-700 tabular-nums">
@@ -583,7 +583,7 @@ export function AcademicPortfolioSnapshot({
         </div>
 
         {/* 3. Clinical Practice Hours */}
-        <div className="p-5 space-y-2">
+        <div className="p-5 space-y-2 luxe-metric-tile">
           <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
               <Clock className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
@@ -714,8 +714,8 @@ export function AcademicPortfolioSnapshot({
         <div className="lg:col-span-5 border border-slate-200 rounded-xl p-5 space-y-4 bg-slate-50/60">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
             <div className="flex items-center gap-2">
-              <Target className="w-4 h-4 text-[#0F2A4A]" aria-hidden="true" />
-              <h3 className="text-sm font-semibold text-slate-900">
+              <Target className="w-4 h-4 med-text-primary" aria-hidden="true" />
+              <h3 className="text-sm font-semibold med-text-deep">
                 สรุปจุดเน้นเตรียมตัวสอบรายวิชาถัดไป
               </h3>
             </div>
@@ -724,7 +724,7 @@ export function AcademicPortfolioSnapshot({
           {/* Upcoming Exam Callout */}
           {osceAnalytics.upcomingExam && (
             <div className="p-3.5 bg-white border border-slate-200 rounded-lg space-y-1">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F766E]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold med-text-accent">
                 <CalendarClock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>การสอบที่กำลังจะมาถึง</span>
               </div>
@@ -765,7 +765,7 @@ export function AcademicPortfolioSnapshot({
 
             <div className="flex items-start gap-2">
               <CheckCircle2
-                className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5"
+                className="w-4 h-4 med-text-accent shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <div>
@@ -785,7 +785,7 @@ export function AcademicPortfolioSnapshot({
 
             <div className="flex items-start gap-2">
               <CheckCircle2
-                className="w-4 h-4 text-[#0F2A4A] shrink-0 mt-0.5"
+                className="w-4 h-4 med-text-primary shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <div className="tabular-nums">
@@ -818,7 +818,7 @@ export function AcademicPortfolioSnapshot({
                   generatedBy: currentStudentName,
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-semibold med-cta-primary rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span>ส่งออก Portfolio / Transcript (.pdf)</span>
@@ -827,7 +827,7 @@ export function AcademicPortfolioSnapshot({
               <button
                 type="button"
                 onClick={onOpenVerifyCertificate}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-semibold text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-semibold med-soft-chip med-hover-soft border rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>ออกใบรับรอง QR Verify</span>
@@ -836,7 +836,7 @@ export function AcademicPortfolioSnapshot({
             <button
               type="button"
               onClick={() => onNavigateTab('assessment')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-medium med-btn-primary rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>ดูผลสอบและเกรดรายวิชา</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -844,7 +844,7 @@ export function AcademicPortfolioSnapshot({
             <button
               type="button"
               onClick={() => onNavigateTab('curriculum')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-medium med-text-primary bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>เช็กตารางเวรและชั่วโมงฝึก</span>
             </button>

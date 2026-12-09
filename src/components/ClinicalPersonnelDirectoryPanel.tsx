@@ -245,7 +245,7 @@ export function ClinicalPersonnelDirectoryPanel({
     <div className="space-y-6">
       {/* Category Switcher + Actions */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
+        <div className="flex flex-wrap items-center gap-1 p-1 med-submenu-rail rounded-xl">
           {(
             [
               { id: 'intern', label: 'แพทย์ Intern', count: counts.intern, icon: Stethoscope },
@@ -264,15 +264,15 @@ export function ClinicalPersonnelDirectoryPanel({
                 onClick={() => handleCategoryChange(tab.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-[#091A32] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
+                    ? 'med-submenu-active'
+                    : 'text-slate-600 med-hover-text-deep hover:bg-white/70'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{tab.label}</span>
                 <span
                   className={`font-mono text-[11px] tabular-nums ${
-                    active ? 'text-[#5EEAD4]' : 'text-slate-500'
+                    active ? 'med-text-accent-soft' : 'text-slate-500'
                   }`}
                 >
                   ({tab.count})
@@ -286,7 +286,7 @@ export function ClinicalPersonnelDirectoryPanel({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium med-text-primary bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>ส่งออกรายชื่อ CSV</span>
@@ -296,7 +296,7 @@ export function ClinicalPersonnelDirectoryPanel({
             <button
               type="button"
               onClick={onOpenStudentPhotoDirectory}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#0F766E] bg-teal-50 border border-teal-200 rounded-lg hover:bg-teal-100 cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium med-soft-chip med-hover-soft border rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
               <Users className="w-3.5 h-3.5" aria-hidden="true" />
               <span>จัดการรูปถ่ายนักศึกษา</span>
@@ -311,7 +311,7 @@ export function ClinicalPersonnelDirectoryPanel({
                   categoryTab === 'student' ? 'cohortStudents' : 'clinicalPersonnel'
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
               <Upload className="w-3.5 h-3.5" aria-hidden="true" />
               <span>นำเข้า CSV (ตัวอย่าง + อัปโหลด)</span>
@@ -322,7 +322,7 @@ export function ClinicalPersonnelDirectoryPanel({
             <button
               type="button"
               onClick={onOpenAdminBackOffice}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold med-cta-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
               <Database className="w-3.5 h-3.5" aria-hidden="true" />
               <span>จัดการรายชื่อ (หลังบ้าน)</span>
@@ -332,7 +332,7 @@ export function ClinicalPersonnelDirectoryPanel({
       </div>
 
       {/* Year Summary Breakdown Bar */}
-      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="med-soft-panel rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="text-xs font-medium text-slate-600">
           สรุปยอดแยกแต่ละปีในหมวดที่เลือก:
         </div>
@@ -346,12 +346,12 @@ export function ClinicalPersonnelDirectoryPanel({
               }
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 yearFilter === item.label
-                  ? 'bg-[#091A32] text-white border-[#091A32]'
+                  ? 'med-bg-deep text-white border-[var(--portal-deep)]'
                   : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
               }`}
             >
               <span>{item.label}</span>
-              <span className={`font-semibold ${yearFilter === item.label ? 'text-[#5EEAD4]' : 'text-[#0F766E]'}`}>
+              <span className={`font-semibold ${yearFilter === item.label ? 'med-text-accent-soft' : 'med-text-accent'}`}>
                 {item.count} {categoryTab === 'student' ? 'คน' : 'ท่าน'}
               </span>
             </button>
@@ -408,12 +408,12 @@ export function ClinicalPersonnelDirectoryPanel({
             </select>
           )}
 
-          <div className="inline-flex items-center p-1 bg-slate-100 rounded-lg border border-slate-200/70">
+          <div className="inline-flex items-center p-1 med-submenu-rail rounded-lg">
             <button
               type="button"
               onClick={() => setViewMode('cards')}
               className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
-                viewMode === 'cards' ? 'bg-white text-[#0F2A4A] shadow-xs' : 'text-slate-600'
+                viewMode === 'cards' ? 'med-submenu-active' : 'text-slate-600'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
@@ -423,7 +423,7 @@ export function ClinicalPersonnelDirectoryPanel({
               type="button"
               onClick={() => setViewMode('table')}
               className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md cursor-pointer ${
-                viewMode === 'table' ? 'bg-white text-[#0F2A4A] shadow-xs' : 'text-slate-600'
+                viewMode === 'table' ? 'med-submenu-active' : 'text-slate-600'
               }`}
             >
               <List className="w-3.5 h-3.5" aria-hidden="true" />
@@ -435,7 +435,7 @@ export function ClinicalPersonnelDirectoryPanel({
 
       {/* Selected Person Basic Info Inspector */}
       {selectedPerson && (
-        <div className="bg-[#091A32] text-white rounded-xl p-5 sm:p-6 space-y-4">
+        <div className="med-hero-surface text-white rounded-xl p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-4 min-w-0">
               <StudentAvatar
@@ -446,7 +446,7 @@ export function ClinicalPersonnelDirectoryPanel({
                 className="border-white/25"
               />
               <div className="space-y-1 min-w-0">
-                <div className="text-xs font-medium text-[#5EEAD4] flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+                <div className="text-xs font-medium med-text-accent-soft flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
                   <span>{CATEGORY_LABELS[selectedPerson.category]}</span>
                   <span aria-hidden="true">·</span>
                   <span>{selectedPerson.yearLevel}</span>
@@ -456,7 +456,7 @@ export function ClinicalPersonnelDirectoryPanel({
                   <span className="font-mono">{selectedPerson.medicalLicenseNo}</span>
                 </div>
                 <h3 className="text-lg font-semibold text-white">{selectedPerson.fullName}</h3>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-white/80">
                   {selectedPerson.department} · {selectedPerson.currentWard}
                 </p>
               </div>
@@ -464,7 +464,7 @@ export function ClinicalPersonnelDirectoryPanel({
             <button
               type="button"
               onClick={() => setSelectedPersonId(null)}
-              className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 cursor-pointer shrink-0"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-white/80 hover:bg-white/10 cursor-pointer shrink-0"
               aria-label="ปิดรายละเอียด"
             >
               <X className="w-4 h-4" />
@@ -473,24 +473,24 @@ export function ClinicalPersonnelDirectoryPanel({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-3 border-t border-white/15 text-xs">
             <div>
-              <div className="text-slate-400">สถาบันที่จบ / วุฒิบัตร</div>
-              <div className="mt-0.5 text-slate-100 font-medium">
+              <div className="text-white/70">สถาบันที่จบ / วุฒิบัตร</div>
+              <div className="mt-0.5 text-white font-medium">
                 {selectedPerson.institutionOrBoard}
               </div>
             </div>
             <div>
-              <div className="text-slate-400">เบอร์ติดต่อภายใน / วิทยุ</div>
-              <div className="mt-0.5 text-slate-100 font-medium tabular-nums">
+              <div className="text-white/70">เบอร์ติดต่อภายใน / วิทยุ</div>
+              <div className="mt-0.5 text-white font-medium tabular-nums">
                 {isAuthenticated ? selectedPerson.phoneOrPager : 'ติดต่อผ่านสำนักงาน ศพค.'}
               </div>
               {isAuthenticated && selectedPerson.email && (
-                <div className="text-slate-300 mt-0.5">{selectedPerson.email}</div>
+                <div className="text-white/80 mt-0.5">{selectedPerson.email}</div>
               )}
             </div>
             <div>
-              <div className="text-slate-400">บทบาทและสถานะปฏิบัติงาน</div>
-              <div className="mt-0.5 text-[#5EEAD4] font-medium">{selectedPerson.status}</div>
-              <div className="text-slate-200 mt-0.5">{selectedPerson.supervisingNote}</div>
+              <div className="text-white/70">บทบาทและสถานะปฏิบัติงาน</div>
+              <div className="mt-0.5 med-text-accent-soft font-medium">{selectedPerson.status}</div>
+              <div className="text-white/90 mt-0.5">{selectedPerson.supervisingNote}</div>
             </div>
           </div>
         </div>
@@ -499,11 +499,11 @@ export function ClinicalPersonnelDirectoryPanel({
       {/* Results View */}
       {categoryTab === 'student' ? (
         !isAuthenticated ? (
-          <div className="py-12 px-6 text-center bg-sky-50/60 border border-sky-200 rounded-xl space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-white border border-sky-200 text-[#08347A] flex items-center justify-center mx-auto">
+          <div className="py-12 px-6 text-center med-soft-panel rounded-xl space-y-3">
+            <div className="w-11 h-11 rounded-xl bg-white border med-border-soft med-text-primary flex items-center justify-center mx-auto">
               <Lock className="w-5 h-5" aria-hidden="true" />
             </div>
-            <div className="text-sm font-semibold text-[#04183B]">
+            <div className="text-sm font-semibold med-text-deep">
               รายชื่อนักศึกษาแพทย์ รหัสประจำตัว และรูปถ่ายสงวนสิทธิ์เฉพาะสมาชิก (PDPA)
             </div>
             <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
@@ -512,9 +512,9 @@ export function ClinicalPersonnelDirectoryPanel({
             <button
               type="button"
               onClick={() => onRequireLogin?.()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold med-btn-primary rounded-lg transition-colors cursor-pointer"
             >
-              <Lock className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+              <Lock className="w-3.5 h-3.5 med-text-accent-soft" aria-hidden="true" />
               <span>เข้าสู่ระบบเพื่อดูรายชื่อนักศึกษาแพทย์</span>
             </button>
           </div>
@@ -565,7 +565,7 @@ export function ClinicalPersonnelDirectoryPanel({
                       <td className="py-3 px-4 text-xs text-slate-600 tabular-nums">
                         {s.contactInfo ?? 'หอพักนักศึกษาแพทย์ ศพค.'}
                       </td>
-                      <td className="py-3 px-4 text-xs font-medium text-[#0F766E]">
+                      <td className="py-3 px-4 text-xs font-medium med-text-accent">
                         {s.status ?? 'ฝึกปฏิบัติคลินิก'}
                       </td>
                     </tr>
@@ -596,7 +596,7 @@ export function ClinicalPersonnelDirectoryPanel({
                     <div className="text-sm font-semibold text-slate-900 truncate">
                       {s.studentName}
                     </div>
-                    <div className="text-xs font-medium text-[#0F766E] mt-0.5">
+                    <div className="text-xs font-medium med-text-accent mt-0.5">
                       {studentYearLabel(s.yearLevel)}
                     </div>
                   </div>
@@ -637,12 +637,12 @@ export function ClinicalPersonnelDirectoryPanel({
                     key={p.id}
                     onClick={() => setSelectedPersonId(p.id)}
                     className={`cursor-pointer transition-colors ${
-                      selectedPersonId === p.id ? 'bg-[#0F2A4A]/6' : 'hover:bg-slate-50'
+                      selectedPersonId === p.id ? 'med-bg-soft' : 'hover:bg-slate-50'
                     }`}
                   >
                     <td className="py-3 px-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
                       <div>{p.personnelCode}</div>
-                      <div className="text-[#0F766E]">{p.medicalLicenseNo}</div>
+                      <div className="med-text-accent">{p.medicalLicenseNo}</div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2.5">
@@ -661,7 +661,7 @@ export function ClinicalPersonnelDirectoryPanel({
                       </div>
                     </td>
                     <td className="py-3 px-4 text-xs whitespace-nowrap">
-                      <div className="font-medium text-[#0F2A4A]">
+                      <div className="font-medium med-text-primary">
                         {CATEGORY_LABELS[p.category]}
                       </div>
                       <div className="text-slate-600">{p.yearLevel}</div>
@@ -683,10 +683,10 @@ export function ClinicalPersonnelDirectoryPanel({
                           p.status === 'ปฏิบัติงานปกติ'
                             ? 'text-emerald-700'
                             : p.status === 'หมุนเวียน รพ.ชุมชน'
-                              ? 'text-[#0F766E]'
+                              ? 'med-text-accent'
                               : p.status === 'ลาศึกษาต่อ/ประชุม'
                                 ? 'text-amber-700'
-                                : 'text-[#0F2A4A]'
+                                : 'med-text-primary'
                         }
                       >
                         {p.status}
@@ -708,7 +708,7 @@ export function ClinicalPersonnelDirectoryPanel({
                 onClick={() => setSelectedPersonId(isSelected ? null : p.id)}
                 className={`bg-white border rounded-xl p-4 space-y-3 cursor-pointer transition-colors ${
                   isSelected
-                    ? 'border-[#091A32] ring-1 ring-[#091A32]/20'
+                    ? 'med-border-primary ring-1 ring-[var(--portal-primary)]/20'
                     : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
@@ -721,7 +721,7 @@ export function ClinicalPersonnelDirectoryPanel({
                   />
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2 text-xs text-slate-500 tabular-nums">
-                      <span className="font-medium text-[#0F766E]">
+                      <span className="font-medium med-text-accent">
                         {CATEGORY_LABELS[p.category]} · {p.yearLevel}
                       </span>
                       <span className="font-mono">{p.medicalLicenseNo}</span>
@@ -759,7 +759,7 @@ export function ClinicalPersonnelDirectoryPanel({
                         ? 'text-emerald-700'
                         : p.status === 'ลาศึกษาต่อ/ประชุม'
                           ? 'text-amber-700'
-                          : 'text-[#0F766E]'
+                          : 'med-text-accent'
                     }`}
                   >
                     {p.status}

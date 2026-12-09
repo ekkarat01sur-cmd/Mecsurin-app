@@ -39,7 +39,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="แถบนำทางสำหรับสมาร์ทโฟนและแท็บเล็ต"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 med-mobile-nav-surface backdrop-blur-xl pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_22px_rgba(4,25,62,0.35)]"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 med-mobile-nav-surface backdrop-blur-xl pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_22px_var(--portal-shadow-tint)]"
     >
       <div className="grid grid-cols-5 items-stretch">
         {MOBILE_TABS.map((item) => {

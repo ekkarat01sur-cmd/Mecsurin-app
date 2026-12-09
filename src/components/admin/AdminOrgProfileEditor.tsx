@@ -97,7 +97,7 @@ export function AdminOrgProfileEditor({
         </div>
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#091A32] hover:bg-[#0F2A4A] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
         >
           <Check className="w-3.5 h-3.5" aria-hidden="true" />
           <span>บันทึกข้อมูลหน่วยงานทั้งหมด</span>
@@ -106,7 +106,7 @@ export function AdminOrgProfileEditor({
 
       {/* Institutional Identity & Hero Banner */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
-        <h4 className="text-xs sm:text-sm font-bold text-[#091A32] border-b border-slate-100 pb-2">
+        <h4 className="text-xs sm:text-sm font-bold med-text-deep border-b border-slate-100 pb-2">
           1. ข้อมูลพื้นฐานและภาพปกหน่วยงาน
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -198,7 +198,7 @@ export function AdminOrgProfileEditor({
                 <button
                   type="button"
                   onClick={() => heroInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-md cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-btn-primary rounded-md cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>อัปโหลดภาพปก</span>
@@ -218,7 +218,7 @@ export function AdminOrgProfileEditor({
                     onClick={() => setDraft((p) => ({ ...p, heroImageUrl: preset.url }))}
                     className={`px-2 py-1 text-[10px] font-medium rounded border cursor-pointer ${
                       draft.heroImageUrl === preset.url
-                        ? 'bg-[#08347A] text-white border-[#08347A]'
+                        ? 'med-submenu-active border-[var(--portal-primary)]'
                         : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
                     }`}
                   >
@@ -247,7 +247,7 @@ export function AdminOrgProfileEditor({
 
       {/* Vision, Mission, Identity, Culture */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
-        <h4 className="text-xs sm:text-sm font-bold text-[#091A32] border-b border-slate-100 pb-2">
+        <h4 className="text-xs sm:text-sm font-bold med-text-deep border-b border-slate-100 pb-2">
           2. วิสัยทัศน์ · พันธกิจ · อัตลักษณ์ · วัฒนธรรมองค์กร
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -316,13 +316,13 @@ export function AdminOrgProfileEditor({
       {/* Core Values Editor */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-          <h4 className="text-xs sm:text-sm font-bold text-[#091A32]">
+          <h4 className="text-xs sm:text-sm font-bold med-text-deep">
             3. ค่านิยมองค์กร (Core Values · {draft.coreValues.length} ข้อ)
           </h4>
           <button
             type="button"
             onClick={handleAddCoreValue}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0D625C] rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>เพิ่มค่านิยม</span>
@@ -380,7 +380,7 @@ export function AdminOrgProfileEditor({
       <div className="flex justify-end">
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#091A32] hover:bg-[#0F2A4A] rounded-lg cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs sm:text-sm font-semibold med-btn-primary rounded-lg cursor-pointer"
         >
           <Check className="w-4 h-4" aria-hidden="true" />
           <span>บันทึกข้อมูลหน่วยงานทั้งหมด</span>

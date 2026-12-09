@@ -99,12 +99,15 @@ export function EntryPromoPopupModal({
 
   const isLightTheme = config.themeVariant === 'pearl_glass';
   const isObsidian = config.themeVariant === 'obsidian_luxe';
+  const isSapphire = config.themeVariant === 'sapphire_gold';
 
   const shellSurfaceClass = isLightTheme
-    ? 'bg-gradient-to-br from-white via-[#F5F9FF] to-[#EBF2FC] text-slate-900 border border-amber-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_38px_90px_-18px_rgba(3,16,38,0.65)]'
+    ? 'bg-gradient-to-br from-white via-[#F6FAF8] to-[#ECF5F1] text-slate-900 border border-amber-300/75 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_38px_90px_-18px_rgba(3,44,34,0.58)]'
     : isObsidian
       ? 'bg-gradient-to-br from-[#070B14] via-[#0F172A] to-[#172136] text-white border border-amber-300/40 shadow-[inset_0_1px_0_rgba(255,244,206,0.28),0_38px_95px_-16px_rgba(0,0,0,0.88)]'
-      : 'bg-gradient-to-br from-[#031026] via-[#092350] to-[#10387A] text-white border border-amber-200/40 shadow-[inset_0_1px_0_rgba(255,244,206,0.34),0_38px_95px_-16px_rgba(2,11,28,0.88)]';
+      : isSapphire
+        ? 'bg-gradient-to-br from-[#031026] via-[#092350] to-[#10387A] text-white border border-amber-200/40 shadow-[inset_0_1px_0_rgba(255,244,206,0.34),0_38px_95px_-16px_rgba(2,11,28,0.88)]'
+        : 'bg-gradient-to-br from-[#02261D] via-[#044C3B] to-[#007056] text-white border border-amber-200/45 shadow-[inset_0_1px_0_rgba(255,244,206,0.36),0_38px_95px_-16px_rgba(2,28,22,0.88)]';
 
   const safeExternalHref =
     config.ctaActionType === 'external_url'
@@ -180,13 +183,13 @@ export function EntryPromoPopupModal({
             <div
               className={`lg:col-span-7 p-4 sm:p-6 flex flex-col justify-center gap-3.5 relative ${
                 isLightTheme
-                  ? 'bg-gradient-to-br from-slate-900 via-[#071D44] to-[#0E3272] text-white'
+                  ? 'med-hero-surface text-white'
                   : 'bg-black/25 border-b lg:border-b-0 lg:border-r border-white/15'
               }`}
             >
               {hasVideo && (
                 <div className="rounded-xl overflow-hidden border border-amber-200/35 bg-black shadow-[0_18px_40px_-14px_rgba(0,0,0,0.85)]">
-                  <div className="px-3 py-1.5 bg-slate-950/90 border-b border-white/10 flex items-center justify-between text-[11px] text-amber-200/95">
+                  <div className="px-3 py-1.5 bg-[var(--portal-deep)]/90 border-b border-white/10 flex items-center justify-between text-[11px] text-amber-200/95">
                     <span className="inline-flex items-center gap-1.5 font-medium">
                       <Film className="w-3.5 h-3.5 text-[#E5BE53]" aria-hidden="true" />
                       <span>สื่อวีดีทัศน์ประชาสัมพันธ์</span>
@@ -221,8 +224,8 @@ export function EntryPromoPopupModal({
               )}
 
               {hasImage && safeImageUrl && (
-                <div className="rounded-xl overflow-hidden border border-amber-200/35 bg-slate-950/50 shadow-[0_18px_42px_-16px_rgba(0,0,0,0.8)] relative luxe-gloss-sheen">
-                  <div className="relative overflow-hidden bg-[linear-gradient(180deg,#89C5EF_0%,#D2EBFC_38%,#F8FBFF_72%)]">
+                <div className="rounded-xl overflow-hidden border border-amber-200/35 bg-black/45 shadow-[0_18px_42px_-16px_rgba(0,0,0,0.8)] relative luxe-gloss-sheen">
+                  <div className="relative overflow-hidden bg-[linear-gradient(180deg,#CBEBE0_0%,#E6F6F0_38%,#FFFFFF_75%)]">
                     <img
                       src={safeImageUrl}
                       alt={config.imageCaption || config.headline}
@@ -232,7 +235,7 @@ export function EntryPromoPopupModal({
                     />
                   </div>
                   {(config.imageCaption || !hasVideo) && (
-                    <div className="px-3.5 py-2 bg-slate-950/88 border-t border-white/10 flex items-center justify-between gap-2 text-[11px] text-white/85">
+                    <div className="px-3.5 py-2 bg-[var(--portal-deep)]/90 border-t border-white/10 flex items-center justify-between gap-2 text-[11px] text-white/85">
                       <span className="inline-flex items-center gap-1.5 truncate">
                         <ImageIcon className="w-3.5 h-3.5 text-[#F5CE5D] shrink-0" aria-hidden="true" />
                         <span className="truncate">
@@ -259,7 +262,7 @@ export function EntryPromoPopupModal({
                 <div className="min-w-0">
                   <div
                     className={`text-[11px] font-semibold tracking-wide flex items-center gap-1.5 ${
-                      isLightTheme ? 'text-[#0E6BA8]' : 'text-[#F7DF92]'
+                      isLightTheme ? 'med-text-primary' : 'text-[#F7DF92]'
                     }`}
                   >
                     <Megaphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -269,7 +272,7 @@ export function EntryPromoPopupModal({
                   </div>
                   <div
                     className={`text-xs truncate ${
-                      isLightTheme ? 'text-slate-500' : 'text-sky-100/80'
+                      isLightTheme ? 'text-slate-500' : 'text-white/80'
                     }`}
                   >
                     {siteName}
@@ -280,7 +283,7 @@ export function EntryPromoPopupModal({
               <div
                 className={`h-px w-full ${
                   isLightTheme
-                    ? 'bg-gradient-to-r from-amber-300/70 via-sky-300/60 to-transparent'
+                    ? 'bg-gradient-to-r from-amber-300/80 via-emerald-300/60 to-transparent'
                     : 'bg-gradient-to-r from-amber-300/60 via-white/25 to-transparent'
                 }`}
                 aria-hidden="true"
@@ -291,7 +294,7 @@ export function EntryPromoPopupModal({
                 id="entry-promo-headline"
                 className={`font-serif text-xl sm:text-2xl font-bold leading-snug [text-wrap:balance] ${
                   isLightTheme
-                    ? 'text-[#04183B]'
+                    ? 'med-text-deep'
                     : 'text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]'
                 }`}
               >
@@ -302,7 +305,7 @@ export function EntryPromoPopupModal({
               {config.bodyText && (
                 <div
                   className={`text-sm leading-relaxed whitespace-pre-line max-h-[260px] overflow-y-auto pr-1 ${
-                    isLightTheme ? 'text-slate-700' : 'text-sky-100/90'
+                    isLightTheme ? 'text-slate-700' : 'text-white/90'
                   }`}
                 >
                   {config.bodyText}
@@ -328,7 +331,7 @@ export function EntryPromoPopupModal({
               {!isPreview && config.displayFrequency !== 'every_visit' && (
                 <label
                   className={`flex items-center gap-2 text-xs cursor-pointer select-none ${
-                    isLightTheme ? 'text-slate-600' : 'text-sky-100/80'
+                    isLightTheme ? 'text-slate-600' : 'text-white/85'
                   }`}
                 >
                   <input

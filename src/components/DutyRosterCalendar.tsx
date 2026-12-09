@@ -315,7 +315,7 @@ export function DutyRosterCalendar({
           <button
             type="button"
             onClick={handleGoToCurrentMonth}
-            className="ml-1 px-3 py-1.5 text-xs font-medium text-[#0F2A4A] bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+            className="ml-1 px-3 py-1.5 text-xs font-medium med-text-deep med-bg-soft hover:opacity-90 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
           >
             เดือนปัจจุบัน
           </button>
@@ -333,7 +333,7 @@ export function DutyRosterCalendar({
                 isAuthenticated,
               })
             }
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-soft-chip border med-border-soft hover:opacity-90 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>พิมพ์ตารางเวรเดือนนี้ (PDF)</span>
@@ -341,7 +341,7 @@ export function DutyRosterCalendar({
           <button
             type="button"
             onClick={() => exportDutyShiftsToIcs(monthShifts)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F766E] bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-text-accent bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
           >
             <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>ส่งออกปฏิทิน (.ics)</span>
@@ -355,7 +355,7 @@ export function DutyRosterCalendar({
             <span>ตามกำหนดการ</span>
           </div>
           <div className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-xs bg-sky-500 inline-block" aria-hidden="true" />
+            <span className="w-2.5 h-2.5 rounded-xs med-bg-primary inline-block" aria-hidden="true" />
             <span>ลงเวลาแล้ว</span>
           </div>
           <div className="inline-flex items-center gap-1.5">
@@ -417,7 +417,7 @@ export function DutyRosterCalendar({
                     !cell.inCurrentMonth
                       ? 'bg-slate-50/70 text-slate-400'
                       : isSelected
-                        ? 'bg-[#0F2A4A]/5 ring-2 ring-inset ring-[#0F2A4A]'
+                        ? 'med-bg-soft ring-2 ring-inset ring-[var(--portal-primary)]'
                         : 'bg-white hover:bg-slate-50/80'
                   }`}
                 >
@@ -425,9 +425,9 @@ export function DutyRosterCalendar({
                     <span
                       className={`text-xs font-semibold tabular-nums inline-flex items-center justify-center w-6 h-6 rounded-md ${
                         isToday
-                          ? 'bg-[#0F2A4A] text-white'
+                          ? 'med-bg-deep text-white'
                           : isSelected
-                            ? 'text-[#0F2A4A] font-bold'
+                            ? 'med-text-deep font-bold'
                             : cell.inCurrentMonth
                               ? 'text-slate-800'
                               : 'text-slate-400'
@@ -436,7 +436,7 @@ export function DutyRosterCalendar({
                       {cell.dayNumber}
                     </span>
                     {isToday && (
-                      <span className="text-[10px] font-medium text-[#0F2A4A] hidden sm:inline">
+                      <span className="text-[10px] font-medium med-text-primary hidden sm:inline">
                         วันนี้
                       </span>
                     )}
@@ -465,9 +465,9 @@ export function DutyRosterCalendar({
                         statusText = 'อนุมัติแลกเวร';
                         statusColor = 'text-emerald-700';
                       } else if (shift.checkedInAt) {
-                        cardStyle = 'bg-sky-50/80 border-sky-200 text-sky-950';
+                        cardStyle = 'med-soft-panel med-border-soft med-text-deep';
                         statusText = 'ลงเวลาแล้ว';
-                        statusColor = 'text-sky-700';
+                        statusColor = 'med-text-primary';
                       }
 
                       return (
@@ -481,7 +481,7 @@ export function DutyRosterCalendar({
                             </span>
                             {isMine && (
                               <UserCheck
-                                className="w-3 h-3 shrink-0 text-[#0F2A4A]"
+                                className="w-3 h-3 shrink-0 med-text-primary"
                                 aria-label="เวรของฉัน"
                               />
                             )}
@@ -506,7 +506,7 @@ export function DutyRosterCalendar({
                     })}
 
                     {dayShifts.length > 2 && (
-                      <div className="text-[10px] font-medium text-[#0F2A4A] px-1 pt-0.5 tabular-nums">
+                      <div className="text-[10px] font-medium med-text-primary px-1 pt-0.5 tabular-nums">
                         + อีก {dayShifts.length - 2} เวร
                       </div>
                     )}
@@ -522,7 +522,7 @@ export function DutyRosterCalendar({
           <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
             <div>
               <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                <CalendarIcon className="w-3.5 h-3.5 text-[#0F2A4A]" />
+                <CalendarIcon className="w-3.5 h-3.5 med-text-primary" />
                 <span>รายละเอียดเวรปฏิบัติงานรายวัน</span>
               </div>
               <h3 className="text-base font-semibold text-slate-900 mt-1">
@@ -565,7 +565,7 @@ export function DutyRosterCalendar({
                           {shift.wardOrUnit}
                         </div>
                       </div>
-                      <div className="text-xs font-mono font-medium text-[#0F2A4A] tabular-nums shrink-0">
+                      <div className="text-xs font-mono font-medium med-text-primary tabular-nums shrink-0">
                         {shift.timeRange} น.
                       </div>
                     </div>
@@ -615,7 +615,7 @@ export function DutyRosterCalendar({
                           : shift.swapStatus === 'approved'
                             ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                             : shift.checkedInAt
-                              ? 'bg-sky-50 border-sky-200 text-sky-900'
+                              ? 'med-soft-panel med-border-soft med-text-deep'
                               : 'bg-slate-50 border-slate-200 text-slate-700'
                       }`}
                     >
@@ -633,7 +633,7 @@ export function DutyRosterCalendar({
                             </>
                           ) : shift.checkedInAt ? (
                             <>
-                              <CheckCircle2 className="w-3.5 h-3.5 text-sky-700" />
+                              <CheckCircle2 className="w-3.5 h-3.5 med-text-primary" />
                               <span>
                                 {!isAuthenticated
                                   ? 'ลงเวลาขึ้นเวรปฏิบัติงานแล้ว'
@@ -676,7 +676,7 @@ export function DutyRosterCalendar({
                               ? onCheckInShift(shift.id)
                               : onRequireLogin?.()
                           }
-                          className="px-3 py-1.5 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
+                          className="px-3 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                         >
                           ลงเวลาขึ้นเวร
                         </button>
@@ -734,7 +734,7 @@ export function DutyRosterCalendar({
                     key={swapShift.id}
                     type="button"
                     onClick={() => handleJumpToShiftDate(swapShift)}
-                    className="w-full text-left bg-white border border-slate-200 hover:border-[#0F2A4A]/40 rounded-lg p-2.5 transition-colors cursor-pointer space-y-1"
+                    className="w-full text-left bg-white border border-slate-200 hover:border-[var(--portal-primary)] rounded-lg p-2.5 transition-colors cursor-pointer space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-slate-900 tabular-nums">

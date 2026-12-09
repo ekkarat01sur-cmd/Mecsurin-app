@@ -9,7 +9,9 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  ExternalLink,
   LayoutGrid,
+  Link2,
   Lock,
   Megaphone,
   Paperclip,
@@ -34,6 +36,8 @@ import {
   ConferenceEvent,
   CourseGrade,
   CourseGradingConfig,
+  CustomExternalPage,
+  CustomNavMenuItem,
   DutyShift,
   ExecutiveLeaderRecord,
   HistoryMilestone,
@@ -60,6 +64,8 @@ import {
   SupportStaffRecord,
   UserRole,
 } from '../types/medicalSchool';
+import { sanitizeExternalMenuUrl } from '../utils/externalMenuUtils';
+import { CustomExternalIcon } from './CustomExternalIcon';
 import { sanitizeAttachmentUrl, validatePdfFileAndReadDataUrl } from '../utils/attachmentUtils';
 import { IMAGE_ASSETS } from '../data/initialMedicalData';
 import { AcademicPortfolioSnapshot } from './AcademicPortfolioSnapshot';
@@ -176,6 +182,9 @@ interface OverviewSectionProps {
   publicDocuments?: PublicOfficialDocument[];
   onIncrementDocumentDownload?: (docId: string) => void;
   onOpenPortfolioVerifyModal?: () => void;
+  customNavMenus?: CustomNavMenuItem[];
+  customExternalPages?: CustomExternalPage[];
+  onOpenCustomPage?: (pageId: string) => void;
 }
 
 const HOME_SUBSECTION_TITLES: Record<HomeSubSection, string> = {
@@ -263,6 +272,9 @@ export function OverviewSection({
   publicDocuments = [],
   onIncrementDocumentDownload,
   onOpenPortfolioVerifyModal,
+  customNavMenus = [],
+  customExternalPages = [],
+  onOpenCustomPage,
 }: OverviewSectionProps) {
   const [annFilter, setAnnFilter] = useState<'ทั้งหมด' | Announcement['category']>('ทั้งหมด');
   const [annSearch, setAnnSearch] = useState('');
@@ -482,10 +494,10 @@ export function OverviewSection({
     <div className="space-y-9">
       {/* Focused Submenu Breadcrumb Header when user selects a specific submenu */}
       {!isAllMode && (
-        <div className="clinical-surface rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border border-sky-200/90 animate-med-fade-up">
+        <div className="clinical-surface rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 animate-med-fade-up">
           <div className="flex items-center gap-2.5">
-            <span className="text-xs font-semibold text-[#0284C7]">กำลังแสดงหมวด:</span>
-            <h2 className="text-sm sm:text-base font-bold text-[#04183B]">
+            <span className="text-xs font-semibold med-text-accent">กำลังแสดงหมวด:</span>
+            <h2 className="text-sm sm:text-base font-bold med-text-deep">
               {HOME_SUBSECTION_TITLES[homeSubSection]}
             </h2>
           </div>
@@ -495,14 +507,14 @@ export function OverviewSection({
                 <button
                   type="button"
                   onClick={() => onSelectHomeSubSection('faculty')}
-                  className="px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-medium med-soft-chip border hover:brightness-95 rounded-lg cursor-pointer"
                 >
                   อาจารย์แพทย์แยกกลุ่มงาน →
                 </button>
                 <button
                   type="button"
                   onClick={() => onSelectHomeSubSection('staff')}
-                  className="px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-medium med-soft-chip border hover:brightness-95 rounded-lg cursor-pointer"
                 >
                   ดูทำเนียบเจ้าหน้าที่ →
                 </button>
@@ -512,7 +524,7 @@ export function OverviewSection({
               <button
                 type="button"
                 onClick={() => onSelectHomeSubSection('directory')}
-                className="px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer"
+                className="px-3 py-1.5 text-xs font-medium med-soft-chip border hover:brightness-95 rounded-lg cursor-pointer"
               >
                 รายชื่อ นศพ. / Intern / ประจำบ้าน →
               </button>
@@ -521,7 +533,7 @@ export function OverviewSection({
               <button
                 type="button"
                 onClick={() => onSelectHomeSubSection('gallery')}
-                className="px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer"
+                className="px-3 py-1.5 text-xs font-medium med-soft-chip border hover:brightness-95 rounded-lg cursor-pointer"
               >
                 ดูภาพกิจกรรมต่างๆ →
               </button>
@@ -529,7 +541,7 @@ export function OverviewSection({
             <button
               type="button"
               onClick={() => onSelectHomeSubSection('all')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>กลับหน้าหลักทั้งหมด</span>
@@ -617,7 +629,7 @@ export function OverviewSection({
                     <button
                       type="button"
                       onClick={() => onOpenAdminSection('institutional', 'heroCovers')}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#04183B] bg-[#F5C563] hover:bg-[#fbbf24] rounded-lg shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold med-cta-primary rounded-lg transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>จัดการภาพหน้าปก (เพิ่ม/ลบ/แก้ไข)</span>
@@ -643,7 +655,7 @@ export function OverviewSection({
                 className="p-5 sm:p-6 text-left luxe-metric-tile cursor-pointer group"
               >
                 <div className="text-xs font-medium text-slate-500">นักศึกษาแพทย์ชั้นคลินิก</div>
-                <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#08347A] group-hover:text-[#0D58CF] transition-colors tabular-nums">
+                <div className="mt-1 text-2xl sm:text-3xl font-semibold med-text-primary transition-colors tabular-nums">
                   {cohortStudents.length} คน
                 </div>
                 <div className="mt-1 text-xs text-slate-500 tabular-nums">
@@ -656,7 +668,7 @@ export function OverviewSection({
                 className="p-5 sm:p-6 text-left border-l border-slate-200/80 lg:border-l-0 luxe-metric-tile cursor-pointer group"
               >
                 <div className="text-xs font-medium text-slate-500">อาจารย์แพทย์ประจำกลุ่มงาน</div>
-                <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#08347A] group-hover:text-[#0D58CF] transition-colors tabular-nums">
+                <div className="mt-1 text-2xl sm:text-3xl font-semibold med-text-primary transition-colors tabular-nums">
                   {preceptorCount} ท่าน
                 </div>
                 <div className="mt-1 text-xs text-slate-500 tabular-nums">
@@ -669,7 +681,7 @@ export function OverviewSection({
                 className="p-5 sm:p-6 text-left luxe-metric-tile cursor-pointer group"
               >
                 <div className="text-xs font-medium text-slate-500">แพทย์ Intern & แพทย์ประจำบ้าน</div>
-                <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#08347A] group-hover:text-[#0D58CF] transition-colors tabular-nums">
+                <div className="mt-1 text-2xl sm:text-3xl font-semibold med-text-primary transition-colors tabular-nums">
                   {internCount + residentCount} ท่าน
                 </div>
                 <div className="mt-1 text-xs text-slate-500 tabular-nums">
@@ -682,7 +694,7 @@ export function OverviewSection({
                 className="p-5 sm:p-6 text-left border-l border-slate-200/80 lg:border-l-0 luxe-metric-tile cursor-pointer group"
               >
                 <div className="text-xs font-medium text-slate-500">ยอดเข้าใช้งานพอร์ทัลสะสม</div>
-                <div className="mt-1 text-2xl sm:text-3xl font-semibold text-[#0284C7] group-hover:text-[#08347A] transition-colors tabular-nums">
+                <div className="mt-1 text-2xl sm:text-3xl font-semibold med-text-accent transition-colors tabular-nums">
                   {usageEvents.length.toLocaleString('th-TH')} ครั้ง
                 </div>
                 <div className="mt-1 text-xs text-slate-500">ดูสถิติรอบปี · รอบเดือน · รอบวัน →</div>
@@ -692,13 +704,13 @@ export function OverviewSection({
 
           {/* Categorized Menu Directory Hub */}
           <section className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-5 animate-med-fade-up-delay-1">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-sky-100">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b med-soft-divider">
               <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-[#08347A] shrink-0 mt-0.5">
+                <div className="w-9 h-9 rounded-lg med-soft-chip border flex items-center justify-center shrink-0 mt-0.5">
                   <LayoutGrid className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div>
-                  <h2 className="font-serif text-lg sm:text-xl font-bold text-[#04183B]">
+                  <h2 className="font-serif text-lg sm:text-xl font-bold med-text-deep">
                     ศูนย์รวมเมนูหน้าหลักจัดหมวดหมู่ตามกลุ่มงาน (Menu & Submenu Hub)
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600">
@@ -706,6 +718,16 @@ export function OverviewSection({
                   </p>
                 </div>
               </div>
+              {isAuthenticated && role === 'admin' && onOpenAdminSection && (
+                <button
+                  type="button"
+                  onClick={() => onOpenAdminSection('institutional', 'externalMenuPages')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-soft-chip border rounded-lg hover:brightness-95 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>+ สร้างเมนู / หน้าลิงก์ภายนอก</span>
+                </button>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -714,14 +736,14 @@ export function OverviewSection({
                 return (
                   <div
                     key={cat.id}
-                    className="rounded-xl border border-sky-200/80 bg-gradient-to-b from-sky-50/50 to-white p-4 flex flex-col justify-between gap-3"
+                    className="rounded-xl med-soft-panel p-4 flex flex-col justify-between gap-3"
                   >
-                    <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-sky-100">
+                    <div className="flex items-start justify-between gap-2 pb-2.5 border-b med-soft-divider">
                       <div>
-                        <h3 className="text-sm font-bold text-[#04183B]">{cat.title}</h3>
+                        <h3 className="text-sm font-bold med-text-deep">{cat.title}</h3>
                         <p className="text-[11px] text-slate-500 mt-0.5">{cat.subtitle}</p>
                       </div>
-                      <Icon className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" aria-hidden="true" />
+                      <Icon className="w-4 h-4 med-text-accent shrink-0 mt-0.5" aria-hidden="true" />
                     </div>
 
                     <div className="space-y-1.5">
@@ -730,10 +752,10 @@ export function OverviewSection({
                           key={item.label}
                           type="button"
                           onClick={item.onClick}
-                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-sky-100 hover:border-[#0284C7] hover:bg-sky-50/70 text-xs font-medium text-slate-700 hover:text-[#08347A] transition-colors cursor-pointer text-left"
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-slate-200/80 hover:border-amber-300/80 hover:bg-amber-50/30 text-xs font-medium text-slate-700 hover:text-slate-950 transition-colors cursor-pointer text-left"
                         >
                           <span className="truncate">{item.label}</span>
-                          <ArrowRight className="w-3.5 h-3.5 text-[#0284C7] shrink-0" aria-hidden="true" />
+                          <ArrowRight className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
                         </button>
                       ))}
                     </div>
@@ -741,6 +763,85 @@ export function OverviewSection({
                 );
               })}
             </div>
+
+            {(() => {
+              const activePagesMap = new Map(
+                customExternalPages.filter((p) => p.isActive).map((p) => [p.id, p])
+              );
+              const hubExternalMenus = customNavMenus
+                .filter((m) => {
+                  if (!m.isActive || !m.placements.includes('hub')) return false;
+                  if (m.targetType === 'custom_page') {
+                    return Boolean(m.customPageId && activePagesMap.has(m.customPageId));
+                  }
+                  return Boolean(sanitizeExternalMenuUrl(m.externalUrl));
+                })
+                .sort((a, b) => a.orderIndex - b.orderIndex);
+
+              if (hubExternalMenus.length === 0) return null;
+              return (
+                <div className="rounded-xl med-soft-panel p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b med-soft-divider">
+                    <div className="flex items-center gap-2">
+                      <Link2 className="w-4 h-4 med-text-accent shrink-0" aria-hidden="true" />
+                      <h3 className="text-sm font-bold med-text-deep">
+                        05. เมนูและหน้าเชื่อมโยงภายนอก (External Links & Portal Pages)
+                      </h3>
+                    </div>
+                    <span className="text-[11px] text-slate-500">
+                      {hubExternalMenus.length} รายการ
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    {hubExternalMenus.map((menu) => {
+                      if (menu.targetType === 'custom_page' && menu.customPageId) {
+                        return (
+                          <button
+                            key={menu.id}
+                            type="button"
+                            onClick={() => onOpenCustomPage?.(menu.customPageId!)}
+                            className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-white border border-slate-200/90 hover:border-amber-300 hover:bg-amber-50/30 text-left transition-colors cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <CustomExternalIcon iconKey={menu.iconKey} className="w-4 h-4 med-text-accent shrink-0" />
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold med-text-deep truncate">{menu.label}</div>
+                                {menu.subtitle && (
+                                  <div className="text-[11px] text-slate-500 truncate">{menu.subtitle}</div>
+                                )}
+                              </div>
+                            </div>
+                            <ArrowRight className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
+                          </button>
+                        );
+                      }
+                      const safeUrl = sanitizeExternalMenuUrl(menu.externalUrl);
+                      if (!safeUrl) return null;
+                      return (
+                        <a
+                          key={menu.id}
+                          href={safeUrl}
+                          target={menu.openInNewTab !== false ? '_blank' : undefined}
+                          rel={menu.openInNewTab !== false ? 'noopener noreferrer' : undefined}
+                          className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-white border border-slate-200/90 hover:border-amber-300 hover:bg-amber-50/30 text-left transition-colors"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <CustomExternalIcon iconKey={menu.iconKey} className="w-4 h-4 med-text-accent shrink-0" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold med-text-deep truncate">{menu.label}</div>
+                              {menu.subtitle && (
+                                <div className="text-[11px] text-slate-500 truncate">{menu.subtitle}</div>
+                              )}
+                            </div>
+                          </div>
+                          <ExternalLink className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </section>
 
           {/* Student Profile Card (Authenticated) OR PDPA Member Access Banner (Public Visitor) */}
@@ -755,12 +856,12 @@ export function OverviewSection({
                     size="xl"
                   />
                   <div className="space-y-1">
-                    <div className="text-xs font-semibold text-[#0284C7]">
+                    <div className="text-xs font-semibold med-text-accent">
                       {isBackOfficeManager
                         ? 'ฐานข้อมูลทำเนียบนักศึกษาและรูปถ่ายประจำตัว'
                         : 'ข้อมูลนักศึกษาแพทย์ประจำตัว (Clinical Student Profile)'}
                     </div>
-                    <h2 className="text-lg sm:text-xl font-semibold text-[#04183B]">
+                    <h2 className="text-lg sm:text-xl font-semibold med-text-deep">
                       {currentStudentName}
                     </h2>
                     <div className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
@@ -775,8 +876,8 @@ export function OverviewSection({
                       <span>อาจารย์ที่ปรึกษา: นพ.เอกรัตน์ วัฒนสุรินทร์</span>
                     </div>
                     <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums">
-                      <span>GPAX สะสม: <strong className="text-[#08347A]">3.82</strong></span>
-                      <span>E-Logbook รับรองแล้ว: <strong className="text-[#0284C7]">{approvedLogbookCount} เคส</strong></span>
+                      <span>GPAX สะสม: <strong className="med-text-primary">3.82</strong></span>
+                      <span>E-Logbook รับรองแล้ว: <strong className="med-text-accent">{approvedLogbookCount} เคส</strong></span>
                       <span>Learning Streak: <strong className="text-amber-700">{learningStreak.currentStreakDays} วัน ({learningStreak.totalPoints.toLocaleString('th-TH')} คะแนน)</strong></span>
                       <span>รูปถ่ายนักศึกษาในระบบ: <strong className="text-slate-900">{uploadedPhotoCount}/{cohortStudents.length} คน</strong></span>
                     </div>
@@ -789,9 +890,7 @@ export function OverviewSection({
                           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium ${
                             badge.tier === 'gold'
                               ? 'bg-amber-50 border-amber-200 text-amber-900'
-                              : badge.tier === 'teal'
-                                ? 'bg-sky-50 border-sky-200 text-[#0284C7]'
-                                : 'bg-indigo-50/70 border-indigo-200 text-[#08347A]'
+                              : 'med-soft-chip'
                           }`}
                         >
                           <BadgeGlyph iconKey={badge.iconKey} className="w-3.5 h-3.5 shrink-0" />
@@ -801,7 +900,7 @@ export function OverviewSection({
                       <button
                         type="button"
                         onClick={() => onNavigateTab('curriculum')}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#0284C7] hover:text-[#08347A] underline underline-offset-2 cursor-pointer tabular-nums"
+                        className="inline-flex items-center gap-1 text-xs font-medium med-text-primary underline underline-offset-2 cursor-pointer tabular-nums"
                       >
                         <span>ดูเหรียญความสำเร็จ ({earnedBadges.length}/{badges.length})</span>
                         <ArrowRight className="w-3 h-3" aria-hidden="true" />
@@ -829,8 +928,8 @@ export function OverviewSection({
                     onClick={onOpenStudentDirectory}
                     className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
                       isBackOfficeManager
-                        ? 'bg-[#08347A] text-white hover:bg-[#0D58CF] shadow-xs'
-                        : 'bg-sky-50/80 text-[#08347A] border border-sky-200 hover:bg-sky-100'
+                        ? 'med-btn-primary'
+                        : 'med-soft-chip border hover:brightness-95'
                     }`}
                   >
                     {isBackOfficeManager ? (
@@ -848,17 +947,17 @@ export function OverviewSection({
               </div>
             </section>
           ) : (
-            <section className="clinical-surface rounded-2xl p-6 sm:p-7 border border-sky-200/90 bg-gradient-to-r from-sky-50/80 via-white to-sky-50/60 animate-med-fade-up-delay-1">
+            <section className="clinical-surface med-soft-panel rounded-2xl p-6 sm:p-7 animate-med-fade-up-delay-1">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                 <div className="flex items-start gap-4">
-                  <div className="w-11 h-11 rounded-xl bg-[#08347A] text-[#38BDF8] flex items-center justify-center shrink-0 shadow-xs">
+                  <div className="w-11 h-11 rounded-xl med-btn-primary med-text-accent-soft flex items-center justify-center shrink-0">
                     <Lock className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="space-y-1">
-                    <div className="text-xs font-semibold text-[#0284C7]">
+                    <div className="text-xs font-semibold med-text-accent">
                       มาตรฐานความปลอดภัยข้อมูลและการคุ้มครองข้อมูลส่วนบุคคล (PDPA)
                     </div>
-                    <h2 className="text-base sm:text-lg font-bold text-[#04183B]">
+                    <h2 className="text-base sm:text-lg font-bold med-text-deep">
                       พื้นที่สมาชิก: E-Logbook, ระบบประเมินผล OSCE/EPA และข้อมูลส่วนบุคคล
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
@@ -872,17 +971,17 @@ export function OverviewSection({
                   <button
                     type="button"
                     onClick={() => onNavigateTab('logbook')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold med-btn-primary rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <Lock className="w-3.5 h-3.5 text-[#38BDF8]" aria-hidden="true" />
+                    <Lock className="w-3.5 h-3.5 med-text-accent-soft" aria-hidden="true" />
                     <span>เข้าสู่ระบบ E-Logbook</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigateTab('assessment')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#08347A] bg-white hover:bg-sky-50 border border-sky-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold med-text-primary bg-white hover:bg-slate-50 border med-soft-divider rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <Lock className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                    <Lock className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
                     <span>เข้าสู่ระบบแบบประเมิน</span>
                   </button>
                 </div>
@@ -942,13 +1041,13 @@ export function OverviewSection({
           className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-med-fade-up"
         >
           <div className="lg:col-span-7 clinical-surface rounded-2xl p-6 sm:p-7 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-sky-100">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b med-soft-divider">
               <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-lg bg-[#04183B] text-[#38BDF8] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-lg med-btn-primary med-text-accent-soft flex items-center justify-center shrink-0">
                   <Megaphone className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div>
-                  <h2 className="font-serif text-xl font-bold text-[#04183B]">
+                  <h2 className="font-serif text-xl font-bold med-text-deep">
                     ข่าวประชาสัมพันธ์ศูนย์แพทยฯ ({announcements.length})
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -963,7 +1062,7 @@ export function OverviewSection({
                     <button
                       type="button"
                       onClick={() => setShowNewAnnForm((prev) => !prev)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-soft-chip border hover:brightness-95 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       เพิ่มข่าว/ประกาศ
@@ -973,7 +1072,7 @@ export function OverviewSection({
                   <button
                     type="button"
                     onClick={() => onOpenAdminSection('institutional', 'announcements')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap"
                   >
                     <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>จัดการข่าว (CRUD)</span>
@@ -985,7 +1084,7 @@ export function OverviewSection({
             {showNewAnnForm && (
               <form
                 onSubmit={handleCreateAnnouncement}
-                className="p-4 bg-sky-50/50 border border-sky-200/80 rounded-xl space-y-3"
+                className="p-4 med-soft-panel rounded-xl space-y-3"
               >
                 <input
                   type="text"
@@ -1025,23 +1124,23 @@ export function OverviewSection({
                     placeholder="กลุ่มเป้าหมาย (เช่น นศพ. ปี 4–6)"
                     className="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
                   />
-                  <label className="inline-flex items-center gap-2 text-xs font-medium text-[#08347A] cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-xs font-medium med-text-primary cursor-pointer">
                     <input
                       type="checkbox"
                       checked={newIsPinned}
                       onChange={(e) => setNewIsPinned(e.target.checked)}
-                      className="rounded border-slate-300"
+                      className="rounded border-slate-300 med-accent-input"
                     />
                     <span>ปักหมุดข่าวนี้ไว้ด้านบนสุด</span>
                   </label>
                 </div>
-                <div className="rounded-lg border border-sky-200 bg-white p-3 space-y-2">
+                <div className="rounded-lg border med-border-soft bg-white p-3 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#08347A]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium med-text-primary">
                       <Paperclip className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>แนบเอกสาร PDF ประกาศ / คำสั่ง (ไม่บังคับ · สูงสุด 1.2 MB)</span>
                     </span>
-                    <label className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-md cursor-pointer">
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium med-btn-primary rounded-md cursor-pointer">
                       <Upload className="w-3 h-3" aria-hidden="true" />
                       <span>อัปโหลด PDF</span>
                       <input
@@ -1119,7 +1218,7 @@ export function OverviewSection({
                   </button>
                   <button
                     type="submit"
-                    className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#08347A] rounded-lg hover:bg-[#0D58CF] cursor-pointer"
+                    className="px-3.5 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer"
                   >
                     เผยแพร่ข่าว
                   </button>
@@ -1128,7 +1227,7 @@ export function OverviewSection({
             )}
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex flex-wrap gap-1 p-1 bg-sky-50/80 rounded-lg border border-sky-100">
+              <div className="flex flex-wrap gap-1 p-1 med-submenu-rail rounded-lg">
                 {(['ทั้งหมด', 'วิชาการ', 'ตารางสอบ', 'หอพักและสวัสดิการ'] as const).map((cat) => (
                   <button
                     key={cat}
@@ -1136,7 +1235,7 @@ export function OverviewSection({
                     onClick={() => setAnnFilter(cat)}
                     className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       annFilter === cat
-                        ? 'bg-white text-[#08347A] shadow-xs'
+                        ? 'bg-white med-text-primary shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -1155,7 +1254,7 @@ export function OverviewSection({
                   value={annSearch}
                   onChange={(e) => setAnnSearch(e.target.value)}
                   placeholder="ค้นหาข่าว..."
-                  className="pl-8 pr-3 py-1.5 text-xs bg-white border border-sky-200 rounded-lg w-full sm:w-44"
+                  className="pl-8 pr-3 py-1.5 text-xs bg-white border med-border-soft rounded-lg w-full sm:w-44"
                 />
               </div>
             </div>
@@ -1172,7 +1271,7 @@ export function OverviewSection({
                       <button
                         type="button"
                         onClick={() => setSelectedNews(ann)}
-                        className="w-full sm:w-32 aspect-[4/3] rounded-lg overflow-hidden bg-sky-50 border border-sky-100 shrink-0 cursor-pointer"
+                        className="w-full sm:w-32 aspect-[4/3] rounded-lg overflow-hidden med-bg-soft border med-border-soft shrink-0 cursor-pointer"
                       >
                         <ResilientImage
                           src={ann.imageUrl}
@@ -1183,14 +1282,14 @@ export function OverviewSection({
                     )}
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-                        <span className={ann.urgent ? 'text-amber-700 font-semibold' : 'font-semibold text-[#0284C7]'}>
+                        <span className={ann.urgent ? 'text-amber-700 font-semibold' : 'font-semibold med-text-accent'}>
                           {ann.category}
                         </span>
                         {ann.isPinned && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="inline-flex items-center gap-1 text-[#08347A] font-semibold">
-                              <Pin className="w-3 h-3 text-[#0284C7]" aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1 med-text-primary font-semibold">
+                              <Pin className="w-3 h-3 med-text-accent" aria-hidden="true" />
                               ปักหมุด
                             </span>
                           </>
@@ -1204,7 +1303,7 @@ export function OverviewSection({
                           </>
                         )}
                       </div>
-                      <h3 className="text-sm sm:text-base font-bold text-[#04183B] leading-snug">
+                      <h3 className="text-sm sm:text-base font-bold med-text-deep leading-snug">
                         {ann.title}
                       </h3>
                       <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-2">
@@ -1219,7 +1318,7 @@ export function OverviewSection({
                               target="_blank"
                               rel="noopener noreferrer"
                               download={ann.attachmentName || 'announcement.pdf'}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-[#08347A] bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-md"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium med-soft-chip border hover:brightness-95 rounded-md"
                             >
                               <Paperclip className="w-3 h-3 shrink-0" aria-hidden="true" />
                               <span className="truncate max-w-[160px]">
@@ -1231,7 +1330,7 @@ export function OverviewSection({
                         <button
                           type="button"
                           onClick={() => setSelectedNews(ann)}
-                          className="font-semibold text-[#08347A] hover:underline cursor-pointer shrink-0"
+                          className="font-semibold med-text-primary hover:underline cursor-pointer shrink-0"
                         >
                           อ่านรายละเอียด →
                         </button>
@@ -1258,7 +1357,7 @@ export function OverviewSection({
                 <button
                   type="button"
                   onClick={() => onOpenAdminSection('calendar', 'conferences')}
-                  className="text-xs font-semibold text-[#08347A] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                  className="text-xs font-semibold med-text-primary hover:underline cursor-pointer whitespace-nowrap shrink-0"
                 >
                   จัดการตารางประชุม
                 </button>
@@ -1266,7 +1365,7 @@ export function OverviewSection({
                 <button
                   type="button"
                   onClick={() => onNavigateTab('curriculum')}
-                  className="text-xs font-medium text-[#0D58CF] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                  className="text-xs font-medium med-text-accent hover:underline cursor-pointer whitespace-nowrap shrink-0"
                 >
                   ดูตารางเวรทั้งหมด
                 </button>
@@ -1305,8 +1404,8 @@ export function OverviewSection({
                       }
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         isAuthenticated && conf.checkedIn
-                          ? 'bg-sky-50 text-[#0284C7] border border-sky-200 hover:bg-sky-100'
-                          : 'bg-[#08347A] text-white hover:bg-[#0D58CF]'
+                          ? 'med-soft-chip border hover:brightness-95'
+                          : 'med-btn-primary'
                       }`}
                     >
                       {!isAuthenticated ? (
@@ -1523,7 +1622,7 @@ export function OverviewSection({
           <section className="space-y-6 animate-med-fade-up-delay-2">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
-                <h2 className="font-serif text-2xl font-bold text-[#04183B]">
+                <h2 className="font-serif text-2xl font-bold med-text-deep">
                   สภาพแวดล้อมการเรียนรู้และทักษะทางคลินิก
                 </h2>
                 <p className="text-sm text-slate-600 mt-1">
@@ -1533,7 +1632,7 @@ export function OverviewSection({
               <button
                 type="button"
                 onClick={() => onNavigateTab('assessment')}
-                className="text-sm font-medium text-[#0D58CF] hover:underline cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-auto"
+                className="text-sm font-medium med-text-primary hover:underline cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-auto"
               >
                 เข้าสู่ระบบประเมิน OSCE และ EPA
               </button>
@@ -1541,7 +1640,7 @@ export function OverviewSection({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="clinical-surface clinical-surface-interactive rounded-2xl overflow-hidden flex flex-col group">
-                <div className="aspect-[4/3] bg-sky-50 overflow-hidden">
+                <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
                   <ResilientImage
                     src={IMAGE_ASSETS.clinicalSkillsSim}
                     alt="ศูนย์ทักษะทางคลินิกและหุ่นจำลองทางการแพทย์ (Simulation Center)"
@@ -1550,8 +1649,8 @@ export function OverviewSection({
                 </div>
                 <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
                   <div className="space-y-1.5">
-                    <div className="text-xs font-semibold text-[#0284C7]">ชั้น 3 อาคารศูนย์แพทยฯ · 12 ห้องสถานีสอบ</div>
-                    <h3 className="text-base font-semibold text-[#04183B]">
+                    <div className="text-xs font-semibold med-text-accent">ชั้น 3 อาคารศูนย์แพทยฯ · 12 ห้องสถานีสอบ</div>
+                    <h3 className="text-base font-semibold med-text-deep">
                       ศูนย์ทักษะทางคลินิกและสถานการณ์จำลอง (Simulation & OSCE Center)
                     </h3>
                     <p className="text-sm text-slate-600 leading-relaxed">
@@ -1561,7 +1660,7 @@ export function OverviewSection({
                   <button
                     type="button"
                     onClick={() => onNavigateTab('assessment')}
-                    className="mt-4 pt-3 border-t border-sky-100 text-left text-xs font-semibold text-[#08347A] hover:text-[#0284C7] transition-colors cursor-pointer"
+                    className="mt-4 pt-3 border-t med-soft-divider text-left text-xs font-semibold med-text-primary hover:underline transition-colors cursor-pointer"
                   >
                     ดูตารางสอบ OSCE และเกณฑ์ประเมิน →
                   </button>
@@ -1569,7 +1668,7 @@ export function OverviewSection({
               </div>
 
               <div className="clinical-surface clinical-surface-interactive rounded-2xl overflow-hidden flex flex-col group">
-                <div className="aspect-[4/3] bg-sky-50 overflow-hidden">
+                <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
                   <ResilientImage
                     src={IMAGE_ASSETS.wardRoundTeaching}
                     alt="การสอนข้างเตียงผู้ป่วย (Bedside Teaching) โดยอาจารย์แพทย์โรงพยาบาลสุรินทร์"
@@ -1578,8 +1677,8 @@ export function OverviewSection({
                 </div>
                 <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
                   <div className="space-y-1.5">
-                    <div className="text-xs font-semibold text-[#0284C7]">12 กลุ่มงานคลินิก · Bedside Teaching</div>
-                    <h3 className="text-base font-semibold text-[#04183B]">
+                    <div className="text-xs font-semibold med-text-accent">12 กลุ่มงานคลินิก · Bedside Teaching</div>
+                    <h3 className="text-base font-semibold med-text-deep">
                       การฝึกปฏิบัติงานบนหอผู้ป่วยและโรงพยาบาลชุมชนเครือข่าย
                     </h3>
                     <p className="text-sm text-slate-600 leading-relaxed">
@@ -1589,7 +1688,7 @@ export function OverviewSection({
                   <button
                     type="button"
                     onClick={() => onNavigateTab('logbook')}
-                    className="mt-4 pt-3 border-t border-sky-100 text-left text-xs font-semibold text-[#08347A] hover:text-[#0284C7] transition-colors cursor-pointer"
+                    className="mt-4 pt-3 border-t med-soft-divider text-left text-xs font-semibold med-text-primary hover:underline transition-colors cursor-pointer"
                   >
                     เปิดสมุดบันทึกประสบการณ์ E-Logbook →
                   </button>
@@ -1597,7 +1696,7 @@ export function OverviewSection({
               </div>
 
               <div className="clinical-surface clinical-surface-interactive rounded-2xl overflow-hidden flex flex-col group">
-                <div className="aspect-[4/3] bg-sky-50 overflow-hidden">
+                <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
                   <ResilientImage
                     src={IMAGE_ASSETS.medicalLibraryStudy}
                     alt="ห้องสมุดทางการแพทย์และศูนย์วิจัยคลินิก รพ.สุรินทร์"
@@ -1606,8 +1705,8 @@ export function OverviewSection({
                 </div>
                 <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
                   <div className="space-y-1.5">
-                    <div className="text-xs font-semibold text-[#0284C7]">เปิดบริการ 24 ชั่วโมง · UpToDate & ClinicalKey</div>
-                    <h3 className="text-base font-semibold text-[#04183B]">
+                    <div className="text-xs font-semibold med-text-accent">เปิดบริการ 24 ชั่วโมง · UpToDate & ClinicalKey</div>
+                    <h3 className="text-base font-semibold med-text-deep">
                       ห้องสมุดวิทยาศาสตร์การแพทย์และศูนย์สนับสนุนการวิจัย R2R
                     </h3>
                     <p className="text-sm text-slate-600 leading-relaxed">
@@ -1617,7 +1716,7 @@ export function OverviewSection({
                   <button
                     type="button"
                     onClick={() => onNavigateTab('library')}
-                    className="mt-4 pt-3 border-t border-sky-100 text-left text-xs font-semibold text-[#08347A] hover:text-[#0284C7] transition-colors cursor-pointer"
+                    className="mt-4 pt-3 border-t med-soft-divider text-left text-xs font-semibold med-text-primary hover:underline transition-colors cursor-pointer"
                   >
                     เข้าสู่คลังแนวทางเวชปฏิบัติและวิจัย →
                   </button>

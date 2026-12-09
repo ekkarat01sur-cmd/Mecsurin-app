@@ -175,11 +175,11 @@ export function LibraryResearchSection({
       <ClinicalCalculatorsPanel />
 
       {/* Surin Hospital CPG Directory */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+      <section className="clinical-surface rounded-xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b med-soft-divider pb-4">
           <div>
             <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+              <BookOpen className="w-5 h-5 med-text-primary" aria-hidden="true" />
               แนวทางเวชปฏิบัติมาตรฐาน โรงพยาบาลสุรินทร์ (Clinical Practice Guidelines)
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -204,10 +204,10 @@ export function LibraryResearchSection({
               key={cpg.id}
               type="button"
               onClick={() => setSelectedCpg(cpg)}
-              className="text-left p-5 border border-slate-200 rounded-xl hover:border-[#0F2A4A]/40 hover:bg-slate-50/80 transition-colors cursor-pointer space-y-2"
+              className="text-left p-5 border border-slate-200 rounded-xl med-hover-soft clinical-surface-interactive transition-colors cursor-pointer space-y-2 bg-white/80"
             >
               <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                <span className="font-mono font-semibold text-[#0F2A4A]">{cpg.code}</span>
+                <span className="font-mono font-semibold med-text-primary">{cpg.code}</span>
                 <span>อัปเดต {cpg.updatedAt}</span>
               </div>
               <h3 className="text-base font-semibold text-slate-900 leading-snug">
@@ -217,7 +217,7 @@ export function LibraryResearchSection({
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-2">
                 {cpg.summary}
               </p>
-              <div className="pt-1 text-xs font-medium text-[#0F2A4A]">
+              <div className="pt-1 text-xs font-medium med-text-primary">
                 เปิดอ่านแนวทางปฏิบัติฉบับย่อ →
               </div>
             </button>
@@ -260,11 +260,11 @@ export function LibraryResearchSection({
       {/* Two-Column: Research Portal + Student Welfare */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Research & R2R Portal */}
-        <section className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <section className="lg:col-span-7 clinical-surface rounded-xl p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b med-soft-divider pb-4">
             <div>
               <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                <FileText className="w-5 h-5 text-[#0F2A4A]" aria-hidden="true" />
+                <FileText className="w-5 h-5 med-text-primary" aria-hidden="true" />
                 โครงการวิจัยนักศึกษาแพทย์และงาน R2R
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -280,7 +280,7 @@ export function LibraryResearchSection({
                 }
                 setShowResearchForm((prev) => !prev);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
               {isAuthenticated ? (
                 <>
@@ -348,7 +348,7 @@ export function LibraryResearchSection({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 text-xs font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer"
+                  className="px-4 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer"
                 >
                   ส่งขอพิจารณาจริยธรรม (IRB)
                 </button>
@@ -377,7 +377,7 @@ export function LibraryResearchSection({
                         proj.status === 'ตีพิมพ์/นำเสนอแล้ว'
                           ? 'text-emerald-700'
                           : proj.status === 'ผ่านจริยธรรมการวิจัย (IRB)'
-                            ? 'text-[#0F2A4A]'
+                            ? 'med-text-primary'
                             : 'text-amber-700'
                       }`}
                     >
@@ -393,7 +393,7 @@ export function LibraryResearchSection({
                         proj.status === 'ตีพิมพ์/นำเสนอแล้ว'
                           ? 'text-emerald-700'
                           : proj.status === 'ผ่านจริยธรรมการวิจัย (IRB)'
-                            ? 'text-[#0F2A4A]'
+                            ? 'med-text-primary'
                             : 'text-amber-700'
                       }`}
                     >
@@ -414,8 +414,8 @@ export function LibraryResearchSection({
         </section>
 
         {/* Student Affairs, Dormitory & Advisor Counseling */}
-        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-          <div className="border-b border-slate-200 pb-4">
+        <section className="lg:col-span-5 clinical-surface rounded-xl p-6 space-y-5">
+          <div className="border-b med-soft-divider pb-4">
             <h2 className="text-lg font-semibold text-slate-900">
               กิจการนักศึกษา หอพัก และอาจารย์ที่ปรึกษา
             </h2>
@@ -425,8 +425,8 @@ export function LibraryResearchSection({
           </div>
 
           {!isAuthenticated ? (
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 text-center space-y-3">
-              <div className="w-10 h-10 rounded-lg bg-[#0F2A4A]/10 text-[#0F2A4A] inline-flex items-center justify-center mx-auto">
+            <div className="med-soft-panel rounded-xl p-6 text-center space-y-3">
+              <div className="w-10 h-10 rounded-lg med-soft-chip border med-border-soft inline-flex items-center justify-center mx-auto">
                 <Lock className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="space-y-1">
@@ -441,7 +441,7 @@ export function LibraryResearchSection({
                 <button
                   type="button"
                   onClick={onRequireLogin}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#0F2A4A] hover:bg-[#163B66] rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer"
                 >
                   <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>เข้าสู่ระบบสมาชิก ศพค.</span>
@@ -451,7 +451,7 @@ export function LibraryResearchSection({
           ) : (
             <>
               <form onSubmit={handleWelfareSubmit} className="space-y-3.5">
-                <div className="inline-flex w-full p-1 bg-slate-100 rounded-lg">
+                <div className="inline-flex w-full p-1 med-submenu-rail rounded-lg">
                   {(['นัดพบอาจารย์ที่ปรึกษา', 'แจ้งซ่อมหอพัก'] as const).map((t) => (
                     <button
                       key={t}
@@ -459,7 +459,7 @@ export function LibraryResearchSection({
                       onClick={() => setWelType(t)}
                       className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                         welType === t
-                          ? 'bg-white text-[#0F2A4A] shadow-xs'
+                          ? 'med-submenu-active'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -499,7 +499,7 @@ export function LibraryResearchSection({
                 />
                 <button
                   type="submit"
-                  className="w-full py-2 text-sm font-medium text-white bg-[#0F2A4A] rounded-lg hover:bg-[#163B66] cursor-pointer"
+                  className="w-full py-2 text-sm font-medium med-btn-primary rounded-lg cursor-pointer"
                 >
                   ส่งคำร้องถึงงานกิจการนักศึกษา
                 </button>
@@ -513,7 +513,7 @@ export function LibraryResearchSection({
                   {welfareRequests.map((req) => (
                     <div key={req.id} className="py-3 first:pt-0 last:pb-0 space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-[#0F2A4A]">{req.type}</span>
+                        <span className="font-medium med-text-primary">{req.type}</span>
                         <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
                           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                           {req.status}
@@ -535,29 +535,30 @@ export function LibraryResearchSection({
       {/* CPG Detail Modal */}
       {selectedCpg && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-2xl max-h-[85vh] overflow-y-auto shadow-xl">
-            <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-200">
+          <div className="bg-white border med-border-soft rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto shadow-2xl">
+            <div className="med-modal-header flex items-start justify-between gap-4 px-6 py-4">
               <div>
-                <div className="text-xs font-mono text-slate-500">
+                <div className="text-xs font-mono text-white/80">
                   {selectedCpg.code} · {selectedCpg.department} · อัปเดต {selectedCpg.updatedAt}
                 </div>
-                <h3 className="text-lg font-semibold text-[#0F2A4A] mt-1">
+                <h3 className="text-lg font-semibold text-white mt-1">
                   {selectedCpg.title}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedCpg(null)}
-                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0"
+                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-white/90 hover:bg-white/10 cursor-pointer shrink-0"
                 aria-label="ปิดหน้าต่าง"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+            <div className="med-gold-hairline" aria-hidden="true" />
 
             <div className="p-6 space-y-5 text-sm">
               <p className="text-slate-700 leading-relaxed">{selectedCpg.summary}</p>
@@ -569,7 +570,7 @@ export function LibraryResearchSection({
                 <ul className="space-y-1.5 text-slate-800">
                   {selectedCpg.keyCriteria.map((item) => (
                     <li key={item} className="flex items-start gap-2">
-                      <span className="text-[#0F2A4A] font-bold" aria-hidden="true">•</span>
+                      <span className="med-text-primary font-bold" aria-hidden="true">•</span>
                       <span>{item}</span>
                     </li>
                   ))}

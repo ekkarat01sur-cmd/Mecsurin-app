@@ -44,6 +44,8 @@ import {
   CourseGrade,
   CourseGradingConfig,
   CpgProtocol,
+  CustomExternalPage,
+  CustomNavMenuItem,
   DutyShift,
   EntryPromoPopupConfig,
   EpaMilestone,
@@ -97,6 +99,7 @@ import { GoogleSheetsSyncModal, PortalSyncPayload } from './GoogleSheetsSyncModa
 import { AdminAuditTrailPanel } from './admin/AdminAuditTrailPanel';
 import { AdminEntityCrudList } from './admin/AdminEntityCrudList';
 import { AdminEntryPromoEditor } from './admin/AdminEntryPromoEditor';
+import { AdminExternalMenuPagesEditor } from './admin/AdminExternalMenuPagesEditor';
 import { AdminHeroCoverEditor } from './admin/AdminHeroCoverEditor';
 import { AdminNotificationLogPanel } from './admin/AdminNotificationLogPanel';
 import { AdminOrgProfileEditor } from './admin/AdminOrgProfileEditor';
@@ -184,6 +187,7 @@ const ADMIN_SECTION_CATALOG: AdminSectionCatalogEntry[] = [
   { id: 'heroCovers', group: 'group01', title: 'จัดการภาพหน้าปกเว็บไซต์ (เพิ่ม ลบ เปลี่ยน แก้ไข)', keywords: 'cover hero banner slider ภาพปก หน้าปก สไลด์' },
   { id: 'siteBranding', group: 'group01', title: 'ปรับแต่งเทมเพลต ชื่อเว็บ โลโก้ และไอคอนบราวเซอร์', keywords: 'branding logo favicon theme template โลโก้ ธีม สี ชื่อเว็บ ไอคอน' },
   { id: 'entryPromoPopup', group: 'group01', title: 'Popup ประชาสัมพันธ์ก่อนเข้าหน้าแรก (วีดีโอ · รูปภาพ · ข้อความ)', keywords: 'popup promo video image welcome ป๊อปอัพ ประชาสัมพันธ์ วิดีโอ รูปภาพ หน้าแรก' },
+  { id: 'externalMenuPages', group: 'group01', title: 'สร้างเมนูเชื่อมลิงก์ภายนอก & เพิ่มหน้าเว็บจากลิงก์ภายนอก', keywords: 'external link menu page iframe embed url เมนู ลิงก์ ภายนอก เพิ่มหน้า' },
   { id: 'orgProfile', group: 'group01', title: 'ประวัติ วิสัยทัศน์ พันธกิจ อัตลักษณ์ และค่านิยม', keywords: 'history vision mission identity ประวัติ วิสัยทัศน์ พันธกิจ' },
   { id: 'authManage', group: 'group02', title: 'จัดการสมาชิกและออกรหัสผ่าน (Member CRUD)', keywords: 'member user account password สมาชิก บัญชี รหัสผ่าน' },
   { id: 'qrGenerator', group: 'group02', title: 'สร้างและจัดการสถานี QR Code เช็กอิน', keywords: 'qr code ward procedure check-in สแกน' },
@@ -268,21 +272,21 @@ function AdminAccordionSection({
   return (
     <section
       id={`admin-sec-${sectionId}`}
-      className="scroll-mt-36 bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs"
+      className="scroll-mt-36 bg-white border med-border-soft rounded-2xl overflow-hidden shadow-xs"
     >
       <button
         type="button"
         onClick={() => onToggle(sectionId)}
         aria-expanded={isExpanded}
-        className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left bg-white hover:bg-sky-50/50 transition-colors cursor-pointer"
+        className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left bg-white med-hover-soft transition-colors cursor-pointer"
       >
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-            <h3 className="text-sm sm:text-base font-semibold text-[#04183B]">
+            <h3 className="text-sm sm:text-base font-semibold med-text-deep">
               {title}
             </h3>
             {countText && (
-              <span className="text-xs font-medium text-[#0284C7] tabular-nums">
+              <span className="text-xs font-medium med-text-primary tabular-nums">
                 · {countText}
               </span>
             )}
@@ -292,7 +296,7 @@ function AdminAccordionSection({
           </p>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#08347A] bg-sky-50 border border-sky-200/80 rounded-lg whitespace-nowrap shrink-0">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-soft-chip border rounded-lg whitespace-nowrap shrink-0">
           <span>{isExpanded ? 'ย่อหมวดนี้' : 'เปิดจัดการ'}</span>
           <ChevronDown
             className={`w-3.5 h-3.5 transition-transform duration-200 ${
@@ -304,7 +308,7 @@ function AdminAccordionSection({
       </button>
 
       {isExpanded && (
-        <div className="p-5 border-t border-slate-200/90 bg-slate-50/40">
+        <div className="p-5 border-t med-border-soft bg-slate-50/40">
           {children}
         </div>
       )}
@@ -325,6 +329,11 @@ interface AdminBackOfficeModalProps {
   entryPromoPopup?: EntryPromoPopupConfig;
   onSaveEntryPromoPopup?: (next: EntryPromoPopupConfig) => void;
   onPreviewEntryPromoPopup?: (previewConfig: EntryPromoPopupConfig) => void;
+  customExternalPages?: CustomExternalPage[];
+  onSaveCustomExternalPages?: (next: CustomExternalPage[]) => void;
+  customNavMenus?: CustomNavMenuItem[];
+  onSaveCustomNavMenus?: (next: CustomNavMenuItem[]) => void;
+  onPreviewCustomPage?: (pageId: string) => void;
   orgProfile: OrganizationProfileConfig;
   onSaveOrgProfile: (next: OrganizationProfileConfig) => void;
   historyMilestones: HistoryMilestone[];
@@ -450,6 +459,11 @@ export function AdminBackOfficeModal({
   entryPromoPopup,
   onSaveEntryPromoPopup,
   onPreviewEntryPromoPopup,
+  customExternalPages = [],
+  onSaveCustomExternalPages,
+  customNavMenus = [],
+  onSaveCustomNavMenus,
+  onPreviewCustomPage,
   orgProfile,
   onSaveOrgProfile,
   historyMilestones,
@@ -614,7 +628,7 @@ export function AdminBackOfficeModal({
           <button
             type="button"
             onClick={handleExitAdmin}
-            className="px-4 py-2 text-xs font-medium text-white bg-[#091A32] rounded-lg cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
           >
             กลับหน้าหลัก
           </button>
@@ -628,7 +642,7 @@ export function AdminBackOfficeModal({
 
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
         role="dialog"
         aria-modal="true"
       >
@@ -690,30 +704,30 @@ export function AdminBackOfficeModal({
       className={
         isPageMode
           ? 'space-y-6'
-          : 'bg-white border border-slate-200 rounded-xl w-full max-w-6xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden'
+          : 'bg-white border med-border-soft rounded-xl w-full max-w-6xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden'
       }
     >
       {/* Top Unified Admin Command & Navigation Header */}
       <div
         className={
           isPageMode
-            ? 'rounded-2xl overflow-hidden border border-slate-200/90 shadow-[0_18px_42px_-20px_rgba(4,24,59,0.45)] bg-white'
+            ? 'rounded-2xl overflow-hidden border med-border-soft clinical-surface'
             : ''
         }
       >
-        <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#04183B] text-white">
+        <div className="med-modal-header px-5 sm:px-6 py-4 sm:py-5 border-b border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-[#0D9488] text-white flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/20 med-text-accent-soft flex items-center justify-center shrink-0">
               <Shield className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-[#7DD3FC] tracking-wide">
+              <div className="text-[11px] font-semibold med-text-accent-soft tracking-wide">
                 ศูนย์บริหารจัดการระบบแอดมินครบวงจร · All-in-One Single-Page Admin Console
               </div>
-              <h2 className="font-serif text-lg sm:text-xl font-bold truncate mt-0.5">
+              <h2 className="font-serif text-lg sm:text-xl font-bold truncate mt-0.5 text-white">
                 จัดการหน้าปกเว็บไซต์ · สมาชิก · ห้องประชุม · และฐานข้อมูลทั้งหมดในหน้าเดียว
               </h2>
-              <p className="text-xs text-slate-300 mt-0.5 truncate">
+              <p className="text-xs text-white/80 mt-0.5 truncate">
                 ผู้ดูแลระบบ: {currentUserName} (ระดับ 3B) · ทุกเครื่องมือเปิดใช้งานและบันทึกบนหน้านี้ได้ทันทีโดยไม่ต้องสลับป๊อปอัป
               </p>
             </div>
@@ -737,14 +751,14 @@ export function AdminBackOfficeModal({
                 setSectionSearch('');
                 setExpandedSections(['heroCovers']);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-sky-100 hover:bg-white/10 border border-white/20 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white/90 hover:bg-white/15 border border-white/25 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>ย่อเหลือเฉพาะภาพหน้าปก</span>
             </button>
             <button
               type="button"
               onClick={handleExitAdmin}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#04183B] bg-[#F5C563] hover:bg-[#fbbf24] rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold med-cta-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
             >
               {isPageMode ? (
                 <>
@@ -760,9 +774,10 @@ export function AdminBackOfficeModal({
             </button>
           </div>
         </div>
+        <div className="med-gold-hairline shrink-0" aria-hidden="true" />
 
         {/* 6-Metric Live Admin Summary Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 border-b border-slate-200 bg-white">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 border-b med-border-soft bg-white">
           <button
             type="button"
             onClick={() => {
@@ -775,10 +790,10 @@ export function AdminBackOfficeModal({
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }, 60);
             }}
-            className="px-4 py-3 text-left hover:bg-sky-50/70 transition-colors cursor-pointer"
+            className="luxe-metric-tile px-4 py-3 text-left transition-colors cursor-pointer"
           >
             <div className="text-[11px] text-slate-500">ภาพหน้าปกเว็บไซต์</div>
-            <div className="text-base font-bold text-[#08347A] tabular-nums mt-0.5">
+            <div className="text-base font-bold med-text-deep tabular-nums mt-0.5">
               {activeCoverCount}/{coverSlides.length || 5} ภาพ
             </div>
           </button>
@@ -795,10 +810,10 @@ export function AdminBackOfficeModal({
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }, 60);
             }}
-            className="px-4 py-3 text-left hover:bg-sky-50/70 transition-colors cursor-pointer"
+            className="luxe-metric-tile px-4 py-3 text-left transition-colors cursor-pointer"
           >
             <div className="text-[11px] text-slate-500">จองห้องรออนุมัติ</div>
-            <div className="text-base font-bold text-[#08347A] tabular-nums mt-0.5">
+            <div className="text-base font-bold med-text-deep tabular-nums mt-0.5">
               {pendingBookingCount} รายการ
             </div>
           </button>
@@ -815,10 +830,10 @@ export function AdminBackOfficeModal({
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }, 60);
             }}
-            className="px-4 py-3 text-left hover:bg-sky-50/70 transition-colors cursor-pointer"
+            className="luxe-metric-tile px-4 py-3 text-left transition-colors cursor-pointer"
           >
             <div className="text-[11px] text-slate-500">คำร้อง PDPA ค้างตรวจ</div>
-            <div className="text-base font-bold text-[#08347A] tabular-nums mt-0.5">
+            <div className="text-base font-bold med-text-deep tabular-nums mt-0.5">
               {pendingPdpaCount} คำร้อง
             </div>
           </button>
@@ -835,10 +850,10 @@ export function AdminBackOfficeModal({
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }, 60);
             }}
-            className="px-4 py-3 text-left hover:bg-sky-50/70 transition-colors cursor-pointer"
+            className="luxe-metric-tile px-4 py-3 text-left transition-colors cursor-pointer"
           >
             <div className="text-[11px] text-slate-500">แพทย์ Intern / พี่เลี้ยง</div>
-            <div className="text-base font-bold text-[#08347A] tabular-nums mt-0.5">
+            <div className="text-base font-bold med-text-deep tabular-nums mt-0.5">
               {clinicalPersonnel.length} ท่าน
             </div>
           </button>
@@ -855,10 +870,10 @@ export function AdminBackOfficeModal({
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }, 60);
             }}
-            className="px-4 py-3 text-left hover:bg-sky-50/70 transition-colors cursor-pointer"
+            className="luxe-metric-tile px-4 py-3 text-left transition-colors cursor-pointer"
           >
             <div className="text-[11px] text-slate-500">นักศึกษาแพทย์ ปี 4–6</div>
-            <div className="text-base font-bold text-[#08347A] tabular-nums mt-0.5">
+            <div className="text-base font-bold med-text-deep tabular-nums mt-0.5">
               {cohortStudents.length} คน
             </div>
           </button>
@@ -875,17 +890,17 @@ export function AdminBackOfficeModal({
                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }, 60);
             }}
-            className="px-4 py-3 text-left hover:bg-sky-50/70 transition-colors cursor-pointer"
+            className="luxe-metric-tile px-4 py-3 text-left transition-colors cursor-pointer"
           >
             <div className="text-[11px] text-slate-500">สถานี QR เช็กอิน</div>
-            <div className="text-base font-bold text-[#08347A] tabular-nums mt-0.5">
+            <div className="text-base font-bold med-text-deep tabular-nums mt-0.5">
               {customQrStations.length} จุด
             </div>
           </button>
         </div>
 
         {/* Sticky Search + Quick-Jump Bar */}
-        <div className="px-5 sm:px-6 py-3 bg-slate-50 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="px-5 sm:px-6 py-3 med-bg-soft flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="relative flex-1 min-w-0 max-w-md">
             <Search
               className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
@@ -896,7 +911,7 @@ export function AdminBackOfficeModal({
               value={sectionSearch}
               onChange={(e) => setSectionSearch(e.target.value)}
               placeholder="ค้นหาหัวข้อจัดการ เช่น ภาพหน้าปก, โลโก้, ห้องประชุม, สมาชิก, เกรด..."
-              className="w-full pl-9 pr-20 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-[#0284C7]"
+              className="w-full pl-9 pr-20 py-2 text-xs bg-white border med-border-soft rounded-lg focus:outline-none focus:border-[var(--portal-primary)]"
             />
             {sectionSearch && (
               <button
@@ -917,9 +932,9 @@ export function AdminBackOfficeModal({
                   key={grp.id}
                   type="button"
                   onClick={() => jumpToGroup(grp.id)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-[#08347A] bg-white hover:bg-sky-50 border border-sky-200/90 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold med-text-deep bg-white med-hover-soft border med-border-soft rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Icon className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
+                  <Icon className="w-3.5 h-3.5 med-text-primary" aria-hidden="true" />
                   <span>{grp.shortLabel}</span>
                 </button>
               );
@@ -931,14 +946,14 @@ export function AdminBackOfficeModal({
       {/* Unified Single-Page Body containing ALL Admin Sections */}
       <div className={isPageMode ? 'space-y-8' : 'flex-1 overflow-y-auto p-5 sm:p-6 space-y-8'}>
         {matchingSectionIds.size === 0 && (
-          <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-3">
+          <div className="bg-white border med-border-soft rounded-2xl p-8 text-center space-y-3">
             <div className="text-sm font-semibold text-slate-800">
               ไม่พบหมวดจัดการที่ตรงกับ “{sectionSearch}”
             </div>
             <button
               type="button"
               onClick={() => setSectionSearch('')}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#08347A] rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
             >
               แสดงหมวดจัดการทั้งหมด
             </button>
@@ -948,9 +963,9 @@ export function AdminBackOfficeModal({
         {/* ==================== GROUP 01: HERO COVERS, BRANDING & ORG PROFILE ==================== */}
         {isGroupVisible('group01') && (
           <div id="admin-group-group01" className="scroll-mt-32 space-y-3.5">
-            <div className="border-b border-slate-200 pb-2">
-              <div className="text-xs font-semibold text-[#0284C7]">หมวด 01</div>
-              <h3 className="font-serif text-lg font-bold text-[#04183B]">
+            <div className="border-b med-border-soft pb-2">
+              <div className="text-xs font-semibold med-text-primary">หมวด 01</div>
+              <h3 className="font-serif text-lg font-bold med-text-deep">
                 {ADMIN_GROUPS[0].label}
               </h3>
               <p className="text-xs text-slate-500">{ADMIN_GROUPS[0].subtitle}</p>
@@ -1012,6 +1027,28 @@ export function AdminBackOfficeModal({
                 </AdminAccordionSection>
               )}
 
+            {isSectionVisible('externalMenuPages') &&
+              onSaveCustomExternalPages &&
+              onSaveCustomNavMenus && (
+                <AdminAccordionSection
+                  sectionId="externalMenuPages"
+                  title="สร้างเมนูเชื่อมลิงก์ภายนอก & เพิ่มหน้าเว็บจากลิงก์ภายนอก"
+                  subtitle="สร้างเมนูเชื่อมไปยังเว็บไซต์ภายนอกโดยตรง หรือเพิ่มหน้าเว็บใหม่ภายในพอร์ทัลที่ดึงเนื้อหา ภาพ วิดีโอ แบบฟอร์มจากลิงก์ภายนอก"
+                  countText={`${customExternalPages.length} หน้า · ${customNavMenus.length} เมนู`}
+                  isExpanded={isSectionExpanded('externalMenuPages')}
+                  onToggle={toggleSection}
+                >
+                  <AdminExternalMenuPagesEditor
+                    customExternalPages={customExternalPages}
+                    onSaveCustomExternalPages={onSaveCustomExternalPages}
+                    customNavMenus={customNavMenus}
+                    onSaveCustomNavMenus={onSaveCustomNavMenus}
+                    onPreviewCustomPage={onPreviewCustomPage}
+                    onNotify={onNotify}
+                  />
+                </AdminAccordionSection>
+              )}
+
             {isSectionVisible('orgProfile') && (
               <AdminAccordionSection
                 sectionId="orgProfile"
@@ -1034,9 +1071,9 @@ export function AdminBackOfficeModal({
         {/* ==================== GROUP 02: MEMBERS, QR, CLOUD SYNC, CSV, PDPA & BACKUP ==================== */}
         {isGroupVisible('group02') && (
           <div id="admin-group-group02" className="scroll-mt-32 space-y-3.5">
-            <div className="border-b border-slate-200 pb-2">
-              <div className="text-xs font-semibold text-[#0284C7]">หมวด 02</div>
-              <h3 className="font-serif text-lg font-bold text-[#04183B]">
+            <div className="border-b med-border-soft pb-2">
+              <div className="text-xs font-semibold med-text-primary">หมวด 02</div>
+              <h3 className="font-serif text-lg font-bold med-text-deep">
                 {ADMIN_GROUPS[1].label}
               </h3>
               <p className="text-xs text-slate-500">{ADMIN_GROUPS[1].subtitle}</p>
@@ -1070,7 +1107,7 @@ export function AdminBackOfficeModal({
                   <button
                     type="button"
                     onClick={onOpenAuthManage}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#091A32] hover:bg-[#0D47A1] rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
                   >
                     <UserCog className="w-4 h-4" aria-hidden="true" />
                     <span>เปิดหน้าต่างจัดการสมาชิก</span>
@@ -1113,7 +1150,7 @@ export function AdminBackOfficeModal({
                     <button
                       type="button"
                       onClick={onOpenQrGenerator}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#0F766E] rounded-lg cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
                     >
                       <QrCode className="w-4 h-4" aria-hidden="true" />
                       <span>เปิดเครื่องมือสร้าง QR Code</span>
@@ -1213,13 +1250,13 @@ export function AdminBackOfficeModal({
               >
                 <div className="space-y-5">
                   {(onFirebaseGoogleConnect || onFirebaseSyncNow) && (
-                    <div className="bg-white border border-sky-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="bg-white border med-border-soft rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-start gap-3">
                         <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
                           <Cloud className="w-5 h-5" aria-hidden="true" />
                         </div>
                         <div>
-                          <div className="text-sm font-semibold text-[#04183B]">
+                          <div className="text-sm font-semibold med-text-deep">
                             Google Cloud Firestore (Firebase Database)
                           </div>
                           <div className="text-xs text-slate-600 mt-0.5">
@@ -1260,7 +1297,7 @@ export function AdminBackOfficeModal({
                     <button
                       type="button"
                       onClick={onOpenSheetsSync}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#08347A] rounded-lg cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
                     >
                       <Database className="w-4 h-4" aria-hidden="true" />
                       <span>เปิดหน้าซิงค์ Google Sheets</span>
@@ -1345,7 +1382,7 @@ export function AdminBackOfficeModal({
                 isExpanded={isSectionExpanded('pdpaRequests')}
                 onToggle={toggleSection}
               >
-                <div className="bg-white border border-sky-200 rounded-xl p-5 space-y-4">
+                <div className="bg-white border med-border-soft rounded-xl p-5 space-y-4">
                   {pdpaRequests.length === 0 ? (
                     <div className="text-xs text-slate-500 py-4 text-center bg-slate-50 rounded-lg border border-slate-200">
                       ยังไม่มีคำร้องขอใช้สิทธิ PDPA ค้างพิจารณาในระบบ
@@ -1369,7 +1406,7 @@ export function AdminBackOfficeModal({
                                   req.status === 'ดำเนินการแล้ว'
                                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                     : req.status === 'กำลังตรวจสอบ'
-                                      ? 'bg-sky-50 text-[#08347A] border-sky-200'
+                                      ? 'med-soft-chip'
                                       : req.status === 'ปฏิเสธคำร้อง'
                                         ? 'bg-rose-50 text-rose-800 border-rose-200'
                                         : 'bg-amber-50 text-amber-800 border-amber-200'
@@ -1416,7 +1453,7 @@ export function AdminBackOfficeModal({
                                           ? 'bg-emerald-700 text-white border-emerald-700 hover:bg-emerald-800'
                                           : nextStatus === 'ปฏิเสธคำร้อง'
                                             ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                                            : 'bg-sky-50 text-[#08347A] border-sky-200 hover:bg-sky-100'
+                                            : 'med-soft-chip med-hover-soft'
                                       }`}
                                     >
                                       {nextStatus}
@@ -1443,12 +1480,12 @@ export function AdminBackOfficeModal({
                 isExpanded={isSectionExpanded('backupRestore')}
                 onToggle={toggleSection}
               >
-                <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                <div className="bg-white border med-border-soft rounded-xl p-5 space-y-4">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
                       onClick={onExportFullBackup}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#091A32] hover:bg-[#0F2A4A] rounded-lg cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>ส่งออก Backup ทั้งระบบ (.json)</span>
@@ -1473,7 +1510,7 @@ export function AdminBackOfficeModal({
                     <button
                       type="button"
                       onClick={() => backupFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F2A4A] bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-text-deep bg-white border med-border-soft med-hover-soft rounded-lg cursor-pointer"
                     >
                       <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>นำเข้า Backup (.json)</span>
@@ -1518,7 +1555,7 @@ export function AdminBackOfficeModal({
                   <div className="pt-4 border-t border-slate-200 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h4 className="text-sm font-semibold text-[#04183B]">
+                        <h4 className="text-sm font-semibold med-text-deep">
                           Point-in-Time Snapshot บนเซิร์ฟเวอร์ (กู้คืนย้อนหลัง 1 คลิก)
                         </h4>
                         <p className="text-xs text-slate-500">
@@ -1548,7 +1585,7 @@ export function AdminBackOfficeModal({
                         value={snapshotReason}
                         onChange={(e) => setSnapshotReason(e.target.value)}
                         placeholder="ระบุเหตุผลหรือชื่อจุดสำรอง เช่น ก่อนนำเข้าเกรดภาคเรียนที่ 2..."
-                        className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-600/20 focus:border-sky-700"
+                        className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--portal-primary)]/20 focus:border-[var(--portal-primary)]"
                       />
                       <button
                         type="button"
@@ -1568,7 +1605,7 @@ export function AdminBackOfficeModal({
                             }
                           });
                         }}
-                        className="px-3.5 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D58CF] rounded-lg cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
+                        className="px-3.5 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
                       >
                         สร้าง Snapshot บนเซิร์ฟเวอร์
                       </button>
@@ -1630,7 +1667,7 @@ export function AdminBackOfficeModal({
                               <button
                                 type="button"
                                 onClick={() => setConfirmRestoreSnapshotId(snap.id)}
-                                className="px-2.5 py-1.5 text-[11px] font-medium text-[#08347A] bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                                className="px-2.5 py-1.5 text-[11px] font-medium med-soft-chip border med-hover-soft rounded-md cursor-pointer whitespace-nowrap shrink-0"
                               >
                                 กู้คืนจุดนี้
                               </button>
@@ -1675,9 +1712,9 @@ export function AdminBackOfficeModal({
         {/* ==================== GROUP 03: INSTITUTIONAL CONTENT, PEOPLE & NEWS ==================== */}
         {isGroupVisible('group03') && (
           <div id="admin-group-group03" className="scroll-mt-32 space-y-3.5">
-            <div className="border-b border-slate-200 pb-2">
-              <div className="text-xs font-semibold text-[#0284C7]">หมวด 03</div>
-              <h3 className="font-serif text-lg font-bold text-[#04183B]">
+            <div className="border-b med-border-soft pb-2">
+              <div className="text-xs font-semibold med-text-primary">หมวด 03</div>
+              <h3 className="font-serif text-lg font-bold med-text-deep">
                 {ADMIN_GROUPS[2].label}
               </h3>
               <p className="text-xs text-slate-500">{ADMIN_GROUPS[2].subtitle}</p>
@@ -2406,9 +2443,9 @@ export function AdminBackOfficeModal({
         {/* ==================== GROUP 04: ASSESSMENTS, EXAMS & GRADES ==================== */}
         {isGroupVisible('group04') && (
           <div id="admin-group-group04" className="scroll-mt-32 space-y-3.5">
-            <div className="border-b border-slate-200 pb-2">
-              <div className="text-xs font-semibold text-[#0284C7]">หมวด 04</div>
-              <h3 className="font-serif text-lg font-bold text-[#04183B]">
+            <div className="border-b med-border-soft pb-2">
+              <div className="text-xs font-semibold med-text-primary">หมวด 04</div>
+              <h3 className="font-serif text-lg font-bold med-text-deep">
                 {ADMIN_GROUPS[3].label}
               </h3>
               <p className="text-xs text-slate-500">{ADMIN_GROUPS[3].subtitle}</p>
@@ -3116,9 +3153,9 @@ export function AdminBackOfficeModal({
         {/* ==================== GROUP 05: ROOMS, EQUIPMENT, SHIFTS & LEAVE ==================== */}
         {isGroupVisible('group05') && (
           <div id="admin-group-group05" className="scroll-mt-32 space-y-3.5">
-            <div className="border-b border-slate-200 pb-2">
-              <div className="text-xs font-semibold text-[#0284C7]">หมวด 05</div>
-              <h3 className="font-serif text-lg font-bold text-[#04183B]">
+            <div className="border-b med-border-soft pb-2">
+              <div className="text-xs font-semibold med-text-primary">หมวด 05</div>
+              <h3 className="font-serif text-lg font-bold med-text-deep">
                 {ADMIN_GROUPS[4].label}
               </h3>
               <p className="text-xs text-slate-500">{ADMIN_GROUPS[4].subtitle}</p>
@@ -3671,9 +3708,9 @@ export function AdminBackOfficeModal({
         {/* ==================== GROUP 06: CURRICULUM, LOGBOOK, LIBRARY, RESEARCH & PERSONNEL ==================== */}
         {isGroupVisible('group06') && (
           <div id="admin-group-group06" className="scroll-mt-32 space-y-3.5">
-            <div className="border-b border-slate-200 pb-2">
-              <div className="text-xs font-semibold text-[#0284C7]">หมวด 06</div>
-              <h3 className="font-serif text-lg font-bold text-[#04183B]">
+            <div className="border-b med-border-soft pb-2">
+              <div className="text-xs font-semibold med-text-primary">หมวด 06</div>
+              <h3 className="font-serif text-lg font-bold med-text-deep">
                 {ADMIN_GROUPS[5].label}
               </h3>
               <p className="text-xs text-slate-500">{ADMIN_GROUPS[5].subtitle}</p>
@@ -4733,7 +4770,7 @@ export function AdminBackOfficeModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-2 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-2 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="ศูนย์บริหารจัดการระบบแอดมินครบวงจร (All-in-One Admin Console)"

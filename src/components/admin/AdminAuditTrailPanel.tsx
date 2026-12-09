@@ -97,9 +97,9 @@ export function AdminAuditTrailPanel({
     <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-200">
         <div className="flex items-start gap-2.5">
-          <ShieldAlert className="w-5 h-5 text-[#08347A] shrink-0 mt-0.5" aria-hidden="true" />
+          <ShieldAlert className="w-5 h-5 med-text-primary shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <h4 className="text-sm font-semibold text-[#091E42]">
+            <h4 className="text-sm font-semibold med-text-deep">
               สมุดบันทึกประวัติการใช้งานและการแก้ไขข้อมูลสำคัญ (System Audit Trail)
             </h4>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -113,7 +113,7 @@ export function AdminAuditTrailPanel({
             type="button"
             disabled={loading}
             onClick={() => void loadFromServer()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-soft-chip border med-hover-soft rounded-lg cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>รีเฟรช Log</span>
@@ -121,7 +121,7 @@ export function AdminAuditTrailPanel({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D47A1] rounded-lg cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>ส่งออก CSV ({mergedLogs.length})</span>
@@ -130,14 +130,14 @@ export function AdminAuditTrailPanel({
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 border border-slate-200 rounded-lg">
+        <div className="flex flex-wrap items-center gap-1 p-1 med-submenu-rail rounded-lg">
           {(Object.keys(CATEGORY_LABELS) as Array<'all' | AuditLogCategory>).map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategoryFilter(cat)}
               className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer whitespace-nowrap ${
-                categoryFilter === cat ? 'bg-white text-[#08347A] shadow-xs' : 'text-slate-600'
+                categoryFilter === cat ? 'bg-white med-text-deep shadow-xs' : 'text-slate-600'
               }`}
             >
               {CATEGORY_LABELS[cat]}
@@ -183,7 +183,7 @@ export function AdminAuditTrailPanel({
                     {entry.timestampLabel}
                   </td>
                   <td className="py-2.5 px-3 whitespace-nowrap">
-                    <span className="px-2 py-0.5 text-[11px] font-medium bg-sky-50 text-[#08347A] border border-sky-200 rounded">
+                    <span className="px-2 py-0.5 text-[11px] font-medium med-soft-chip border rounded">
                       {CATEGORY_LABELS[entry.category] ?? entry.category}
                     </span>
                   </td>
@@ -195,7 +195,7 @@ export function AdminAuditTrailPanel({
                   </td>
                   <td className="py-2.5 px-3">
                     <div className="font-medium text-slate-900">{entry.action}</div>
-                    <div className="text-[11px] text-[#0284C7]">{entry.targetLabel}</div>
+                    <div className="text-[11px] med-text-primary">{entry.targetLabel}</div>
                   </td>
                   <td className="py-2.5 px-3 text-slate-600 max-w-xs">{entry.detail}</td>
                 </tr>

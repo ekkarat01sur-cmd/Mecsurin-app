@@ -77,7 +77,7 @@ export function StudentAvatar({
   return (
     <div
       aria-label={studentName}
-      className={`${sizeClass} bg-gradient-to-br from-[#0F2A4A] to-[#1E4A7A] text-white font-semibold flex items-center justify-center border border-[#0F2A4A]/20 shrink-0 select-none ${className}`}
+      className={`${sizeClass} med-modal-header text-white font-semibold flex items-center justify-center border med-border-soft shrink-0 select-none ${className}`}
     >
       {getThaiInitials(studentName)}
     </div>

@@ -11,7 +11,7 @@ import {
 export const DEFAULT_ENTRY_PROMO_POPUP: EntryPromoPopupConfig = {
   enabled: true,
   mediaMode: 'image',
-  themeVariant: 'sapphire_gold',
+  themeVariant: 'jade_gold',
   displayFrequency: 'once_per_session',
   kicker: 'ประชาสัมพันธ์ · ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
   headline: 'ยินดีต้อนรับสู่พอร์ทัลแพทยศาสตร์คลินิก โฉมใหม่ 2569',
@@ -239,6 +239,7 @@ export function sanitizeEntryPromoPopupConfig(raw: unknown): EntryPromoPopupConf
       : DEFAULT_ENTRY_PROMO_POPUP.mediaMode;
 
   const themeVariant =
+    src.themeVariant === 'jade_gold' ||
     src.themeVariant === 'sapphire_gold' ||
     src.themeVariant === 'pearl_glass' ||
     src.themeVariant === 'obsidian_luxe'

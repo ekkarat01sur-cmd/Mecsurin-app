@@ -77,13 +77,13 @@ export function CampusContactSection({
         >
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-200">
             <div className="space-y-1.5 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0284C7]">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold med-text-accent">
                 <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                 <span>{tPortal('wfmeSectionKicker', language)}</span>
               </div>
               <h2
                 id="wfme-benchmarks-heading"
-                className="font-serif text-xl sm:text-2xl font-bold text-[#091E42] text-balance"
+                className="font-serif text-xl sm:text-2xl font-bold med-text-deep text-balance"
               >
                 {tPortal('wfmeSectionTitle', language)}
               </h2>
@@ -100,15 +100,15 @@ export function CampusContactSection({
             {WFME_ACCREDITATION_METRICS.map((item) => (
               <div
                 key={item.id}
-                className="bg-white rounded-xl border border-slate-200 p-4 space-y-2"
+                className="bg-white rounded-xl border med-border-soft p-4 space-y-2"
               >
                 <div className="text-xs font-medium text-slate-600">
                   {language === 'en' ? item.labelEn : item.labelTh}
                 </div>
-                <div className="text-2xl sm:text-3xl font-bold text-[#08347A] tabular-nums tracking-tight">
+                <div className="text-2xl sm:text-3xl font-bold med-text-primary tabular-nums tracking-tight">
                   {item.value}
                 </div>
-                <div className="text-[11px] font-medium text-[#0284C7]">
+                <div className="text-[11px] font-medium med-text-accent">
                   {language === 'en' ? item.unitEn : item.unitTh}
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed pt-1 border-t border-slate-100">
@@ -126,13 +126,13 @@ export function CampusContactSection({
           className="clinical-surface rounded-2xl p-6 sm:p-8 space-y-6"
           aria-labelledby="campus-contact-heading"
         >
-          <div className="space-y-1.5 pb-4 border-b border-slate-200">
-            <div className="text-xs font-semibold tracking-wider text-[#0284C7]">
+          <div className="space-y-1.5 pb-4 border-b med-soft-divider">
+            <div className="text-xs font-semibold tracking-wider med-text-accent">
               {tPortal('contactKicker', language)}
             </div>
             <h2
               id="campus-contact-heading"
-              className="font-serif text-xl sm:text-2xl font-bold text-[#091E42] text-balance"
+              className="font-serif text-xl sm:text-2xl font-bold med-text-deep text-balance"
             >
               {tPortal('contactTitle', language)}
             </h2>
@@ -142,7 +142,7 @@ export function CampusContactSection({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col justify-between">
+            <div className="lg:col-span-5 bg-white rounded-xl border med-border-soft overflow-hidden flex flex-col justify-between">
               <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
                 <ResilientImage
                   src={simFacilityImg}
@@ -152,15 +152,15 @@ export function CampusContactSection({
               </div>
               <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
                 <div className="space-y-2">
-                  <div className="text-sm font-bold text-[#091E42]">
+                  <div className="text-sm font-bold med-text-deep">
                     {language === 'en' ? orgProfile.institutionNameEn : orgProfile.institutionName}
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed flex items-start gap-2">
-                    <MapPin className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" aria-hidden="true" />
+                    <MapPin className="w-4 h-4 med-text-accent shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{footerAddress}</span>
                   </p>
                   <p className="text-xs text-slate-600 flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
+                    <Clock className="w-4 h-4 med-text-accent shrink-0" aria-hidden="true" />
                     <span>
                       {language === 'en'
                         ? 'Office Hours: Mon–Fri 08:30–16:30 · Study Rooms & Library until 20:00'
@@ -174,14 +174,14 @@ export function CampusContactSection({
                     href="https://maps.google.com/?q=Surin+Hospital+68+Lak+Mueang+Rd+Surin+32000"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#08347A] hover:bg-[#0D47A1] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold med-btn-primary rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{language === 'en' ? 'Open Google Maps Directions' : 'เปิดแผนที่นำทาง Google Maps'}</span>
                   </a>
                   <a
                     href="tel:044511006"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#08347A] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium med-soft-chip border hover:brightness-95 rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     <Phone className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>044-511-006</span>
@@ -194,10 +194,10 @@ export function CampusContactSection({
               {DEPARTMENT_CONTACTS.map((dept) => (
                 <div
                   key={dept.email}
-                  className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-3"
+                  className="bg-white rounded-xl border med-border-soft p-4 sm:p-5 flex flex-col justify-between gap-3"
                 >
                   <div className="space-y-2">
-                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0284C7]">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold med-text-accent">
                       <Building2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>{language === 'en' ? dept.unitEn : dept.unitTh}</span>
                     </div>
@@ -219,7 +219,7 @@ export function CampusContactSection({
                       <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
                       <a
                         href={`mailto:${dept.email}`}
-                        className="text-[#08347A] hover:underline truncate"
+                        className="med-text-primary hover:underline truncate"
                       >
                         {dept.email}
                       </a>
