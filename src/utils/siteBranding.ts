@@ -104,7 +104,7 @@ export const DEFAULT_SITE_BRANDING: SiteBrandingConfig = {
   footerAddress:
     'เลขที่ 68 ถนนหลักเมือง ตำบลในเมือง อำเภอเมืองสุรินทร์ จังหวัดสุรินทร์ 32000 · โทรศัพท์ 044-511-006',
   logoUrl: IMAGE_ASSETS.agencyLogo,
-  faviconUrl: IMAGE_ASSETS.agencyLogo,
+  faviconUrl: IMAGE_ASSETS.agencyFavicon,
 };
 
 export function isValidPortalTemplateId(raw: unknown): raw is PortalTemplateId {
@@ -154,13 +154,20 @@ export function sanitizeSiteBrandingConfig(raw: unknown): SiteBrandingConfig {
       ? src.footerAddress.trim().slice(0, 220)
       : DEFAULT_SITE_BRANDING.footerAddress;
 
-  const logoUrl =
-    sanitizeAvatarUrlInput(typeof src.logoUrl === 'string' ? src.logoUrl : undefined) ??
-    DEFAULT_SITE_BRANDING.logoUrl;
+  const rawLogo = typeof src.logoUrl === 'string' ? src.logoUrl.trim() : '';
+  const isLegacyRemoteLogo = rawLogo.includes('postimg.cc/DzpRR1vB');
+  const logoUrl = isLegacyRemoteLogo
+    ? DEFAULT_SITE_BRANDING.logoUrl
+    : (sanitizeAvatarUrlInput(rawLogo || undefined) ?? DEFAULT_SITE_BRANDING.logoUrl);
 
-  const faviconUrl =
-    sanitizeFaviconUrlInput(typeof src.faviconUrl === 'string' ? src.faviconUrl : undefined) ??
-    DEFAULT_SITE_BRANDING.faviconUrl;
+  const rawFavicon = typeof src.faviconUrl === 'string' ? src.faviconUrl.trim() : '';
+  const isLegacyFavicon =
+    rawFavicon.includes('postimg.cc/DzpRR1vB') ||
+    rawFavicon.endsWith('icon.svg') ||
+    rawFavicon.endsWith('pwa-192x192.png');
+  const faviconUrl = isLegacyFavicon
+    ? DEFAULT_SITE_BRANDING.faviconUrl
+    : (sanitizeFaviconUrlInput(rawFavicon || undefined) ?? DEFAULT_SITE_BRANDING.faviconUrl);
 
   return {
     templateId,

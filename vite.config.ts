@@ -15,8 +15,8 @@ export default defineConfig(() => {
     short_name: 'ศพค.สุรินทร์',
     description:
       'ระบบสารสนเทศและแพลตฟอร์มการศึกษาทางคลินิกครบวงจร สำหรับนักศึกษาแพทย์ อาจารย์แพทย์ และฝ่ายวิชาการ ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
-    theme_color: '#091A32',
-    background_color: '#F2F6FB',
+    theme_color: '#032C22',
+    background_color: '#F6FAF8',
     display: 'standalone' as const,
     orientation: 'any' as const,
     start_url: basePath,
@@ -111,7 +111,10 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
-          'icon.svg',
+          'favicon.ico',
+          'favicon-32x32.png',
+          'favicon-64x64.png',
+          'surin-mec-logo.png',
           'apple-touch-icon.png',
           'pwa-192x192.png',
           'pwa-512x512.png',

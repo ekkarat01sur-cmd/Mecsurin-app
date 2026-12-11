@@ -41,7 +41,8 @@ const ASSET_BASE = import.meta.env.BASE_URL || './';
 export const LEGACY_AI_HERO_IMAGE_PATH = 'hero_modern_mec_1795660880723.jpg';
 
 export const IMAGE_ASSETS = {
-  agencyLogo: 'https://i.postimg.cc/DzpRR1vB/30-10-69-na-senx-trwc-pra-me-n-Intern-2569.png',
+  agencyLogo: `${ASSET_BASE}surin-mec-logo.png`,
+  agencyFavicon: `${ASSET_BASE}favicon-64x64.png`,
   heroSurinMec: `${ASSET_BASE}assets/aistudio/______________b7e300a8.png`,
   clinicalSkillsSim: `${ASSET_BASE}assets/aistudio/5B4A4351_5f0d79a4.JPG`,
   wardRoundTeaching: `${ASSET_BASE}assets/aistudio/5B4A4214_52cbb116.JPG`,
