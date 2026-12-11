@@ -28,7 +28,7 @@ export const PORTAL_I18N = {
     en: 'Official Academic Documents & Forms Center',
   },
   docCenterTitle: {
-    th: 'ดาวน์โหลดคู่มือ ปฏิทินการศึกษา และแบบฟอร์ม ศพค.',
+    th: 'ดาวน์โหลดคู่มือ ปฏิทินการศึกษา และแบบฟอร์ม ศศค.',
     en: 'Student Handbooks, Academic Calendars & Official Forms',
   },
   docCenterSubtitle: {
@@ -40,7 +40,7 @@ export const PORTAL_I18N = {
     en: 'Campus Location & Department Directory',
   },
   contactTitle: {
-    th: 'ที่ตั้งอาคาร ศพค. โรงพยาบาลสุรินทร์ และช่องทางติดต่อแยกฝ่าย',
+    th: 'ที่ตั้งอาคาร ศศค. โรงพยาบาลสุรินทร์ และช่องทางติดต่อแยกฝ่าย',
     en: 'Surin Hospital MEC Campus Map & Direct Contacts',
   },
   contactSubtitle: {

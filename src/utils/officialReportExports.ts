@@ -175,7 +175,7 @@ function drawSignatureBlock(
   ctx.fillText(`(${fitText(ctx, generatedBy, colW - 24)})`, leftCenter, boxTop + 84);
   ctx.fillStyle = '#475569';
   ctx.font = `400 15px ${FONT_SANS}`;
-  ctx.fillText('อาจารย์ผู้รับผิดชอบรายวิชา / นักวิชาการศึกษา ศพค.', leftCenter, boxTop + 108);
+  ctx.fillText('อาจารย์ผู้รับผิดชอบรายวิชา / นักวิชาการศึกษา ศศค.', leftCenter, boxTop + 108);
 
   // Right signature
   const rightCenter = MARGIN_X + colW + 40 + colW / 2;

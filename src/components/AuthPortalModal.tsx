@@ -257,7 +257,7 @@ export function AuthPortalModal({
   onClose,
   authToken,
   authUser,
-  siteShortName = 'ศพค. รพ.สุรินทร์',
+  siteShortName = 'ศศค. รพ.สุรินทร์',
   logoUrl,
   studentPhotos = {},
   onSyncStudentPhoto,
@@ -831,7 +831,7 @@ export function AuthPortalModal({
   };
 
   const handleCopySlip = (slip: IssuedCredentialSlip) => {
-    const text = `บัญชีผู้ใช้งาน ศพค. รพ.สุรินทร์\nชื่อ: ${slip.displayName}\nUsername: ${slip.username}\nPassword: ${slip.temporaryPassword}`;
+    const text = `บัญชีผู้ใช้งาน ศศค. รพ.สุรินทร์\nชื่อ: ${slip.displayName}\nUsername: ${slip.username}\nPassword: ${slip.temporaryPassword}`;
     void navigator.clipboard?.writeText(text);
     setCopiedKey(slip.username);
     window.setTimeout(() => setCopiedKey(null), 2000);
@@ -1481,7 +1481,7 @@ export function AuthPortalModal({
                   Self-Service Password Reset Request
                 </div>
                 <h3 className="text-base font-semibold text-slate-900">
-                  ยื่นคำขอรีเซ็ตรหัสผ่านผู้ใช้งาน ศพค. รพ.สุรินทร์
+                  ยื่นคำขอรีเซ็ตรหัสผ่านผู้ใช้งาน ศศค. รพ.สุรินทร์
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   ระบุ Username ของท่านและช่องทางติดต่อ (เช่น เบอร์โทรภายใน หรืออีเมล) เพื่อให้ผู้ดูแลระบบหรือนักวิชาการประจำรายวิชาออกรหัสผ่านชั่วคราวชุดใหม่ให้
@@ -2628,7 +2628,7 @@ export function AuthPortalModal({
       className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-label="ระบบเข้าสู่ระบบและจัดการบัญชีผู้ใช้ ศพค. รพ.สุรินทร์"
+      aria-label="ระบบเข้าสู่ระบบและจัดการบัญชีผู้ใช้ ศศค. รพ.สุรินทร์"
     >
       {cardBody}
     </div>

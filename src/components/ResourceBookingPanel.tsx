@@ -239,16 +239,16 @@ export function ResourceBookingPanel({
     isAuthenticated && (role === 'faculty' || role === 'course_officer' || role === 'admin');
 
   const formatPublicBooker = (name?: string) => {
-    if (!name) return isAuthenticated ? 'ไม่ระบุผู้จอง' : 'สมาชิก ศพค. (สงวนนาม PDPA)';
+    if (!name) return isAuthenticated ? 'ไม่ระบุผู้จอง' : 'สมาชิก ศศค. (สงวนนาม PDPA)';
     if (isAuthenticated) return name;
     if (name.includes('นศพ.')) return 'นักศึกษาแพทย์ (สงวนนาม PDPA)';
     return name;
   };
 
   const formatPublicBorrower = (name?: string) => {
-    if (!name) return isAuthenticated ? 'ไม่ระบุผู้ยืม' : 'สมาชิก ศพค. (สงวนนาม PDPA)';
+    if (!name) return isAuthenticated ? 'ไม่ระบุผู้ยืม' : 'สมาชิก ศศค. (สงวนนาม PDPA)';
     if (isAuthenticated) return name;
-    return 'สมาชิก ศพค. (สงวนนาม PDPA)';
+    return 'สมาชิก ศศค. (สงวนนาม PDPA)';
   };
 
   const activeBookings = useMemo(
@@ -966,7 +966,7 @@ export function ResourceBookingPanel({
                   <p className="text-[11px] text-slate-600">
                     ปลายทาง:{' '}
                     <strong className="text-slate-800">
-                      {notificationSettings?.lineGroupName || 'LINE กลุ่มประสานงานห้องประชุม ศพค.'}
+                      {notificationSettings?.lineGroupName || 'LINE กลุ่มประสานงานห้องประชุม ศศค.'}
                     </strong>{' '}
                     และอีเมลผู้ขอจอง/ผู้ประสานงาน · วันนี้อ้างอิง {formatThaiDateShort(todayBangkokIso)}
                   </p>
@@ -1079,7 +1079,7 @@ export function ResourceBookingPanel({
                           href={`mailto:${encodeURIComponent(
                             (sweepBanner.recipientEmails ?? []).join(',')
                           )}?subject=${encodeURIComponent(
-                            sweepBanner.digestSubject ?? 'สรุปแจ้งเตือนการใช้ห้องประชุม ศพค.'
+                            sweepBanner.digestSubject ?? 'สรุปแจ้งเตือนการใช้ห้องประชุม ศศค.'
                           )}&body=${encodeURIComponent(sweepBanner.digestBody)}`}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold med-soft-chip border rounded-md hover:brightness-95"
                         >
@@ -1643,14 +1643,14 @@ export function ResourceBookingPanel({
                         const endT = slots[slots.length - 1]?.split('-')[1]?.trim() || '16:00';
                         return dates.map((d, idx) => ({
                           uid: `room-${b.id}-${idx + 1}`,
-                          title: `[ศพค.] ${b.title}`,
+                          title: `[ศศค.] ${b.title}`,
                           dateIso: d,
                           timeRange: `${startT} - ${endT}`,
                           location: r ? `${r.name} (${r.location})` : b.roomId,
                           description: `ผู้จอง: ${b.bookedBy} · เหตุผล: ${b.bookingReason || b.purpose}`,
                         }));
                       });
-                      const ics = buildIcsCalendarText('ตารางจองห้องประชุม ศพค. รพ.สุรินทร์', events);
+                      const ics = buildIcsCalendarText('ตารางจองห้องประชุม ศศค. รพ.สุรินทร์', events);
                       downloadIcsFile('surin-mec-confirmed-rooms.ics', ics);
                     }}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium med-soft-chip border rounded-lg hover:brightness-95 cursor-pointer whitespace-nowrap shrink-0"
@@ -2740,7 +2740,7 @@ export function ResourceBookingPanel({
                   ผู้ขอจอง: <strong className="text-slate-700">{currentUserName}</strong> ·
                   ระบบจะส่งเข้า{' '}
                   <strong className="med-text-primary">
-                    {notificationSettings?.lineGroupName || 'LINE กลุ่มประสานงานห้องประชุม ศพค.'}
+                    {notificationSettings?.lineGroupName || 'LINE กลุ่มประสานงานห้องประชุม ศศค.'}
                   </strong>{' '}
                   และอีเมลในวันที่ขอจอง ก่อนถึงวันจอง 1 วัน และในวันที่จอง (สงวนข้อมูลติดต่อ PDPA)
                 </p>
@@ -2868,7 +2868,7 @@ export function ResourceBookingPanel({
                     rows={2}
                     value={reviewNote}
                     onChange={(e) => setReviewNote(e.target.value)}
-                    placeholder="เช่น ติดต่อรับกุญแจห้องที่เคาน์เตอร์สำนักงาน ศพค. ก่อนเวลา 15 นาที หรือเหตุผลหากไม่อนุมัติ"
+                    placeholder="เช่น ติดต่อรับกุญแจห้องที่เคาน์เตอร์สำนักงาน ศศค. ก่อนเวลา 15 นาที หรือเหตุผลหากไม่อนุมัติ"
                     className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs"
                   />
                 </div>

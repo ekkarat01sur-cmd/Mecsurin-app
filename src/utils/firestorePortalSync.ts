@@ -123,7 +123,7 @@ export function sanitizePublicSlicesForFirestore(raw: {
       currentWard: p.currentWard,
       medicalLicenseNo: p.medicalLicenseNo,
       institutionOrBoard: p.institutionOrBoard,
-      phoneOrPager: 'ติดต่อผ่านสำนักงาน ศพค.',
+      phoneOrPager: 'ติดต่อผ่านสำนักงาน ศศค.',
       clinicSchedule: p.clinicSchedule,
       advisoryTopics: p.advisoryTopics,
       supervisingNote: p.supervisingNote,

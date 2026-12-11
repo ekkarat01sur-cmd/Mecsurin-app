@@ -63,7 +63,7 @@ export function normalizeHeroCoverSlides(
       category:
         typeof item.category === 'string' && item.category.trim()
           ? item.category.trim()
-          : 'ศพค. รพ.สุรินทร์',
+          : 'ศศค. รพ.สุรินทร์',
       url,
       objectPositionClass: pos,
       isArchitecturalCutout: Boolean(item.isArchitecturalCutout),
@@ -225,7 +225,7 @@ export const INITIAL_ORG_PROFILE: OrganizationProfileConfig = {
     'แพทย์ดีมีวินัย ใฝ่เรียนรู้คู่คุณธรรม เชี่ยวชาญเวชปฏิบัติ รักษ์ถิ่นอีสานใต้',
   motto: 'เรียนรู้ สร้างประสบการณ์ ด้วยคลินิกและนวัตกรรม ก้าวสู่การดูแลผู้ป่วยที่ดียิ่งขึ้น',
   cultureSummary:
-    'วัฒนธรรมองค์กรของ ศพค. รพ.สุรินทร์ ยึดหลัก "กัลยาณมิตรทางการแพทย์และมาตรฐานความปลอดภัยผู้ป่วย" อาจารย์แพทย์ แพทย์ประจำบ้าน แพทย์ Intern และนักศึกษาแพทย์ทำงานร่วมกันเป็นทีมสหวิชาชีพ เคารพศักดิ์ศรีความเป็นมนุษย์ และยึดมั่นในระบบป้อนกลับเชิงสร้างสรรค์ (Constructive Feedback)',
+    'วัฒนธรรมองค์กรของ ศศค. รพ.สุรินทร์ ยึดหลัก "กัลยาณมิตรทางการแพทย์และมาตรฐานความปลอดภัยผู้ป่วย" อาจารย์แพทย์ แพทย์ประจำบ้าน แพทย์ Intern และนักศึกษาแพทย์ทำงานร่วมกันเป็นทีมสหวิชาชีพ เคารพศักดิ์ศรีความเป็นมนุษย์ และยึดมั่นในระบบป้อนกลับเชิงสร้างสรรค์ (Constructive Feedback)',
   coreValues: [
     {
       id: 'val-s',
@@ -305,7 +305,7 @@ export const INITIAL_HISTORY_MILESTONES: HistoryMilestone[] = [
     title: 'ขับเคลื่อนระบบ Smart MEC Digital Portal และเครือข่ายผลิตแพทย์ครบวงจร',
     description:
       'บูรณาการระบบ E-Logbook, QR Bedside Check-in, การประเมินสมรรถนะ EPA & OSCE MPL และฐานข้อมูลบุคลากรคลินิกครบทั้ง นศพ. แพทย์ Intern พี่เลี้ยง และประจำบ้าน',
-    highlight: 'Digital Transformation ศพค. รพ.สุรินทร์',
+    highlight: 'Digital Transformation ศศค. รพ.สุรินทร์',
     orderIndex: 5,
   },
 ];
@@ -379,7 +379,7 @@ export const INITIAL_EXECUTIVES: ExecutiveLeaderRecord[] = [
   {
     id: 'exec-6',
     fullName: 'นพ.ธีรศักดิ์ พิมพ์พรม',
-    positionTitle: 'หัวหน้ากลุ่มงานเวชศาสตร์ฉุกเฉินและกรรมการ ศพค.',
+    positionTitle: 'หัวหน้ากลุ่มงานเวชศาสตร์ฉุกเฉินและกรรมการ ศศค.',
     roleTier: 'department_head',
     department: 'กลุ่มงานเวชศาสตร์ฉุกเฉิน',
     qualifications: 'พบ., วว.เวชศาสตร์ฉุกเฉิน',
@@ -392,7 +392,7 @@ export const INITIAL_EXECUTIVES: ExecutiveLeaderRecord[] = [
   {
     id: 'exec-7',
     fullName: 'นพ.สมเกียรติ บุญรักษา',
-    positionTitle: 'หัวหน้ากลุ่มงานออร์โธปิดิกส์และกรรมการ ศพค.',
+    positionTitle: 'หัวหน้ากลุ่มงานออร์โธปิดิกส์และกรรมการ ศศค.',
     roleTier: 'department_head',
     department: 'กลุ่มงานออร์โธปิดิกส์',
     qualifications: 'พบ., วว.ออร์โธปิดิกส์',
@@ -460,7 +460,7 @@ export const INITIAL_SUPPORT_STAFF: SupportStaffRecord[] = [
     fullName: 'คุณณัฐวุฒิ เจริญยิ่ง',
     positionTitle: 'นักเทคโนโลยีการศึกษาและผู้เชี่ยวชาญ Simulation',
     division: 'ฝ่ายเทคโนโลยีการศึกษาและ Simulation',
-    responsibility: 'เตรียมหุ่นจำลองทางการแพทย์ (SimMan / SimMom) ระบบภาพและเสียงห้องประชุม และดูแลระบบพอร์ทัลดิจิทัล ศพค.',
+    responsibility: 'เตรียมหุ่นจำลองทางการแพทย์ (SimMan / SimMom) ระบบภาพและเสียงห้องประชุม และดูแลระบบพอร์ทัลดิจิทัล ศศค.',
     phone: '044-511-757 ต่อ 110',
     email: 'nattawut.sim@surinhospital.go.th',
     photoUrl: IMAGE_ASSETS.studentMaleMed2,
@@ -523,7 +523,7 @@ export const INITIAL_ACTIVITY_EVENTS: ActivityCalendarEvent[] = [
     category: 'ประชุม/อบรม',
     isoDate: '2026-11-24',
     timeRange: '08:30 - 16:00 น.',
-    location: 'ศูนย์ทักษะทางคลินิกและ Simulation ชั้น 3 อาคาร ศพค.',
+    location: 'ศูนย์ทักษะทางคลินิกและ Simulation ชั้น 3 อาคาร ศศค.',
     organizer: 'ฝ่ายเทคโนโลยีการศึกษาและกลุ่มงานเวชศาสตร์ฉุกเฉิน',
     targetAudience: 'อาจารย์แพทย์, แพทย์ Intern และ นศพ. ปี 5–6',
     description:
@@ -550,7 +550,7 @@ export const INITIAL_ACTIVITY_EVENTS: ActivityCalendarEvent[] = [
     isoDate: '2026-11-27',
     timeRange: '08:00 - 16:30 น.',
     location: 'ศูนย์สอบ OSCE ชั้น 3 อาคารศูนย์แพทยศาสตรศึกษาฯ',
-    organizer: 'งานประเมินผลและมาตรฐานการศึกษา ศพค.',
+    organizer: 'งานประเมินผลและมาตรฐานการศึกษา ศศค.',
     targetAudience: 'นักศึกษาแพทย์ชั้นปีที่ 5 และชั้นปีที่ 6 (Extern)',
     description:
       'สอบปฏิบัติการซักประวัติ ตรวจร่างกาย หัตถการพื้นฐาน และการสื่อสารทางคลินิก 10 สถานีมาตรฐาน',
@@ -563,10 +563,10 @@ export const INITIAL_ACTIVITY_EVENTS: ActivityCalendarEvent[] = [
     isoDate: '2026-11-29',
     timeRange: '09:00 - 12:00 น.',
     location: 'ห้องประชุมใหญ่ ชั้น 5 อาคารศูนย์แพทยศาสตรศึกษาฯ',
-    organizer: 'ฝ่ายกิจการนักศึกษาและคณะผู้บริหาร ศพค.',
+    organizer: 'ฝ่ายกิจการนักศึกษาและคณะผู้บริหาร ศศค.',
     targetAudience: 'นักศึกษาแพทย์ชั้นปีที่ 4 และผู้ปกครอง',
     description:
-      'พิธีกล่าวคำปฏิญาณแห่งวิชาชีพเวชกรรม มอบเสื้อกาวน์ และรับฟังโอวาทจากผู้อำนวยการ รพ.สุรินทร์ และผู้อำนวยการ ศพค.',
+      'พิธีกล่าวคำปฏิญาณแห่งวิชาชีพเวชกรรม มอบเสื้อกาวน์ และรับฟังโอวาทจากผู้อำนวยการ รพ.สุรินทร์ และผู้อำนวยการ ศศค.',
     status: 'กำลังจะมาถึง',
   },
   {
@@ -576,7 +576,7 @@ export const INITIAL_ACTIVITY_EVENTS: ActivityCalendarEvent[] = [
     isoDate: '2026-12-03',
     timeRange: '16:30 - 18:30 น.',
     location: 'ห้องสัมมนา 1 อาคารศูนย์แพทยฯ',
-    organizer: 'สโมสรนักศึกษาแพทย์ ศพค. สุรินทร์',
+    organizer: 'สโมสรนักศึกษาแพทย์ ศศค. สุรินทร์',
     targetAudience: 'นศพ. ปี 6 (Extern) และแพทย์ Intern ปี 1–2',
     description:
       'แลกเปลี่ยนประสบการณ์การอยู่เวร การใช้ระบบ SBAR Handoff และการบริหารเวลาขณะฝึกปฏิบัติงานใน รพ.ชุมชน',
@@ -588,21 +588,21 @@ export const INITIAL_ACTIVITY_EVENTS: ActivityCalendarEvent[] = [
     category: 'ประชุม/อบรม',
     isoDate: '2026-12-08',
     timeRange: '13:30 - 16:00 น.',
-    location: 'ห้องประชุมคณะกรรมการ ศพค. ชั้น 2',
+    location: 'ห้องประชุมคณะกรรมการ ศศค. ชั้น 2',
     organizer: 'ฝ่ายวิชาการและหลักสูตร',
-    targetAudience: 'ผู้บริหาร ศพค. หัวหน้ากลุ่มงาน และนักวิชาการประจำรายวิชา',
+    targetAudience: 'ผู้บริหาร ศศค. หัวหน้ากลุ่มงาน และนักวิชาการประจำรายวิชา',
     description:
       'พิจารณาผลคะแนนการประเมินรายวิชา Form A–E และรับรองเกรดผ่านเกณฑ์ขั้นต่ำ (MPL) ก่อนส่งมหาวิทยาลัยต้นสังกัด',
     status: 'กำลังจะมาถึง',
   },
   {
     id: 'evt-7',
-    title: 'หน่วยแพทย์อาสา ศพค. รพ.สุรินทร์ ออกให้บริการตรวจสุขภาพชุมชนอำเภอปราสาท',
+    title: 'หน่วยแพทย์อาสา ศศค. รพ.สุรินทร์ ออกให้บริการตรวจสุขภาพชุมชนอำเภอปราสาท',
     category: 'กิจการนักศึกษา',
     isoDate: '2026-12-12',
     timeRange: '07:30 - 15:00 น.',
     location: 'โรงพยาบาลส่งเสริมสุขภาพตำบลกังแอน อ.ปราสาท จ.สุรินทร์',
-    organizer: 'กลุ่มงานเวชกรรมสังคม และชมรมอาสาพัฒนา ศพค.',
+    organizer: 'กลุ่มงานเวชกรรมสังคม และชมรมอาสาพัฒนา ศศค.',
     targetAudience: 'อาจารย์แพทย์ แพทย์ประจำบ้าน และ นศพ. ปี 4–6 อาสาสมัคร',
     description:
       'คัดกรองเบาหวาน ความดันโลหิตสูง เยี่ยมบ้านผู้ป่วยติดเตียง และให้ความรู้ด้านสุขศึกษาชุมชนอีสานใต้',
@@ -627,7 +627,7 @@ export const INITIAL_ACTIVITY_EVENTS: ActivityCalendarEvent[] = [
     category: 'ประชุม/อบรม',
     isoDate: '2026-11-18',
     timeRange: '13:00 - 16:30 น.',
-    location: 'ศูนย์ Simulation ชั้น 3 อาคาร ศพค.',
+    location: 'ศูนย์ Simulation ชั้น 3 อาคาร ศศค.',
     organizer: 'กลุ่มงานศัลยศาสตร์และเวชศาสตร์ฉุกเฉิน',
     targetAudience: 'Extern ปี 6 และแพทย์ Intern ปี 1',
     description: 'ฝึกปฏิบัติการใช้เครื่องอัลตราซาวนด์ข้างเตียงเพื่อประเมินภาวะฉุกเฉินทางอายุรกรรมและอุบัติเหตุ',
@@ -638,10 +638,10 @@ export const INITIAL_ACTIVITY_EVENTS: ActivityCalendarEvent[] = [
 export const INITIAL_ACTIVITY_GALLERY: ActivityGalleryItem[] = [
   {
     id: 'gal-1',
-    title: 'โครงการพัฒนาการเรียนการสอนด้วย Simulation (POCUS & eFAST) ณ ศพค. รพ.สุรินทร์',
+    title: 'โครงการพัฒนาการเรียนการสอนด้วย Simulation (POCUS & eFAST) ณ ศศค. รพ.สุรินทร์',
     category: 'อบรม Simulation',
     dateLabel: 'พ.ย. 2569',
-    location: 'ศูนย์ Simulation ชั้น 3 อาคาร ศพค. รพ.สุรินทร์',
+    location: 'ศูนย์ Simulation ชั้น 3 อาคาร ศศค. รพ.สุรินทร์',
     caption:
       'อาจารย์แพทย์กลุ่มงานเวชศาสตร์ฉุกเฉินและนักศึกษาแพทย์ร่วมฝึกปฏิบัติการตรวจอัลตราซาวนด์ข้างเตียงและอ่านผลบนจอ Interactive Real-time',
     imageUrl: INSTITUTIONAL_GALLERY_ASSETS.simUltrasoundBedside,
@@ -657,7 +657,7 @@ export const INITIAL_ACTIVITY_GALLERY: ActivityGalleryItem[] = [
     title: 'การฝึกปฏิบัติหัตถการห้ามเลือดและกู้ชีพผู้บาดเจ็บฉุกเฉิน (Trauma & Tourniquet)',
     category: 'อบรม Simulation',
     dateLabel: '18 พ.ย. 2569',
-    location: 'ห้องฝึกทักษะ Trauma อาคาร ศพค.',
+    location: 'ห้องฝึกทักษะ Trauma อาคาร ศศค.',
     caption:
       'นักศึกษาแพทย์ชั้นปีที่ 5–6 ฝึกซ้อมการประเมินผู้บาดเจ็บฉุกเฉิน การรัดห้ามเลือด และการจัดเตรียมชุดหัตถการทรวงอกภายใต้การดูแลของอาจารย์แพทย์',
     imageUrl: INSTITUTIONAL_GALLERY_ASSETS.simTraumaTourniquet,
@@ -670,7 +670,7 @@ export const INITIAL_ACTIVITY_GALLERY: ActivityGalleryItem[] = [
     title: 'การสอนหัตถการทรวงอกและการเชื่อมโยงกรณีศึกษาอุบัติเหตุฉุกเฉิน',
     category: 'กิจกรรมวิชาการ',
     dateLabel: '15 พ.ย. 2569',
-    location: 'ห้องประชุมปฏิบัติการชั้น 4 อาคาร ศพค.',
+    location: 'ห้องประชุมปฏิบัติการชั้น 4 อาคาร ศศค.',
     caption:
       'อาจารย์แพทย์นำวิเคราะห์กรณีศึกษาผู้ป่วยอุบัติเหตุบนจอภาพ พร้อมสาธิตการเตรียมเครื่องมือหัตถการบนหุ่นจำลองทรวงอกอย่างเป็นขั้นตอน',
     imageUrl: INSTITUTIONAL_GALLERY_ASSETS.simTraumaChestLecture,
@@ -681,7 +681,7 @@ export const INITIAL_ACTIVITY_GALLERY: ActivityGalleryItem[] = [
     title: 'การฝึกใช้เครื่องอัลตราซาวนด์จำลองและวิเคราะห์ภาพบนจอ Interactive',
     category: 'อบรม Simulation',
     dateLabel: '12 พ.ย. 2569',
-    location: 'ศูนย์ Simulation Center อาคาร ศพค.',
+    location: 'ศูนย์ Simulation Center อาคาร ศศค.',
     caption:
       'นักศึกษาแพทย์ฝึกปฏิบัติการสแกนอวัยวะภายในด้วยหุ่นจำลองร่วมกับการประเมินผลแบบ Real-time Debriefing กับอาจารย์ผู้สอน',
     imageUrl: INSTITUTIONAL_GALLERY_ASSETS.simUltrasoundScreen,
@@ -696,7 +696,7 @@ export const INITIAL_ACTIVITY_GALLERY: ActivityGalleryItem[] = [
     caption:
       'ศูนย์แพทยฯ รพ.สุรินทร์ สถาบันสมทบผลิตแพทย์เพิ่มเพื่อชาวชนบท (CPIRD) ครบวงจรทั้งอาคารเรียน หอพัก ห้องสมุด 24 ชั่วโมง และมาตรฐาน WFME',
     imageUrl: INSTITUTIONAL_GALLERY_ASSETS.mecBuildingReal,
-    organizerUnit: 'สำนักงานผู้อำนวยการ ศพค.',
+    organizerUnit: 'สำนักงานผู้อำนวยการ ศศค.',
     featured: true,
   },
   {
@@ -704,7 +704,7 @@ export const INITIAL_ACTIVITY_GALLERY: ActivityGalleryItem[] = [
     title: 'ปฐมนิเทศนักศึกษาแพทย์ชั้นปีที่ 4 และกิจกรรมสานสัมพันธ์พี่น้อง CPIRD',
     category: 'บริการชุมชน/ปฐมนิเทศ',
     dateLabel: '28 ต.ค. 2569',
-    location: 'หอประชุมใหญ่ ศพค. โรงพยาบาลสุรินทร์',
+    location: 'หอประชุมใหญ่ ศศค. โรงพยาบาลสุรินทร์',
     caption:
       'ต้อนรับนักศึกษาแพทย์รุ่นใหม่เข้าสู่ครอบครัวโรงพยาบาลสุรินทร์ แนะนำหอพัก การดูแลสุขภาพจิต และระบบอาจารย์ที่ปรึกษา',
     imageUrl: INSTITUTIONAL_GALLERY_ASSETS.heroEducation,
@@ -715,7 +715,7 @@ export const INITIAL_ACTIVITY_GALLERY: ActivityGalleryItem[] = [
     title: 'Journal Club & คลังความรู้ทางคลินิกตลอด 24 ชั่วโมง',
     category: 'กิจกรรมวิชาการ',
     dateLabel: '14 ต.ค. 2569',
-    location: 'ห้องสมุดวิทยาศาสตร์การแพทย์ ชั้น 2 ศพค.',
+    location: 'ห้องสมุดวิทยาศาสตร์การแพทย์ ชั้น 2 ศศค.',
     caption:
       'นักศึกษาแพทย์ค้นคว้างานวิจัยและแนวทางเวชปฏิบัติมาตรฐานเพื่อนำมาอภิปรายแลกเปลี่ยนความรู้ร่วมกับคณาจารย์',
     imageUrl: INSTITUTIONAL_GALLERY_ASSETS.libraryStudy,

@@ -69,7 +69,7 @@ const SHORTCUT_TARGETS: Array<{
     id: 'ios',
     shortLabel: 'iOS / iPadOS',
     title: 'iPhone & iPad (iOS / iPadOS Safari)',
-    subtitle: 'สร้าง Web App Shortcut พร้อมไอคอน ศพค.สุรินทร์',
+    subtitle: 'สร้าง Web App Shortcut พร้อมไอคอน ศศค.สุรินทร์',
     icon: Smartphone,
     steps: [
       'เปิดพอร์ทัลนี้ผ่านแอป Safari (หากเปิดจาก LINE/Facebook ให้กดเปิดใน Safari ก่อน)',
@@ -181,14 +181,14 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
   const handleDownloadWindowsShortcut = () => {
     const targetUrl = portalUrl || window.location.href;
     const content = `[InternetShortcut]\r\nURL=${targetUrl}\r\nIconIndex=0\r\n`;
-    triggerFileDownload('ศพค-โรงพยาบาลสุรินทร์.url', content, 'application/internet-shortcut');
+    triggerFileDownload('ศศค-โรงพยาบาลสุรินทร์.url', content, 'application/internet-shortcut');
     setDownloadNotice('ดาวน์โหลดไฟล์ทางลัด Windows PC (.url) แล้ว สามารถวางบน Desktop เพื่อเปิดใช้งานได้ทันที');
   };
 
   const handleDownloadMacShortcut = () => {
     const targetUrl = portalUrl || window.location.href;
     const content = `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>URL</key>\n\t<string>${escapeXml(targetUrl)}</string>\n</dict>\n</plist>\n`;
-    triggerFileDownload('ศพค-โรงพยาบาลสุรินทร์.webloc', content, 'application/xml');
+    triggerFileDownload('ศศค-โรงพยาบาลสุรินทร์.webloc', content, 'application/xml');
     setDownloadNotice('ดาวน์โหลดไฟล์ทางลัด macOS (.webloc) แล้ว สามารถวางบน Desktop หรือลากเข้า Dock ได้ทันที');
   };
 
@@ -274,7 +274,7 @@ export function PWAInstallButton({ variant = 'bar' }: PWAInstallButtonProps) {
                       อุปกรณ์และเบราว์เซอร์นี้พร้อมสร้างทางลัดเป็นแอปได้ทันที (1-Click Install)
                     </div>
                     <div className="text-emerald-800">
-                      กดปุ่มด้านขวาเพื่อสร้างไอคอน ศพค.สุรินทร์ บนหน้าจอหลัก / Desktop / Dock
+                      กดปุ่มด้านขวาเพื่อสร้างไอคอน ศศค.สุรินทร์ บนหน้าจอหลัก / Desktop / Dock
                     </div>
                   </div>
                   <button

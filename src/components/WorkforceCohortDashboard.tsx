@@ -258,7 +258,7 @@ export function WorkforceCohortDashboard({
       departmentOrGroup: p.department,
       locationOrAdvisor: p.currentWard,
       institutionOrBoard: p.institutionOrBoard,
-      contactInfo: isAuthenticated ? p.phoneOrPager : 'ติดต่อผ่านสำนักงาน ศพค.',
+      contactInfo: isAuthenticated ? p.phoneOrPager : 'ติดต่อผ่านสำนักงาน ศศค.',
       status: p.status,
       note: p.supervisingNote,
     }));
@@ -276,7 +276,7 @@ export function WorkforceCohortDashboard({
           departmentOrGroup: `นักศึกษาแพทย์ ${s.group}`,
           locationOrAdvisor: s.advisorName ?? 'นพ.เอกรัตน์ วัฒนสุรินทร์',
           institutionOrBoard: 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
-          contactInfo: s.contactInfo ?? 'หอพักนักศึกษาแพทย์ ศพค.',
+          contactInfo: s.contactInfo ?? 'หอพักนักศึกษาแพทย์ ศศค.',
           status: s.status ?? 'ฝึกปฏิบัติคลินิก',
         }))
       : [];

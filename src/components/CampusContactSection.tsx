@@ -22,7 +22,7 @@ interface CampusContactSectionProps {
 
 const DEPARTMENT_CONTACTS = [
   {
-    unitTh: 'ฝ่ายบริหารทั่วไปและสารบรรณ ศพค.',
+    unitTh: 'ฝ่ายบริหารทั่วไปและสารบรรณ ศศค.',
     unitEn: 'General Administration & Registrar',
     locationTh: 'ชั้น 2 อาคารศูนย์แพทยศาสตรศึกษาฯ รพ.สุรินทร์',
     locationEn: '2nd Floor, Surin Hospital MEC Building',

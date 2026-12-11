@@ -83,7 +83,7 @@ export function usePWAInstall() {
     if (!canNativeShare || !portalUrl) return false;
     try {
       await window.navigator.share({
-        title: 'ศพค. โรงพยาบาลสุรินทร์',
+        title: 'ศศค. โรงพยาบาลสุรินทร์',
         text: 'พอร์ทัลศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
         url: portalUrl,
       });

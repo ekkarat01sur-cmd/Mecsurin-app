@@ -224,21 +224,22 @@ function sanitizeServerSiteBranding(raw: unknown): Record<string, string> | unde
     typeof src.templateId === 'string' && VALID_PORTAL_TEMPLATES.has(src.templateId)
       ? src.templateId
       : 'moph_jade_luxe';
+  const normalizeAbbr = (text: string) => text.replace(/ศพค/g, 'ศศค');
   const siteName =
     typeof src.siteName === 'string' && src.siteName.trim()
-      ? src.siteName.trim().slice(0, 140)
+      ? normalizeAbbr(src.siteName.trim()).slice(0, 140)
       : 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์';
   const siteShortName =
     typeof src.siteShortName === 'string' && src.siteShortName.trim()
-      ? src.siteShortName.trim().slice(0, 64)
-      : 'ศพค. โรงพยาบาลสุรินทร์';
+      ? normalizeAbbr(src.siteShortName.trim()).slice(0, 64)
+      : 'ศศค. โรงพยาบาลสุรินทร์';
   const siteSubtitle =
     typeof src.siteSubtitle === 'string' && src.siteSubtitle.trim()
-      ? src.siteSubtitle.trim().slice(0, 160)
+      ? normalizeAbbr(src.siteSubtitle.trim()).slice(0, 160)
       : 'โครงการผลิตแพทย์เพิ่มเพื่อชาวชนบท (CPIRD) · โรงพยาบาลสุรินทร์';
   const footerAddress =
     typeof src.footerAddress === 'string' && src.footerAddress.trim()
-      ? src.footerAddress.trim().slice(0, 220)
+      ? normalizeAbbr(src.footerAddress.trim()).slice(0, 220)
       : 'เลขที่ 68 ถนนหลักเมือง ตำบลในเมือง อำเภอเมืองสุรินทร์ จังหวัดสุรินทร์ 32000 · โทรศัพท์ 044-511-006';
   const logoUrl = sanitizeServerAvatarUrl(src.logoUrl) ?? '';
   const faviconUrl = sanitizeServerFaviconUrl(src.faviconUrl) ?? '';
@@ -399,7 +400,7 @@ function buildInitialAccounts(): Map<string, AccountRecord> {
       displayName: 'ประธานคณะกรรมการบริหารหลักสูตรและฝ่ายวิชาการ',
       affiliation: 'สำนักงานศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
       photoUrl: SERVER_PORTRAIT_ASSETS.male1,
-      positionTitle: 'ผู้อำนวยการ / ประธานหลักสูตร ศพค.',
+      positionTitle: 'ผู้อำนวยการ / ประธานหลักสูตร ศศค.',
       department: 'สำนักงานศูนย์แพทยศาสตรศึกษาชั้นคลินิก',
       phone: 'ภายใน 2001 · 044-511-006',
       email: 'mec-admin@surinhospital.go.th',
@@ -2623,7 +2624,7 @@ async function startServer(): Promise<void> {
       safeState.clinicalPersonnel = (portalStateStore.clinicalPersonnel as Array<Record<string, unknown>>).map(
         (person) => ({
           ...person,
-          phoneOrPager: 'ติดต่อผ่านสำนักงาน ศพค.',
+          phoneOrPager: 'ติดต่อผ่านสำนักงาน ศศค.',
           email: undefined,
         })
       );
@@ -2930,7 +2931,7 @@ async function startServer(): Promise<void> {
                   category:
                     typeof s.category === 'string'
                       ? s.category.trim().slice(0, 80)
-                      : 'ศพค. รพ.สุรินทร์',
+                      : 'ศศค. รพ.สุรินทร์',
                   url,
                   objectPositionClass:
                     typeof s.objectPositionClass === 'string'
@@ -3190,7 +3191,7 @@ async function startServer(): Promise<void> {
     const title =
       typeof body.title === 'string' && body.title.trim()
         ? body.title.trim().slice(0, 140)
-        : 'ทดสอบการแจ้งเตือน ศพค. โรงพยาบาลสุรินทร์';
+        : 'ทดสอบการแจ้งเตือน ศศค. โรงพยาบาลสุรินทร์';
     const message =
       typeof body.message === 'string' && body.message.trim()
         ? body.message.trim().slice(0, 400)
@@ -3263,7 +3264,7 @@ async function startServer(): Promise<void> {
     const title =
       typeof body.title === 'string' && body.title.trim()
         ? body.title.trim().slice(0, 140)
-        : 'แจ้งเตือนระบบ ศพค. โรงพยาบาลสุรินทร์';
+        : 'แจ้งเตือนระบบ ศศค. โรงพยาบาลสุรินทร์';
     const message =
       typeof body.message === 'string' && body.message.trim()
         ? body.message.trim().slice(0, 400)
@@ -3393,7 +3394,7 @@ async function startServer(): Promise<void> {
     skipSave?: boolean;
   }) {
     const bookingId = sanitizeNotificationText(params.bookingId, 64) || `book-${Date.now()}`;
-    const roomName = sanitizeNotificationText(params.roomName, 140) || 'ห้องประชุม ศพค.';
+    const roomName = sanitizeNotificationText(params.roomName, 140) || 'ห้องประชุม ศศค.';
     const title = sanitizeNotificationText(params.title, 180) || 'รายการจองห้อง';
     const dateSpan = sanitizeNotificationText(params.dateSpan, 140);
     const timeSlot = sanitizeNotificationText(params.timeSlot, 80);
@@ -3426,7 +3427,7 @@ async function startServer(): Promise<void> {
     const note = sanitizeNotificationText(params.note, 300);
     const requesterLineId = sanitizeNotificationText(params.requesterLineId, 80);
     const lineGroupName =
-      sanitizeNotificationText(params.lineGroupName, 120) || 'LINE กลุ่มประสานงานห้องประชุม ศพค.';
+      sanitizeNotificationText(params.lineGroupName, 120) || 'LINE กลุ่มประสานงานห้องประชุม ศศค.';
     const requestedGroupTarget = sanitizeNotificationText(params.lineGroupTargetId, 80);
     const validatedGroupTargetId = isValidLineTargetId(requestedGroupTarget)
       ? requestedGroupTarget
@@ -3450,20 +3451,20 @@ async function startServer(): Promise<void> {
 
     let stageHeader = `แจ้งผลการพิจารณาคำขอจองห้อง (${decision})`;
     let stageDetailLabel = `สถานะคำขอจอง: ${decision}`;
-    let mailtoSubject = `[ศพค. รพ.สุรินทร์] ${decision}: ${title}`;
+    let mailtoSubject = `[ศศค. รพ.สุรินทร์] ${decision}: ${title}`;
 
     if (notificationStage === 'request_day') {
       stageHeader = 'แจ้งเตือนคำขอจองห้องใหม่ (วันที่ขอจอง)';
       stageDetailLabel = `ระยะ: วันที่ขอจอง · สถานะ: ${decision}`;
-      mailtoSubject = `[ศพค. รพ.สุรินทร์] แจ้งเตือนวันที่ขอจองห้อง (${decision}): ${title}`;
+      mailtoSubject = `[ศศค. รพ.สุรินทร์] แจ้งเตือนวันที่ขอจองห้อง (${decision}): ${title}`;
     } else if (notificationStage === 'day_before') {
       stageHeader = `แจ้งเตือนล่วงหน้า 1 วันก่อนถึงวันจอง (ใช้งานพรุ่งนี้ ${focusDateThai})`;
       stageDetailLabel = `ระยะ: ก่อนถึงวันจอง 1 วัน (${focusDateThai})`;
-      mailtoSubject = `[ศพค. รพ.สุรินทร์] แจ้งเตือนล่วงหน้า 1 วัน (${focusDateThai}): ${title}`;
+      mailtoSubject = `[ศศค. รพ.สุรินทร์] แจ้งเตือนล่วงหน้า 1 วัน (${focusDateThai}): ${title}`;
     } else if (notificationStage === 'booking_day') {
       stageHeader = `แจ้งเตือนการใช้งานห้องวันนี้ (วันที่จอง ${focusDateThai})`;
       stageDetailLabel = `ระยะ: ในวันที่จอง (${focusDateThai})`;
-      mailtoSubject = `[ศพค. รพ.สุรินทร์] แจ้งเตือนใช้งานห้องวันนี้ (${focusDateThai}): ${title}`;
+      mailtoSubject = `[ศศค. รพ.สุรินทร์] แจ้งเตือนใช้งานห้องวันนี้ (${focusDateThai}): ${title}`;
     }
 
     const formattedLines = [
@@ -3835,8 +3836,8 @@ async function startServer(): Promise<void> {
         String(
           roomsList.find((r) => r.id === booking.roomId)?.name ??
             booking.roomId ??
-            'ห้องประชุม ศพค.'
-        ) || 'ห้องประชุม ศพค.';
+            'ห้องประชุม ศศค.'
+        ) || 'ห้องประชุม ศศค.';
 
       const stagesDue: Array<{ stage: 'day_before' | 'booking_day'; targetDateIso: string; dedupeKey: string }> = [];
       if (includeBookingDay && coveredDates.includes(todayBangkokIso)) {
@@ -3916,14 +3917,14 @@ async function startServer(): Promise<void> {
       savePersistedDb();
     }
 
-    const digestSubject = `[ศพค. รพ.สุรินทร์] สรุปแจ้งเตือนห้องประชุม (${formatServerThaiDateShort(
+    const digestSubject = `[ศศค. รพ.สุรินทร์] สรุปแจ้งเตือนห้องประชุม (${formatServerThaiDateShort(
       todayBangkokIso
     )}) จำนวน ${sentCount} รายการ`;
     const digestBody =
       digestEntries.length > 0
         ? [
             `สรุปการแจ้งเตือนจองห้องประชุม ศูนย์แพทยฯ รพ.สุรินทร์`,
-            `กลุ่ม LINE: ${sanitizeNotificationText(effectiveLineGroupName, 120) || 'LINE กลุ่มประสานงานห้องประชุม ศพค.'}`,
+            `กลุ่ม LINE: ${sanitizeNotificationText(effectiveLineGroupName, 120) || 'LINE กลุ่มประสานงานห้องประชุม ศศค.'}`,
             ...digestEntries,
           ].join('\n')
         : '';
@@ -4211,7 +4212,7 @@ async function startServer(): Promise<void> {
       res.status(404).json({
         verified: false,
         code,
-        error: 'ไม่พบรหัสเอกสารรับรองนี้ในทะเบียนกลาง ศพค. รพ.สุรินทร์',
+        error: 'ไม่พบรหัสเอกสารรับรองนี้ในทะเบียนกลาง ศศค. รพ.สุรินทร์',
       });
       return;
     }
@@ -4390,7 +4391,7 @@ async function startServer(): Promise<void> {
 
   const runBackgroundReminderJob = () => {
     void executeRoomBookingReminderSweep({
-      actorDisplayName: 'ระบบแจ้งเตือนอัตโนมัติ ศพค.',
+      actorDisplayName: 'ระบบแจ้งเตือนอัตโนมัติ ศศค.',
       actorUsername: 'system.scheduler',
       actorRole: 'admin',
     }).catch(() => {

@@ -45,7 +45,7 @@ const TIER_LABELS: Record<ExecutiveTier, string> = {
   top_executive: 'ผู้บริหารสูงสุดโรงพยาบาลสุรินทร์',
   director: 'ผู้อำนวยการศูนย์แพทยศาสตรศึกษาชั้นคลินิก',
   deputy: 'คณะรองผู้อำนวยการศูนย์แพทยศาสตรศึกษาชั้นคลินิก',
-  department_head: 'หัวหน้ากลุ่มงานคลินิกและคณะกรรมการ ศพค.',
+  department_head: 'หัวหน้ากลุ่มงานคลินิกและคณะกรรมการ ศศค.',
 };
 
 const STAFF_DIVISIONS: Array<'ทั้งหมด' | SupportStaffDivision> = [
@@ -276,7 +276,7 @@ export function HomeInstitutionalSections({
               <div>
                 <div className="flex items-center gap-2 text-xs font-semibold med-text-primary">
                   <Award className="w-4 h-4 med-text-accent" aria-hidden="true" />
-                  <span>อัตลักษณ์บัณฑิตแพทย์ ศพค. รพ.สุรินทร์ (Identity)</span>
+                  <span>อัตลักษณ์บัณฑิตแพทย์ ศศค. รพ.สุรินทร์ (Identity)</span>
                 </div>
                 <p className="mt-2 font-serif text-base sm:text-lg font-bold med-text-deep leading-snug">
                   {orgProfile.identity}

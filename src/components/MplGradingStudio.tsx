@@ -50,7 +50,7 @@ interface MplGradingStudioProps {
 export function MplGradingStudio({
   role,
   currentStudentId,
-  currentUserName = 'อาจารย์แพทย์ / ฝ่ายวิชาการ ศพค. รพ.สุรินทร์',
+  currentUserName = 'อาจารย์แพทย์ / ฝ่ายวิชาการ ศศค. รพ.สุรินทร์',
   assignedCourseCodes,
   studentPhotos,
   configs,

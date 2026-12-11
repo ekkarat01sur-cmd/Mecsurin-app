@@ -543,7 +543,7 @@ export function DepartmentFacultyDirectoryPanel({
                 ) : (
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-slate-600">
                     <span>
-                      ติดต่อผ่านสำนักงาน ศพค. โรงพยาบาลสุรินทร์ (สงวนเบอร์/อีเมลส่วนตัวตาม PDPA)
+                      ติดต่อผ่านสำนักงาน ศศค. โรงพยาบาลสุรินทร์ (สงวนเบอร์/อีเมลส่วนตัวตาม PDPA)
                     </span>
                     {onRequireLogin && (
                       <button

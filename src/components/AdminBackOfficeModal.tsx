@@ -13,6 +13,7 @@ import {
   Image as ImageIcon,
   Layers,
   Lock,
+  LogOut,
   QrCode,
   RotateCcw,
   Search,
@@ -204,7 +205,7 @@ const ADMIN_SECTION_CATALOG: AdminSectionCatalogEntry[] = [
   { id: 'auditTrail', group: 'group02', title: 'สมุดบันทึก Audit Trail และประวัติการแก้ไข', keywords: 'audit log security trail ประวัติ แก้ไข ตรวจสอบ' },
   { id: 'notificationDeliveries', group: 'group02', title: 'ประวัติการส่งแจ้งเตือน Email และ LINE', keywords: 'email line webhook delivery notification แจ้งเตือน ส่งซ้ำ' },
   { id: 'historyMilestones', group: 'group03', title: 'ไทม์ไลน์ประวัติความเป็นมาหน่วยงาน', keywords: 'milestones timeline ประวัติ พ.ศ.' },
-  { id: 'executives', group: 'group03', title: 'ผังทำเนียบผู้บริหาร ศพค.', keywords: 'executives director ผู้อำนวยการ ผู้บริหาร' },
+  { id: 'executives', group: 'group03', title: 'ผังทำเนียบผู้บริหาร ศศค.', keywords: 'executives director ผู้อำนวยการ ผู้บริหาร' },
   { id: 'supportStaff', group: 'group03', title: 'ทำเนียบเจ้าหน้าที่ศูนย์แพทยฯ', keywords: 'staff เจ้าหน้าที่' },
   { id: 'activityEvents', group: 'group03', title: 'ปฏิทินกิจกรรมหน่วยงาน', keywords: 'calendar events กิจกรรม ปฏิทิน' },
   { id: 'activityGallery', group: 'group03', title: 'คลังภาพกิจกรรมต่างๆ', keywords: 'gallery photos ภาพกิจกรรม อัลบั้ม' },
@@ -327,6 +328,7 @@ interface AdminBackOfficeModalProps {
   onClose: () => void;
   displayMode?: 'modal' | 'page';
   onBackToPublic?: () => void;
+  onLogout?: () => void;
   role: UserRole;
   currentUserName: string;
   initialTarget?: { domain: BackOfficeDomain; subEntity: string } | null;
@@ -457,6 +459,7 @@ export function AdminBackOfficeModal({
   onClose,
   displayMode = 'modal',
   onBackToPublic,
+  onLogout,
   role,
   currentUserName,
   initialTarget = null,
@@ -778,6 +781,16 @@ export function AdminBackOfficeModal({
                 </>
               )}
             </button>
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-rose-600/90 hover:bg-rose-600 border border-rose-300/60 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>ออกจากระบบ</span>
+              </button>
+            )}
           </div>
         </div>
         <div className="med-gold-hairline shrink-0" aria-hidden="true" />
@@ -1383,7 +1396,7 @@ export function AdminBackOfficeModal({
               <AdminAccordionSection
                 sectionId="pdpaRequests"
                 title="คำร้องขอใช้สิทธิเจ้าของข้อมูลส่วนบุคคล (PDPA Data Rights)"
-                subtitle="ตรวจสอบและบันทึกผลการดำเนินการคำร้องขอสำเนา แก้ไข หรือระงับใช้ข้อมูลของสมาชิก ศพค."
+                subtitle="ตรวจสอบและบันทึกผลการดำเนินการคำร้องขอสำเนา แก้ไข หรือระงับใช้ข้อมูลของสมาชิก ศศค."
                 countText={`${pdpaRequests.length} คำร้อง`}
                 isExpanded={isSectionExpanded('pdpaRequests')}
                 onToggle={toggleSection}
@@ -1818,7 +1831,7 @@ export function AdminBackOfficeModal({
                     { value: 'top_executive', label: 'ผู้อำนวยการโรงพยาบาล (ระดับ 1)' },
                     { value: 'director', label: 'ผู้อำนวยการศูนย์แพทยฯ (ระดับ 2)' },
                     { value: 'deputy', label: 'รองผู้อำนวยการศูนย์แพทยฯ (ระดับ 3)' },
-                    { value: 'department_head', label: 'หัวหน้ากลุ่มงาน / กรรมการ ศพค. (ระดับ 4)' },
+                    { value: 'department_head', label: 'หัวหน้ากลุ่มงาน / กรรมการ ศศค. (ระดับ 4)' },
                   ],
                 },
                 { key: 'orderIndex', label: 'ลำดับการแสดงผล', type: 'number', min: 1, max: 99 },
@@ -2031,7 +2044,7 @@ export function AdminBackOfficeModal({
                 isoDate: '2026-11-28',
                 timeRange: '09:00 - 12:00 น.',
                 location: 'ห้องประชุมชั้น 4 อาคารศูนย์แพทยฯ รพ.สุรินทร์',
-                organizer: 'ฝ่ายวิชาการ ศพค. รพ.สุรินทร์',
+                organizer: 'ฝ่ายวิชาการ ศศค. รพ.สุรินทร์',
                 targetAudience: 'นักศึกษาแพทย์ ปี 4–6 และอาจารย์แพทย์',
                 description: '',
               })}
@@ -2255,7 +2268,7 @@ export function AdminBackOfficeModal({
                   key: 'targetAudience',
                   label: 'กลุ่มเป้าหมาย (เช่น นศพ. ปี 4–6, คณาจารย์)',
                   type: 'text',
-                  placeholder: 'บุคลากรและนักศึกษาแพทย์ ศพค.',
+                  placeholder: 'บุคลากรและนักศึกษาแพทย์ ศศค.',
                 },
                 { key: 'urgent', label: 'ทำเครื่องหมายเป็นประกาศด่วน (Urgent)', type: 'checkbox' },
                 { key: 'isPinned', label: 'ปักหมุดไว้บนสุดของข่าวประชาสัมพันธ์ (Pin)', type: 'checkbox' },
@@ -2286,7 +2299,7 @@ export function AdminBackOfficeModal({
                 title: '',
                 category: 'วิชาการ',
                 date: '24 พ.ย. 2569',
-                author: 'ฝ่ายวิชาการ ศพค. รพ.สุรินทร์',
+                author: 'ฝ่ายวิชาการ ศศค. รพ.สุรินทร์',
                 targetAudience: 'นักศึกษาแพทย์และคณาจารย์',
                 urgent: false,
                 isPinned: false,
@@ -2350,7 +2363,7 @@ export function AdminBackOfficeModal({
               <AdminAccordionSection
                 sectionId="publicDocuments"
                 title="ศูนย์รวมเอกสารราชการและแบบฟอร์มสาธารณะ (.pdf)"
-                subtitle="เพิ่ม แก้ไข หรือถอดถอนคู่มือนักศึกษา แบบฟอร์มคำร้อง และระเบียบข้อบังคับ ศพค."
+                subtitle="เพิ่ม แก้ไข หรือถอดถอนคู่มือนักศึกษา แบบฟอร์มคำร้อง และระเบียบข้อบังคับ ศศค."
                 countText={`${publicDocuments.length} เอกสาร`}
                 isExpanded={isSectionExpanded('publicDocuments')}
                 onToggle={toggleSection}
@@ -2399,7 +2412,7 @@ export function AdminBackOfficeModal({
                     category: 'คู่มือนักศึกษาแพทย์',
                     code: `MEC-DOC-${String(publicDocuments.length + 1).padStart(2, '0')}`,
                     yearLabel: '2569',
-                    issuerUnit: 'ฝ่ายวิชาการ ศพค. รพ.สุรินทร์',
+                    issuerUnit: 'ฝ่ายวิชาการ ศศค. รพ.สุรินทร์',
                     updatedAtLabel: 'พ.ย. 2569',
                     fileName: 'official-document.pdf',
                     fileUrl: '',
@@ -3777,7 +3790,7 @@ export function AdminBackOfficeModal({
               getId={(eq) => eq.id}
               getBadge={(eq) => `${eq.category} · ${eq.totalUnits} ชุด`}
               getTitle={(eq) => eq.name}
-              getMeta={(eq) => eq.note || 'เบิก-คืนผ่านเคาน์เตอร์สำนักงาน ศพค.'}
+              getMeta={(eq) => eq.note || 'เบิก-คืนผ่านเคาน์เตอร์สำนักงาน ศศค.'}
               fields={[
                 { key: 'name', label: 'ชื่ออุปกรณ์', type: 'text', required: true, colSpan: 2 },
                 {
@@ -4344,7 +4357,7 @@ export function AdminBackOfficeModal({
                 category: 'ตำราแพทย์มาตรฐาน',
                 title: '',
                 department: departments[0]?.nameTh ?? 'กลุ่มงานอายุรศาสตร์',
-                shelfLocation: 'ชั้น A2 · ห้องสมุด ศพค.',
+                shelfLocation: 'ชั้น A2 · ห้องสมุด ศศค.',
                 totalCopies: 3,
                 availableCopies: 3,
                 loanDays: 7,
@@ -4835,7 +4848,7 @@ export function AdminBackOfficeModal({
                 yearLevel: '4',
                 group: 'กลุ่ม A',
                 advisorName: 'นพ.เอกรัตน์ วัฒนสุรินทร์',
-                contactInfo: 'หอพักนักศึกษาแพทย์ ศพค.',
+                contactInfo: 'หอพักนักศึกษาแพทย์ ศศค.',
                 status: 'ฝึกปฏิบัติคลินิก',
               })}
               toFormValues={(s) => ({
@@ -4893,7 +4906,7 @@ export function AdminBackOfficeModal({
               ]}
               exportOptions={{
                 filenameBase: 'surin-mec-cohort-students',
-                sheetTitle: 'ทำเนียบรายชื่อนักศึกษาแพทย์ชั้นคลินิก (ชั้นปีที่ 4–6) ศพค. รพ.สุรินทร์',
+                sheetTitle: 'ทำเนียบรายชื่อนักศึกษาแพทย์ชั้นคลินิก (ชั้นปีที่ 4–6) ศศค. รพ.สุรินทร์',
                 headers: [
                   'ลำดับ',
                   'รหัสนักศึกษา',

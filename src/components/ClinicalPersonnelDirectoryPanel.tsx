@@ -481,7 +481,7 @@ export function ClinicalPersonnelDirectoryPanel({
             <div>
               <div className="text-white/70">เบอร์ติดต่อภายใน / วิทยุ</div>
               <div className="mt-0.5 text-white font-medium tabular-nums">
-                {isAuthenticated ? selectedPerson.phoneOrPager : 'ติดต่อผ่านสำนักงาน ศพค.'}
+                {isAuthenticated ? selectedPerson.phoneOrPager : 'ติดต่อผ่านสำนักงาน ศศค.'}
               </div>
               {isAuthenticated && selectedPerson.email && (
                 <div className="text-white/80 mt-0.5">{selectedPerson.email}</div>
@@ -563,7 +563,7 @@ export function ClinicalPersonnelDirectoryPanel({
                         {s.advisorName ?? 'นพ.เอกรัตน์ วัฒนสุรินทร์'}
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-600 tabular-nums">
-                        {s.contactInfo ?? 'หอพักนักศึกษาแพทย์ ศพค.'}
+                        {s.contactInfo ?? 'หอพักนักศึกษาแพทย์ ศศค.'}
                       </td>
                       <td className="py-3 px-4 text-xs font-medium med-text-accent">
                         {s.status ?? 'ฝึกปฏิบัติคลินิก'}
@@ -603,7 +603,7 @@ export function ClinicalPersonnelDirectoryPanel({
                 </div>
                 <div className="pt-2.5 border-t border-slate-100 text-xs text-slate-600 space-y-1">
                   <div>ที่ปรึกษา: {s.advisorName ?? 'นพ.เอกรัตน์ วัฒนสุรินทร์'}</div>
-                  <div className="tabular-nums">ติดต่อ: {s.contactInfo ?? 'หอพักนักศึกษาแพทย์ ศพค.'}</div>
+                  <div className="tabular-nums">ติดต่อ: {s.contactInfo ?? 'หอพักนักศึกษาแพทย์ ศศค.'}</div>
                   <div className="text-emerald-700 font-medium">
                     สถานะ: {s.status ?? 'ฝึกปฏิบัติคลินิก'}
                   </div>
@@ -674,7 +674,7 @@ export function ClinicalPersonnelDirectoryPanel({
                       {p.institutionOrBoard}
                     </td>
                     <td className="py-3 px-4 text-xs text-slate-600 tabular-nums whitespace-nowrap">
-                      <div>{isAuthenticated ? p.phoneOrPager : 'ติดต่อผ่านสำนักงาน ศพค.'}</div>
+                      <div>{isAuthenticated ? p.phoneOrPager : 'ติดต่อผ่านสำนักงาน ศศค.'}</div>
                       {isAuthenticated && p.email && <div className="text-slate-400">{p.email}</div>}
                     </td>
                     <td className="py-3 px-4 text-xs font-medium whitespace-nowrap">
@@ -740,7 +740,7 @@ export function ClinicalPersonnelDirectoryPanel({
                   <div className="flex items-center gap-1.5 tabular-nums">
                     <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
                     <span className="truncate">
-                      {isAuthenticated ? p.phoneOrPager : 'ติดต่อผ่านสำนักงาน ศพค.'}
+                      {isAuthenticated ? p.phoneOrPager : 'ติดต่อผ่านสำนักงาน ศศค.'}
                     </span>
                   </div>
                   {isAuthenticated && p.email && (

@@ -338,7 +338,7 @@ export function FacultyQrGeneratorModal({
 
       ctx.fillStyle = '#64748B';
       ctx.font = '16px sans-serif';
-      ctx.fillText('สแกนผ่านหน้าตารางเวร / QR Scanner ในพอร์ทัล ศพค. รพ.สุรินทร์', 48, 892);
+      ctx.fillText('สแกนผ่านหน้าตารางเวร / QR Scanner ในพอร์ทัล ศศค. รพ.สุรินทร์', 48, 892);
 
       const link = document.createElement('a');
       link.href = canvas.toDataURL('image/png');

@@ -56,7 +56,7 @@ export function NotificationCenterPopover({
   const [draftUrl, setDraftUrl] = useState(settings.webhookUrl);
   const [draftLineUrl, setDraftLineUrl] = useState(settings.lineWebhookUrl ?? '');
   const [draftLineGroupName, setDraftLineGroupName] = useState(
-    settings.lineGroupName ?? 'LINE กลุ่มประสานงานห้องประชุม ศพค.'
+    settings.lineGroupName ?? 'LINE กลุ่มประสานงานห้องประชุม ศศค.'
   );
   const [draftLineGroupTargetId, setDraftLineGroupTargetId] = useState(
     settings.lineGroupTargetId ?? ''
@@ -69,7 +69,7 @@ export function NotificationCenterPopover({
   useEffect(() => {
     setDraftUrl(settings.webhookUrl);
     setDraftLineUrl(settings.lineWebhookUrl ?? '');
-    setDraftLineGroupName(settings.lineGroupName ?? 'LINE กลุ่มประสานงานห้องประชุม ศพค.');
+    setDraftLineGroupName(settings.lineGroupName ?? 'LINE กลุ่มประสานงานห้องประชุม ศศค.');
     setDraftLineGroupTargetId(settings.lineGroupTargetId ?? '');
     setDraftApproverEmails(settings.approverEmails ?? '');
     setDraftHours(settings.alertBeforeShiftHours);
@@ -122,7 +122,7 @@ export function NotificationCenterPopover({
       ...settings,
       webhookUrl: draftUrl.trim(),
       lineWebhookUrl: draftLineUrl.trim(),
-      lineGroupName: draftLineGroupName.trim() || 'LINE กลุ่มประสานงานห้องประชุม ศพค.',
+      lineGroupName: draftLineGroupName.trim() || 'LINE กลุ่มประสานงานห้องประชุม ศศค.',
       lineGroupTargetId: draftLineGroupTargetId.trim(),
       approverEmails: draftApproverEmails.trim(),
       alertBeforeShiftHours: Math.max(1, Math.min(48, Number(draftHours) || 4)),
@@ -138,7 +138,7 @@ export function NotificationCenterPopover({
     setSendingTest(true);
     const res = await dispatchTestNotificationWebhook(authToken, {
       webhookUrl: draftUrl.trim(),
-      title: 'แจ้งเตือนทดสอบจากพอร์ทัล ศพค. รพ.สุรินทร์',
+      title: 'แจ้งเตือนทดสอบจากพอร์ทัล ศศค. รพ.สุรินทร์',
       message: `มีรายการรอตรวจสอบ ${unreadCount} รายการในระบบพอร์ทัล`,
     });
     setSendingTest(false);
@@ -442,7 +442,7 @@ export function NotificationCenterPopover({
                     type="text"
                     value={draftLineGroupName}
                     onChange={(e) => setDraftLineGroupName(e.target.value)}
-                    placeholder="เช่น LINE กลุ่มจองห้องประชุม ศพค."
+                    placeholder="เช่น LINE กลุ่มจองห้องประชุม ศศค."
                     className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-[11px]"
                   />
                 </div>

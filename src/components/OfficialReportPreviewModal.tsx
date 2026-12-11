@@ -420,7 +420,7 @@ export function OfficialReportPreviewModal(props: OfficialReportPreviewProps) {
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-5 space-y-2">
                 <div className="pt-4">ลงชื่อ ....................................................... ผู้จัดทำ/ตรวจสอบรายงาน</div>
                 <div className="font-medium text-slate-900">({generatedBy})</div>
-                <div className="text-slate-500">อาจารย์ผู้รับผิดชอบรายวิชา / นักวิชาการศึกษา ศพค.</div>
+                <div className="text-slate-500">อาจารย์ผู้รับผิดชอบรายวิชา / นักวิชาการศึกษา ศศค.</div>
               </div>
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-5 space-y-2">
                 <div className="pt-4">ลงชื่อ ....................................................... ผู้อนุมัติผลการประเมิน</div>

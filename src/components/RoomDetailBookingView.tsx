@@ -382,7 +382,7 @@ export function RoomDetailBookingView({
   };
 
   const formatPublicBooker = (name?: string) => {
-    if (!name) return isAuthenticated ? 'ไม่ระบุผู้จอง' : 'สมาชิก ศพค. (สงวนนาม PDPA)';
+    if (!name) return isAuthenticated ? 'ไม่ระบุผู้จอง' : 'สมาชิก ศศค. (สงวนนาม PDPA)';
     if (isAuthenticated) return name;
     if (name.includes('นศพ.')) return 'นักศึกษาแพทย์ (สงวนนาม PDPA)';
     return name;
@@ -1326,7 +1326,7 @@ export function RoomDetailBookingView({
               <p className="text-[10px] text-slate-500">
                 กลุ่มปลายทาง:{' '}
                 <strong className="med-text-primary">
-                  {notificationSettings?.lineGroupName || 'LINE กลุ่มประสานงานห้องประชุม ศพค.'}
+                  {notificationSettings?.lineGroupName || 'LINE กลุ่มประสานงานห้องประชุม ศศค.'}
                 </strong>
               </p>
             </div>

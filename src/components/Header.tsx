@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   Link2,
   Lock,
+  LogOut,
   Megaphone,
   Menu,
   Network,
@@ -45,6 +46,7 @@ interface HeaderProps {
   onOpenCustomPage?: (pageId: string) => void;
   onOpenNewLogbook: () => void;
   onOpenAuthLogin?: () => void;
+  onLogout?: () => void;
 }
 
 const NAV_ITEMS: { id: ActiveTab; label: string }[] = [
@@ -78,7 +80,7 @@ const HOME_MEGA_MENU_GROUPS: MegaMenuGroup[] = [
       {
         id: 'history',
         label: 'ประวัติความเป็นมา',
-        subtitle: 'พัฒนาการ ศพค. รพ.สุรินทร์',
+        subtitle: 'พัฒนาการ ศศค. รพ.สุรินทร์',
         icon: History,
       },
       {
@@ -160,7 +162,7 @@ export function Header({
   homeSubSection = 'all',
   isAuthenticated = true,
   siteName = 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
-  siteShortName = 'ศพค. โรงพยาบาลสุรินทร์',
+  siteShortName = 'ศศค. โรงพยาบาลสุรินทร์',
   logoUrl,
   customNavMenus = [],
   customExternalPages = [],
@@ -170,6 +172,7 @@ export function Header({
   onOpenCustomPage,
   onOpenNewLogbook,
   onOpenAuthLogin,
+  onLogout,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [overviewDropdownOpen, setOverviewDropdownOpen] = useState(false);
@@ -513,16 +516,28 @@ export function Header({
           )}
         </nav>
 
-        {/* Zone 3: 1 primary action */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* Zone 3: Primary actions + clear Logout */}
+        <div className="flex items-center gap-2 shrink-0">
           {isAuthenticated ? (
-            <button
-              type="button"
-              onClick={onOpenNewLogbook}
-              className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold med-cta-primary rounded-lg transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              บันทึกหัตถการ
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onOpenNewLogbook}
+                className="hidden sm:inline-flex items-center justify-center px-3.5 py-2 text-sm font-semibold med-cta-primary rounded-lg transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                บันทึกหัตถการ
+              </button>
+              {onLogout && (
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-rose-600/90 hover:bg-rose-600 border border-rose-300/60 shadow-sm rounded-lg transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>ออกจากระบบ</span>
+                </button>
+              )}
+            </>
           ) : (
             <button
               type="button"
@@ -660,18 +675,33 @@ export function Header({
               </div>
             )}
           </nav>
-          <div className="pt-2 border-t border-white/10 sm:hidden">
+          <div className="pt-2 border-t border-white/10 sm:hidden space-y-2">
             {isAuthenticated ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenNewLogbook();
-                }}
-                className="w-full px-4 py-2.5 text-sm font-semibold med-cta-primary rounded-lg transition-colors cursor-pointer"
-              >
-                บันทึกหัตถการ
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenNewLogbook();
+                  }}
+                  className="w-full px-4 py-2.5 text-sm font-semibold med-cta-primary rounded-lg transition-colors cursor-pointer"
+                >
+                  บันทึกหัตถการ
+                </button>
+                {onLogout && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onLogout();
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 border border-rose-300/60 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>ออกจากระบบ</span>
+                  </button>
+                )}
+              </>
             ) : (
               <button
                 type="button"

@@ -304,7 +304,7 @@ export function AdminSiteBrandingEditor({
               maxLength={64}
               value={draft.siteShortName}
               onChange={(e) => setDraft((p) => ({ ...p, siteShortName: e.target.value }))}
-              placeholder="เช่น ศพค. โรงพยาบาลสุรินทร์"
+              placeholder="เช่น ศศค. โรงพยาบาลสุรินทร์"
               className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg"
             />
           </div>

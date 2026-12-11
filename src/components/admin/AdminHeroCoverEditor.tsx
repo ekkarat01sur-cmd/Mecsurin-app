@@ -41,7 +41,7 @@ function createEmptySlide(nextOrder: number): HeroCoverSlide {
     id: `cover-${Date.now()}`,
     title: '',
     subtitle: '',
-    category: 'ศพค. รพ.สุรินทร์',
+    category: 'ศศค. รพ.สุรินทร์',
     url: '',
     objectPositionClass: 'object-center',
     isArchitecturalCutout: false,
@@ -115,9 +115,9 @@ export function AdminHeroCoverEditor({
     const nextSlide: HeroCoverSlide = {
       ...draft,
       id: editingSlideId ?? `cover-${Date.now()}`,
-      title: draft.title.trim() || `ภาพหน้าปก ศพค. ลำดับที่ ${slides.length + 1}`,
+      title: draft.title.trim() || `ภาพหน้าปก ศศค. ลำดับที่ ${slides.length + 1}`,
       subtitle: draft.subtitle.trim(),
-      category: draft.category.trim() || 'ศพค. รพ.สุรินทร์',
+      category: draft.category.trim() || 'ศศค. รพ.สุรินทร์',
       url: cleanedUrl,
     };
 
@@ -192,7 +192,7 @@ export function AdminHeroCoverEditor({
         isActive: true,
         orderIndex: idx + 1,
       })),
-      'คืนค่าชุดภาพหน้าปกมาตรฐาน (อาคาร ศพค. และ Simulation 5 ภาพ) เรียบร้อยแล้ว'
+      'คืนค่าชุดภาพหน้าปกมาตรฐาน (อาคาร ศศค. และ Simulation 5 ภาพ) เรียบร้อยแล้ว'
     );
     setConfirmReset(false);
     setFormOpen(false);

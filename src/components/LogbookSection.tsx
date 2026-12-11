@@ -46,7 +46,7 @@ interface LogbookSectionProps {
 
 export function LogbookSection({
   role,
-  currentUserName = 'อาจารย์แพทย์ / ฝ่ายวิชาการ ศพค. รพ.สุรินทร์',
+  currentUserName = 'อาจารย์แพทย์ / ฝ่ายวิชาการ ศศค. รพ.สุรินทร์',
   entries,
   quotas,
   peerReviewEntries,

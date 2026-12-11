@@ -195,13 +195,13 @@ const HOME_SUBSECTION_TITLES: Record<HomeSubSection, string> = {
   faculty: 'ทำเนียบอาจารย์แพทย์แต่ละสาขา แยกตามกลุ่มงาน',
   staff: 'เจ้าหน้าที่ศูนย์แพทยศาสตรศึกษาชั้นคลินิก',
   news: 'ข่าวประชาสัมพันธ์และประกาศศูนย์แพทยฯ',
-  documents: 'ศูนย์รวมเอกสารราชการและแบบฟอร์ม ศพค.',
+  documents: 'ศูนย์รวมเอกสารราชการและแบบฟอร์ม ศศค.',
   calendar: 'ปฏิทินกิจกรรมและตารางเวรวิชาการ',
   rooms: 'ระบบจองห้องเรียนและห้องประชุมออนไลน์',
   gallery: 'ภาพกิจกรรมต่างๆ ศูนย์แพทยฯ',
   directory: 'รายชื่อ นศพ. / แพทย์ Intern / พี่เลี้ยง / ประจำบ้าน',
   usage: 'แดชบอร์ดสถิติการเข้าใช้งานระบบ',
-  contact: 'แผนที่อาคาร ศพค. และช่องทางติดต่อแยกฝ่าย',
+  contact: 'แผนที่อาคาร ศศค. และช่องทางติดต่อแยกฝ่าย',
 };
 
 export function OverviewSection({
@@ -340,7 +340,7 @@ export function OverviewSection({
         (role === 'faculty'
           ? 'นพ. เอกรัตน์ วัฒนสุรินทร์'
           : role === 'course_officer'
-            ? 'นักวิชาการประจำรายวิชา ศพค. รพ.สุรินทร์'
+            ? 'นักวิชาการประจำรายวิชา ศศค. รพ.สุรินทร์'
             : 'สำนักงานศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์'),
       summary: newSummary.trim(),
       fullContent: newFullContent.trim() || undefined,
@@ -1433,7 +1433,7 @@ export function OverviewSection({
         </section>
       )}
 
-      {/* ศูนย์รวมเอกสารราชการและแบบฟอร์ม ศพค. */}
+      {/* ศูนย์รวมเอกสารราชการและแบบฟอร์ม ศศค. */}
       {showDocuments && (
         <PublicDocumentCenter
           documents={publicDocuments}

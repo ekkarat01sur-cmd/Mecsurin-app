@@ -488,6 +488,15 @@ export function WorkspaceBar({
                     </div>
                   )}
                 </div>
+
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 min-h-[34px] text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                >
+                  <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>ออกจากระบบ</span>
+                </button>
               </>
             ) : (
               <>

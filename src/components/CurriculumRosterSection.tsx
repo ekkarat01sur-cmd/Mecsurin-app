@@ -1532,7 +1532,7 @@ export function CurriculumRosterSection({
               ระบบขอลางานและสถิติเวลาปฏิบัติงานคลินิก (Clinical Attendance & Leave)
             </h2>
             <p className="text-xs text-slate-500 mt-1">
-              ตามระเบียบ ศพค. รพ.สุรินทร์ นักศึกษาแพทย์ต้องมีเวลาปฏิบัติงานไม่น้อยกว่า 80% ของชั่วโมงฝึกในแต่ละรายวิชา
+              ตามระเบียบ ศศค. รพ.สุรินทร์ นักศึกษาแพทย์ต้องมีเวลาปฏิบัติงานไม่น้อยกว่า 80% ของชั่วโมงฝึกในแต่ละรายวิชา
             </p>
           </div>
           <div className="text-xs text-slate-600 tabular-nums">

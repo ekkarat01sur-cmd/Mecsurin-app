@@ -44,7 +44,7 @@ export const PORTAL_TEMPLATE_CATALOG: PortalTemplateMeta[] = [
     nameTh: 'รอยัลเนวีคลินิก',
     nameEn: 'Royal Navy & Ice Cyan',
     description: 'โทนน้ำเงินกรมท่าและฟ้าคริสตัล มาตรฐานสถาบันแพทยศาสตร์ชั้นนำ',
-    badgeHint: 'มาตรฐาน ศพค.',
+    badgeHint: 'มาตรฐาน ศศค.',
     themeColor: '#04183B',
     primaryHex: '#08347A',
     accentHex: '#38BDF8',
@@ -99,7 +99,7 @@ export const PORTAL_TEMPLATE_CATALOG: PortalTemplateMeta[] = [
 export const DEFAULT_SITE_BRANDING: SiteBrandingConfig = {
   templateId: 'moph_jade_luxe',
   siteName: 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก โรงพยาบาลสุรินทร์',
-  siteShortName: 'ศพค. โรงพยาบาลสุรินทร์',
+  siteShortName: 'ศศค. โรงพยาบาลสุรินทร์',
   siteSubtitle: 'โครงการผลิตแพทย์เพิ่มเพื่อชาวชนบท (CPIRD) · โรงพยาบาลสุรินทร์',
   footerAddress:
     'เลขที่ 68 ถนนหลักเมือง ตำบลในเมือง อำเภอเมืองสุรินทร์ จังหวัดสุรินทร์ 32000 · โทรศัพท์ 044-511-006',
@@ -134,24 +134,26 @@ export function sanitizeSiteBrandingConfig(raw: unknown): SiteBrandingConfig {
     ? src.templateId
     : DEFAULT_SITE_BRANDING.templateId;
 
+  const normalizeAbbr = (text: string) => text.replace(/ศพค/g, 'ศศค');
+
   const siteName =
     typeof src.siteName === 'string' && src.siteName.trim()
-      ? src.siteName.trim().slice(0, 140)
+      ? normalizeAbbr(src.siteName.trim()).slice(0, 140)
       : DEFAULT_SITE_BRANDING.siteName;
 
   const siteShortName =
     typeof src.siteShortName === 'string' && src.siteShortName.trim()
-      ? src.siteShortName.trim().slice(0, 64)
+      ? normalizeAbbr(src.siteShortName.trim()).slice(0, 64)
       : DEFAULT_SITE_BRANDING.siteShortName;
 
   const siteSubtitle =
     typeof src.siteSubtitle === 'string' && src.siteSubtitle.trim()
-      ? src.siteSubtitle.trim().slice(0, 160)
+      ? normalizeAbbr(src.siteSubtitle.trim()).slice(0, 160)
       : DEFAULT_SITE_BRANDING.siteSubtitle;
 
   const footerAddress =
     typeof src.footerAddress === 'string' && src.footerAddress.trim()
-      ? src.footerAddress.trim().slice(0, 220)
+      ? normalizeAbbr(src.footerAddress.trim()).slice(0, 220)
       : DEFAULT_SITE_BRANDING.footerAddress;
 
   const rawLogo = typeof src.logoUrl === 'string' ? src.logoUrl.trim() : '';

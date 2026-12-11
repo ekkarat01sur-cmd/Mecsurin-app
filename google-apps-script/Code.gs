@@ -637,7 +637,7 @@ function saveAnnouncementFromWeb(ann) {
     ann.date || thaiNow,
     ann.category || 'วิชาการ',
     ann.title || '',
-    ann.author || 'ฝ่ายวิชาการ ศพค.สุรินทร์',
+    ann.author || 'ฝ่ายวิชาการ ศศค.สุรินทร์',
     Boolean(ann.urgent),
     ann.summary || '',
   ]);

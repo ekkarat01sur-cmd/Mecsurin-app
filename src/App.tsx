@@ -299,7 +299,7 @@ function hydrateClinicalPersonnel(
     return {
       ...p,
       photoUrl: resolvedPhoto,
-      phoneOrPager: 'ติดต่อผ่านสำนักงาน ศพค.',
+      phoneOrPager: 'ติดต่อผ่านสำนักงาน ศศค.',
       email: undefined,
     };
   });
@@ -310,7 +310,7 @@ function hydrateClinicalPersonnel(
     maskContacts
       ? {
           ...seed,
-          phoneOrPager: 'ติดต่อผ่านสำนักงาน ศพค.',
+          phoneOrPager: 'ติดต่อผ่านสำนักงาน ศศค.',
           email: undefined,
         }
       : seed
@@ -689,7 +689,7 @@ export default function App() {
       approverEmails: '',
       lineNotifyEnabled: true,
       lineWebhookUrl: '',
-      lineGroupName: 'LINE กลุ่มประสานงานห้องประชุม ศพค.',
+      lineGroupName: 'LINE กลุ่มประสานงานห้องประชุม ศศค.',
       lineGroupTargetId: '',
       notifyOnBookingRequest: true,
       notifyDayBeforeBooking: true,
@@ -1329,7 +1329,7 @@ export default function App() {
             return cloudList.map((p) => ({
               ...p,
               phoneOrPager:
-                p.phoneOrPager && p.phoneOrPager !== 'ติดต่อผ่านสำนักงาน ศพค.'
+                p.phoneOrPager && p.phoneOrPager !== 'ติดต่อผ่านสำนักงาน ศศค.'
                   ? p.phoneOrPager
                   : (localPhoneById.get(p.id) ?? p.phoneOrPager),
               email: p.email ?? localEmailById.get(p.id),
@@ -1510,7 +1510,7 @@ export default function App() {
   const requireAuthenticated = (actionLabel: string): boolean => {
     if (authUser) return true;
     handleOpenAuthModal('login');
-    showToast(`กรุณาเข้าสู่ระบบสมาชิก ศพค. ก่อน${actionLabel}`);
+    showToast(`กรุณาเข้าสู่ระบบสมาชิก ศศค. ก่อน${actionLabel}`);
     return false;
   };
 
@@ -1906,7 +1906,7 @@ export default function App() {
   const handleQrCheckIn = (payload: WardQrPayload): QrCheckInResult | null => {
     if (!authUser) {
       handleOpenAuthModal('login');
-      showToast('กรุณาเข้าสู่ระบบสมาชิก ศพค. ก่อนสแกน QR เข้าเวร');
+      showToast('กรุณาเข้าสู่ระบบสมาชิก ศศค. ก่อนสแกน QR เข้าเวร');
       return null;
     }
     if (payload.qrId) {
@@ -2039,7 +2039,7 @@ export default function App() {
   ): ProcedureCheckInResult | null => {
     if (!authUser) {
       handleOpenAuthModal('login');
-      showToast('กรุณาเข้าสู่ระบบสมาชิก ศพค. ก่อนเช็กอินหัตถการ');
+      showToast('กรุณาเข้าสู่ระบบสมาชิก ศศค. ก่อนเช็กอินหัตถการ');
       return null;
     }
     if (payload.qrId) {
@@ -2926,7 +2926,7 @@ export default function App() {
     (activeRole === 'faculty'
       ? 'นพ. เอกรัตน์ วัฒนสุรินทร์'
       : activeRole === 'course_officer'
-        ? 'นักวิชาการประจำรายวิชา ศพค. รพ.สุรินทร์'
+        ? 'นักวิชาการประจำรายวิชา ศศค. รพ.สุรินทร์'
         : activeRole === 'admin'
           ? 'ผู้บริหารศูนย์แพทยฯ รพ.สุรินทร์'
           : activeStudentName);
@@ -2934,7 +2934,7 @@ export default function App() {
   const handleBookRoom = (booking: NewRoomBookingInput): boolean => {
     if (!authUser) {
       handleOpenAuthModal('login');
-      showToast('กรุณาเข้าสู่ระบบสมาชิก ศพค. ก่อนจองห้องเรียน/ห้องประชุม');
+      showToast('กรุณาเข้าสู่ระบบสมาชิก ศศค. ก่อนจองห้องเรียน/ห้องประชุม');
       return false;
     }
     const targetRoom = rooms.find((r) => r.id === booking.roomId);
@@ -3280,7 +3280,7 @@ export default function App() {
             ? todayBkk
             : firstDate;
     const dedupeKey = `${stage}:${targetDateIso}`;
-    const roomName = rooms.find((r) => r.id === targetBooking.roomId)?.name ?? 'ห้องประชุม ศพค.';
+    const roomName = rooms.find((r) => r.id === targetBooking.roomId)?.name ?? 'ห้องประชุม ศศค.';
     const dateSpan = formatBookingDateSpan(targetBooking);
     const durationLabel = targetBooking.durationMode
       ? DURATION_MODE_LABELS[targetBooking.durationMode]
@@ -3395,7 +3395,7 @@ export default function App() {
     const keysById = new Map<string, { keys: string[]; label: string }>();
     const recipientEmailSet = new Set<string>();
     for (const item of pendingItems) {
-      const roomName = rooms.find((r) => r.id === item.booking.roomId)?.name ?? 'ห้องประชุม ศพค.';
+      const roomName = rooms.find((r) => r.id === item.booking.roomId)?.name ?? 'ห้องประชุม ศศค.';
       const res = await dispatchRoomBookingNotification(authToken, {
         bookingId: item.booking.id,
         roomName,
@@ -4521,6 +4521,7 @@ export default function App() {
           setLogbookModalOpen(true);
         }}
         onOpenAuthLogin={() => handleOpenAuthModal('login')}
+        onLogout={() => void handleLogout()}
       />
 
       <WorkspaceBar
@@ -4741,7 +4742,7 @@ export default function App() {
                   (activeRole === 'faculty'
                     ? 'นพ. เอกรัตน์ วัฒนสุรินทร์'
                     : activeRole === 'course_officer'
-                      ? 'นักวิชาการประจำรายวิชา ศพค. รพ.สุรินทร์'
+                      ? 'นักวิชาการประจำรายวิชา ศศค. รพ.สุรินทร์'
                       : activeRole === 'admin'
                         ? 'ผู้บริหารศูนย์แพทยฯ รพ.สุรินทร์'
                         : activeStudentName)
@@ -4815,7 +4816,7 @@ export default function App() {
                   (activeRole === 'faculty'
                     ? 'นพ. เอกรัตน์ วัฒนสุรินทร์'
                     : activeRole === 'course_officer'
-                      ? 'นักวิชาการประจำรายวิชา ศพค. รพ.สุรินทร์'
+                      ? 'นักวิชาการประจำรายวิชา ศศค. รพ.สุรินทร์'
                       : activeRole === 'admin'
                         ? 'ผู้บริหารศูนย์แพทยฯ รพ.สุรินทร์'
                         : activeStudentName)
@@ -4966,6 +4967,7 @@ export default function App() {
                   setActiveTab('overview');
                   setAdminInitialTarget(null);
                 }}
+                onLogout={() => void handleLogout()}
                 role={activeRole}
                 currentUserName={currentActorName}
                 initialTarget={adminInitialTarget}

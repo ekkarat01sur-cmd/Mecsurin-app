@@ -609,7 +609,7 @@ export function AssessmentSection({
             (role === 'faculty'
               ? 'นพ. เอกรัตน์ วัฒนสุรินทร์'
               : role === 'course_officer'
-                ? 'นักวิชาการประจำรายวิชา ศพค. รพ.สุรินทร์'
+                ? 'นักวิชาการประจำรายวิชา ศศค. รพ.สุรินทร์'
                 : 'ผู้บริหารศูนย์แพทยฯ รพ.สุรินทร์')
           }
           assignedCourseCodes={assignedCourseCodes}
@@ -999,7 +999,7 @@ export function AssessmentSection({
         <EarlyWarningAdvisingPanel
           role={role}
           currentStudentId={currentStudentId}
-          currentUserName={authenticatedDisplayName ?? 'อาจารย์ที่ปรึกษา ศพค. รพ.สุรินทร์'}
+          currentUserName={authenticatedDisplayName ?? 'อาจารย์ที่ปรึกษา ศศค. รพ.สุรินทร์'}
           cohortStudents={cohortStudents}
           studentScores={studentScores}
           gradingConfigs={gradingConfigs}
@@ -1014,7 +1014,7 @@ export function AssessmentSection({
       {subTab === 'audit_signoff' && role !== 'student' && (
         <AuditAndSignOffPanel
           role={role}
-          currentUserName={authenticatedDisplayName ?? 'ฝ่ายวิชาการ ศพค. รพ.สุรินทร์'}
+          currentUserName={authenticatedDisplayName ?? 'ฝ่ายวิชาการ ศศค. รพ.สุรินทร์'}
           gradingConfigs={gradingConfigs}
           studentScores={studentScores}
           gradeSignOffs={gradeSignOffs}

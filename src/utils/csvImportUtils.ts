@@ -420,7 +420,7 @@ export const CSV_ENTITY_CONFIGS: Record<CsvImportPresetKey, CsvEntityConfig<unkn
         '6',
         'กลุ่ม C',
         'นพ.ภูริทัต ศรีสวัสดิ์',
-        'หอพัก Extern ศพค.',
+        'หอพัก Extern ศศค.',
         'ฝึกปฏิบัติคลินิก',
         '',
       ],
@@ -582,7 +582,7 @@ export const CSV_ENTITY_CONFIGS: Record<CsvImportPresetKey, CsvEntityConfig<unkn
       const institutionOrBoard =
         pickField(raw, ['institutionOrBoard', 'สถาบัน', 'วุฒิบัตร']) || 'แพทยศาสตรบัณฑิต';
       const phoneOrPager =
-        pickField(raw, ['phoneOrPager', 'เบอร์โทร', 'โทรศัพท์', 'ติดต่อ']) || 'ติดต่อผ่านสำนักงาน ศพค.';
+        pickField(raw, ['phoneOrPager', 'เบอร์โทร', 'โทรศัพท์', 'ติดต่อ']) || 'ติดต่อผ่านสำนักงาน ศศค.';
       const email = pickField(raw, ['email', 'อีเมล']) || undefined;
       const rawStatus = pickField(raw, ['status', 'สถานะ']);
       const status: ClinicalPersonnelRecord['status'] =
@@ -984,8 +984,8 @@ export const CSV_ENTITY_CONFIGS: Record<CsvImportPresetKey, CsvEntityConfig<unkn
         'ประชุม/อบรม',
         '2026-12-05',
         '08:30 - 16:00 น.',
-        'ศูนย์ Simulation ชั้น 3 อาคาร ศพค. รพ.สุรินทร์',
-        'ฝ่ายวิชาการและศูนย์ Simulation ศพค.',
+        'ศูนย์ Simulation ชั้น 3 อาคาร ศศค. รพ.สุรินทร์',
+        'ฝ่ายวิชาการและศูนย์ Simulation ศศค.',
         'นศพ.ปี 6 และแพทย์ Intern ปี 1',
         'เปิดรับลงทะเบียน',
         'ฝึกอัลตราซาวนด์ FAST exam และประเมินปริมาตรน้ำในร่างกาย',
@@ -1019,7 +1019,7 @@ export const CSV_ENTITY_CONFIGS: Record<CsvImportPresetKey, CsvEntityConfig<unkn
           category,
           isoDate,
           timeRange: pickField(raw, ['timeRange', 'ช่วงเวลา']) || '08:30 - 16:00 น.',
-          location: pickField(raw, ['location', 'สถานที่']) || 'อาคาร ศพค. รพ.สุรินทร์',
+          location: pickField(raw, ['location', 'สถานที่']) || 'อาคาร ศศค. รพ.สุรินทร์',
           organizer: pickField(raw, ['organizer', 'ผู้จัด']) || 'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
           targetAudience: pickField(raw, ['targetAudience', 'กลุ่มเป้าหมาย']) || 'นักศึกษาแพทย์และคณาจารย์',
           description: pickField(raw, ['description', 'รายละเอียด']) || title,
@@ -1052,7 +1052,7 @@ export const CSV_ENTITY_CONFIGS: Record<CsvImportPresetKey, CsvEntityConfig<unkn
       [
         'เปิดลงทะเบียนสอบ OSCE ปลายภาคการศึกษาที่ 2/2569',
         'ตารางสอบ',
-        'ฝ่ายวิชาการและหลักสูตร ศพค.',
+        'ฝ่ายวิชาการและหลักสูตร ศศค.',
         'true',
         'ขอให้นักศึกษาแพทย์ชั้นปีที่ 4–6 ตรวจสอบรายชื่อและห้องสอบผ่านระบบประเมินผล',
         '',
@@ -1075,7 +1075,7 @@ export const CSV_ENTITY_CONFIGS: Record<CsvImportPresetKey, CsvEntityConfig<unkn
           title,
           category,
           date: 'วันนี้',
-          author: pickField(raw, ['author', 'ผู้ประกาศ']) || 'สำนักงาน ศพค. รพ.สุรินทร์',
+          author: pickField(raw, ['author', 'ผู้ประกาศ']) || 'สำนักงาน ศศค. รพ.สุรินทร์',
           summary,
           urgent: urgentRaw === 'true' || urgentRaw === '1' || urgentRaw === 'ใช่',
           imageUrl:
@@ -1112,7 +1112,7 @@ export const CSV_ENTITY_CONFIGS: Record<CsvImportPresetKey, CsvEntityConfig<unkn
         'ชั้นปีที่ 5',
         '15 ธ.ค. 2569',
         '08:00 - 12:00 น.',
-        'ศูนย์สอบ OSCE ชั้น 3 อาคาร ศพค.',
+        'ศูนย์สอบ OSCE ชั้น 3 อาคาร ศศค.',
         '10',
         'OSCE',
         'กำลังจะมาถึง',
@@ -1141,7 +1141,7 @@ export const CSV_ENTITY_CONFIGS: Record<CsvImportPresetKey, CsvEntityConfig<unkn
           cohort: pickField(raw, ['cohort', 'ชั้นปี']) || 'ชั้นปีที่ 4–6',
           date,
           time: pickField(raw, ['time', 'เวลา']) || '08:30 - 12:00 น.',
-          location: pickField(raw, ['location', 'สถานที่']) || 'ศูนย์สอบ OSCE อาคาร ศพค.',
+          location: pickField(raw, ['location', 'สถานที่']) || 'ศูนย์สอบ OSCE อาคาร ศศค.',
           stations: Number(pickField(raw, ['stations', 'สถานี']) || '8') || 8,
           format,
           status,
@@ -1171,7 +1171,7 @@ export const CSV_ENTITY_CONFIGS: Record<CsvImportPresetKey, CsvEntityConfig<unkn
     ],
     sampleRows: [
       [
-        'ห้องประชุมวิชาการ ศพค. 301',
+        'ห้องประชุมวิชาการ ศศค. 301',
         'ชั้น 3 อาคารศูนย์แพทยฯ',
         '40',
         'Conference Room',
@@ -1281,7 +1281,7 @@ export const CSV_ENTITY_CONFIGS: Record<CsvImportPresetKey, CsvEntityConfig<unkn
           department: pickField(raw, ['department', 'กลุ่มงาน']) || 'กลุ่มงานอายุรศาสตร์',
           totalCopies,
           availableCopies: Math.min(totalCopies, availableCopies),
-          shelfLocation: pickField(raw, ['shelfLocation', 'ชั้นวาง']) || 'ห้องสมุด ศพค. ชั้น 2',
+          shelfLocation: pickField(raw, ['shelfLocation', 'ชั้นวาง']) || 'ห้องสมุด ศศค. ชั้น 2',
           loanDays: Number(pickField(raw, ['loanDays', 'วันให้ยืม']) || '7') || 7,
         },
       };

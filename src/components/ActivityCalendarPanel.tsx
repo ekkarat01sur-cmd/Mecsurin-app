@@ -85,7 +85,7 @@ export function ActivityCalendarPanel({
       isoDate: idx === 0 ? '2026-11-27' : idx === 1 ? '2026-12-10' : '2026-12-15',
       timeRange: `${ex.time} น.`,
       location: ex.location,
-      organizer: 'ฝ่ายประเมินผลและมาตรฐานการศึกษา ศพค.',
+      organizer: 'ฝ่ายประเมินผลและมาตรฐานการศึกษา ศศค.',
       targetAudience: ex.cohort,
       description: `สอบรูปแบบ ${ex.format} (${ex.stations} สถานี) · ${ex.date}`,
       status: ex.status === 'ประกาศผลแล้ว' ? 'เสร็จสิ้น' : 'กำลังจะมาถึง',

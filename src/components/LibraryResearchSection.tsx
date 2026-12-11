@@ -444,7 +444,7 @@ export function LibraryResearchSection({
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium med-btn-primary rounded-lg cursor-pointer"
                 >
                   <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>เข้าสู่ระบบสมาชิก ศพค.</span>
+                  <span>เข้าสู่ระบบสมาชิก ศศค.</span>
                 </button>
               )}
             </div>

@@ -94,7 +94,7 @@ function buildSeedStaticAccounts(): StoredStaticAccount[] {
       displayName: 'ประธานคณะกรรมการบริหารหลักสูตรและฝ่ายวิชาการ',
       affiliation: 'สำนักงานศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
       photoUrl: IMAGE_ASSETS.studentMaleExtern,
-      positionTitle: 'ผู้อำนวยการ / ประธานหลักสูตร ศพค.',
+      positionTitle: 'ผู้อำนวยการ / ประธานหลักสูตร ศศค.',
       department: 'สำนักงานศูนย์แพทยศาสตรศึกษาชั้นคลินิก',
       phone: 'ภายใน 2001 · 044-511-006',
       email: 'mec-admin@surinhospital.go.th',

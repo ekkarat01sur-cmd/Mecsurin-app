@@ -128,13 +128,13 @@ export function exportRoomBookingToIcs(
   const lastEnd = slots[slots.length - 1]?.split('-')[1]?.trim() || '16:00';
   const events: IcsEventInput[] = dates.map((d: string, idx: number) => ({
     uid: `room-${booking.id}-${idx + 1}`,
-    title: `[ศพค.สุรินทร์] ${booking.title}`,
+    title: `[ศศค.สุรินทร์] ${booking.title}`,
     dateIso: d,
     timeRange: `${firstStart} - ${lastEnd}`,
     location: room ? `${room.name} (${room.location})` : booking.roomId,
     description: `ผู้จอง: ${booking.bookedBy} · เหตุผล: ${booking.bookingReason || booking.purpose} · สถานะ: ${booking.status}`,
   }));
-  const ics = buildIcsCalendarText('ตารางจองห้อง ศพค. รพ.สุรินทร์', events);
+  const ics = buildIcsCalendarText('ตารางจองห้อง ศศค. รพ.สุรินทร์', events);
   downloadIcsFile(`surin-mec-room-${booking.id}.ics`, ics);
 }
 
@@ -148,7 +148,7 @@ export function exportDutyShiftsToIcs(shifts: DutyShift[]): void {
     location: s.wardOrUnit,
     description: `ผู้ปฏิบัติงาน: ${s.assignedStudent} (ชั้นปี ${s.studentYear}) · อาจารย์กำกับ: ${s.supervisingStaff}`,
   }));
-  const ics = buildIcsCalendarText('ตารางเวรคลินิก ศพค. รพ.สุรินทร์', events);
+  const ics = buildIcsCalendarText('ตารางเวรคลินิก ศศค. รพ.สุรินทร์', events);
   downloadIcsFile('surin-mec-duty-shifts.ics', ics);
 }
 
@@ -161,7 +161,7 @@ export function exportAcademicActivitiesToIcs(
   const events: IcsEventInput[] = [
     ...activities.map((a) => ({
       uid: `act-${a.id}`,
-      title: `[กิจกรรม ศพค.] ${a.title}`,
+      title: `[กิจกรรม ศศค.] ${a.title}`,
       dateIso: a.isoDate || todayIso,
       timeRange: a.timeRange || '08:30 - 16:00',
       location: a.location,
@@ -184,6 +184,6 @@ export function exportAcademicActivitiesToIcs(
       description: `${ex.cohort} · ${ex.stations} สถานี (${ex.status})`,
     })),
   ];
-  const ics = buildIcsCalendarText('ปฏิทินการศึกษาและวิชาการ ศพค. รพ.สุรินทร์', events);
+  const ics = buildIcsCalendarText('ปฏิทินการศึกษาและวิชาการ ศศค. รพ.สุรินทร์', events);
   downloadIcsFile('surin-mec-academic-calendar.ics', ics);
 }

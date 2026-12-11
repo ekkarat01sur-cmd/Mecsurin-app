@@ -327,7 +327,7 @@ export function DutyRosterCalendar({
                 monthIndex: viewMonthIndex,
                 yearAd: viewYear,
                 generatedBy: isAuthenticated
-                  ? currentStudentName || 'สมาชิก ศพค. รพ.สุรินทร์'
+                  ? currentStudentName || 'สมาชิก ศศค. รพ.สุรินทร์'
                   : 'ผู้เยี่ยมชมพอร์ทัลสาธารณะ (PDPA Masked)',
                 departmentFilter,
                 isAuthenticated,
