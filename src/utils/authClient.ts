@@ -58,6 +58,8 @@ interface StoredStaticAccount {
   status?: MemberAccountStatus;
   notes?: string;
   studentId?: string;
+  yearLevel?: string;
+  studyGroup?: string;
   assignedCourseCodes?: string[];
   salt?: string;
   passwordHash?: string;
@@ -276,6 +278,8 @@ function buildSeedStaticAccounts(): StoredStaticAccount[] {
     licenseOrCode: s.studentId,
     status: 'ใช้งานปกติ',
     studentId: s.studentId,
+    yearLevel: s.yearLevel,
+    studyGroup: s.group,
     mustChangePassword: true,
   }));
 
@@ -303,6 +307,8 @@ function loadStaticAccountsMap(): Map<string, StoredStaticAccount> {
             phone: acc.phone ?? seed?.phone,
             email: acc.email ?? seed?.email,
             licenseOrCode: acc.licenseOrCode ?? seed?.licenseOrCode,
+            yearLevel: acc.yearLevel !== undefined ? acc.yearLevel : seed?.yearLevel,
+            studyGroup: acc.studyGroup !== undefined ? acc.studyGroup : seed?.studyGroup,
             status: acc.status ?? seed?.status ?? 'ใช้งานปกติ',
           });
         }
@@ -410,6 +416,8 @@ function toPublicProfile(acc: StoredStaticAccount): AuthUserProfile {
     status: acc.status ?? 'ใช้งานปกติ',
     notes: acc.notes,
     studentId: acc.studentId,
+    yearLevel: acc.yearLevel,
+    studyGroup: acc.studyGroup,
     assignedCourseCodes: acc.assignedCourseCodes,
     hasPasswordSet: Boolean(acc.passwordHash && acc.salt),
     mustChangePassword: acc.mustChangePassword,
@@ -918,6 +926,8 @@ export async function createMemberAccount(
     status?: MemberAccountStatus;
     notes?: string;
     studentId?: string;
+    yearLevel?: string;
+    studyGroup?: string;
     assignedCourseCodes?: string[];
   }
 ): Promise<{
@@ -1005,6 +1015,8 @@ export async function createMemberAccount(
     notes: payload.notes?.trim() || undefined,
     studentId:
       payload.role === 'student' ? payload.studentId?.trim() || undefined : undefined,
+    yearLevel: payload.yearLevel?.trim() || undefined,
+    studyGroup: payload.studyGroup?.trim() || undefined,
     assignedCourseCodes:
       payload.assignedCourseCodes && payload.assignedCourseCodes.length > 0
         ? payload.assignedCourseCodes
@@ -1047,6 +1059,8 @@ export async function updateMemberAccount(
     status?: MemberAccountStatus;
     notes?: string;
     studentId?: string;
+    yearLevel?: string;
+    studyGroup?: string;
     assignedCourseCodes?: string[];
     newPassword?: string;
   }
@@ -1150,6 +1164,12 @@ export async function updateMemberAccount(
   }
   if (payload.studentId !== undefined) {
     target.studentId = payload.studentId.trim() || undefined;
+  }
+  if (payload.yearLevel !== undefined) {
+    target.yearLevel = payload.yearLevel.trim() || undefined;
+  }
+  if (payload.studyGroup !== undefined) {
+    target.studyGroup = payload.studyGroup.trim() || undefined;
   }
   if (payload.assignedCourseCodes !== undefined) {
     target.assignedCourseCodes =
@@ -1350,6 +1370,8 @@ export interface CsvAccountImportRow {
   displayName: string;
   role: UserRole;
   studentId?: string;
+  yearLevel?: string;
+  studyGroup?: string;
   department?: string;
   positionTitle?: string;
   email?: string;
@@ -1457,6 +1479,8 @@ export async function importMemberAccountsCsv(
       email: r.email?.trim() || undefined,
       phone: r.phone?.trim() || undefined,
       studentId: r.role === 'student' ? r.studentId?.trim() || undefined : undefined,
+      yearLevel: r.yearLevel?.trim() || undefined,
+      studyGroup: r.studyGroup?.trim() || undefined,
       status: 'ใช้งานปกติ',
       assignedCourseCodes:
         actor.role === 'course_officer' && r.role === 'faculty'

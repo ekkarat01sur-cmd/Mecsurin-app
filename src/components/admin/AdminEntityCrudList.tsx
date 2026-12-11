@@ -3,6 +3,7 @@ import {
   Camera,
   Check,
   Download,
+  FileSpreadsheet,
   Paperclip,
   Pencil,
   Plus,
@@ -16,6 +17,8 @@ import { PRESET_MEMBER_PORTRAITS } from '../../data/initialMedicalData';
 import {
   CSV_ENTITY_CONFIGS,
   CsvImportPresetKey,
+  downloadCsvFile,
+  downloadExcelHtmlFile,
   downloadSampleCsv,
 } from '../../utils/csvImportUtils';
 import {
@@ -62,6 +65,19 @@ export interface CrudFieldDef {
   attachmentNameKey?: string;
 }
 
+export interface CrudFilterTab<T> {
+  id: string;
+  label: string;
+  matches: (item: T) => boolean;
+}
+
+export interface CrudExportOptions<T> {
+  filenameBase: string;
+  sheetTitle: string;
+  headers: string[];
+  toRow: (item: T, index: number) => string[];
+}
+
 export interface AdminEntityCrudListProps<T> {
   title: string;
   subtitle: string;
@@ -82,6 +98,9 @@ export interface AdminEntityCrudListProps<T> {
   onCreate: (item: T) => void;
   onUpdate: (item: T) => void;
   onDelete: (id: string) => void;
+  onBulkDelete?: (ids: string[]) => void;
+  filterTabs?: CrudFilterTab<T>[];
+  exportOptions?: CrudExportOptions<T>;
   csvImportPreset?: CsvImportPresetKey;
   onBatchReplaceItems?: (next: T[]) => void;
   onNotify?: (msg: string) => void;
@@ -104,11 +123,20 @@ export function AdminEntityCrudList<T>({
   onCreate,
   onUpdate,
   onDelete,
+  onBulkDelete,
+  filterTabs,
+  exportOptions,
   csvImportPreset,
   onBatchReplaceItems,
   onNotify,
 }: AdminEntityCrudListProps<T>) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilterTabId, setActiveFilterTabId] = useState<string>(
+    filterTabs?.[0]?.id ?? 'all'
+  );
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [exportScope, setExportScope] = useState<'filtered' | 'all' | 'selected'>('filtered');
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [formMode, setFormMode] = useState<'closed' | 'create' | 'edit'>('closed');
   const [editingItem, setEditingItem] = useState<T | undefined>(undefined);
   const [draft, setDraft] = useState<Record<string, string | number | boolean>>({});
@@ -118,16 +146,96 @@ export function AdminEntityCrudList<T>({
   const imageFileInputRef = useRef<HTMLInputElement | null>(null);
   const csvConfig = csvImportPreset ? CSV_ENTITY_CONFIGS[csvImportPreset] : undefined;
 
+  const activeFilterTab = useMemo(() => {
+    if (!filterTabs || filterTabs.length === 0) return undefined;
+    return filterTabs.find((tab) => tab.id === activeFilterTabId) ?? filterTabs[0];
+  }, [filterTabs, activeFilterTabId]);
+
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter(
-      (item) =>
+    return items.filter((item) => {
+      if (activeFilterTab && !activeFilterTab.matches(item)) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         getTitle(item).toLowerCase().includes(q) ||
         getMeta(item).toLowerCase().includes(q) ||
         (getBadge ? getBadge(item).toLowerCase().includes(q) : false)
+      );
+    });
+  }, [items, activeFilterTab, searchQuery, getTitle, getMeta, getBadge]);
+
+  const itemIdSet = useMemo(() => new Set(items.map((item) => getId(item))), [items, getId]);
+  const activeSelectedIds = useMemo(
+    () => selectedIds.filter((id) => itemIdSet.has(id)),
+    [selectedIds, itemIdSet]
+  );
+  const selectedSet = useMemo(() => new Set(activeSelectedIds), [activeSelectedIds]);
+  const selectionEnabled = Boolean(exportOptions || onBulkDelete);
+
+  const toggleSelectItem = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
-  }, [items, searchQuery, getTitle, getMeta, getBadge]);
+  };
+
+  const selectAllFiltered = () => {
+    const filteredIds = filteredItems.map((item) => getId(item));
+    setSelectedIds((prev) => Array.from(new Set([...prev.filter((id) => itemIdSet.has(id)), ...filteredIds])));
+  };
+
+  const clearSelection = () => {
+    setSelectedIds([]);
+    setConfirmBulkDelete(false);
+  };
+
+  const handleExport = (format: 'csv' | 'excel') => {
+    if (!exportOptions) return;
+    let targetItems: T[] = [];
+    let scopeSuffix = 'all';
+    if (exportScope === 'selected') {
+      targetItems = items.filter((item) => selectedSet.has(getId(item)));
+      scopeSuffix = 'selected';
+      if (targetItems.length === 0) {
+        onNotify?.('กรุณาเลือกรายการที่ต้องการ Export อย่างน้อย 1 รายการ');
+        return;
+      }
+    } else if (exportScope === 'filtered') {
+      targetItems = filteredItems;
+      scopeSuffix = activeFilterTab ? activeFilterTab.id : 'filtered';
+      if (targetItems.length === 0) {
+        onNotify?.('ไม่มีรายการที่ตรงกับเงื่อนไขสำหรับ Export');
+        return;
+      }
+    } else {
+      targetItems = items;
+      scopeSuffix = 'all';
+      if (targetItems.length === 0) {
+        onNotify?.('ไม่มีข้อมูลในระบบสำหรับ Export');
+        return;
+      }
+    }
+
+    const rows = targetItems.map((item, idx) => exportOptions.toRow(item, idx));
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const filename = `${exportOptions.filenameBase}-${scopeSuffix}-${dateStamp}.${
+      format === 'csv' ? 'csv' : 'xls'
+    }`;
+
+    if (format === 'csv') {
+      downloadCsvFile(filename, exportOptions.headers, rows);
+    } else {
+      downloadExcelHtmlFile(
+        filename,
+        exportOptions.sheetTitle,
+        `ส่งออกเมื่อ ${new Date().toLocaleString('th-TH')} · จำนวน ${targetItems.length} รายการ`,
+        exportOptions.headers,
+        rows
+      );
+    }
+    onNotify?.(`Export ${targetItems.length} รายการเป็นไฟล์ ${filename} เรียบร้อยแล้ว`);
+  };
 
   const openCreateForm = () => {
     setFormError(null);
@@ -242,6 +350,130 @@ export function AdminEntityCrudList<T>({
           </button>
         </div>
       </div>
+
+      {/* Filter Tabs & Export/Selection Toolbar */}
+      {(filterTabs?.length || exportOptions || onBulkDelete) && (
+        <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5">
+          {filterTabs && filterTabs.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {filterTabs.map((tab) => {
+                const count = items.filter((item) => tab.matches(item)).length;
+                const isActive = (activeFilterTab?.id ?? '') === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveFilterTabId(tab.id)}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? 'med-btn-primary border-transparent shadow-xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {tab.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {selectionEnabled && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 first:border-t-0 first:pt-0">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={selectAllFiltered}
+                  disabled={filteredItems.length === 0}
+                  className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  เลือกทั้งหมดที่แสดง ({filteredItems.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={clearSelection}
+                  disabled={activeSelectedIds.length === 0}
+                  className="px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  ล้างที่เลือก ({activeSelectedIds.length})
+                </button>
+
+                {onBulkDelete && activeSelectedIds.length > 0 && (
+                  confirmBulkDelete ? (
+                    <div className="inline-flex items-center gap-1 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onBulkDelete(activeSelectedIds);
+                          setSelectedIds([]);
+                          setConfirmBulkDelete(false);
+                        }}
+                        className="px-2 py-0.5 text-xs font-semibold text-white bg-rose-700 hover:bg-rose-800 rounded cursor-pointer whitespace-nowrap"
+                      >
+                        ยืนยันลบ {activeSelectedIds.length} รายการ
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmBulkDelete(false)}
+                        className="px-2 py-0.5 text-xs text-slate-700 bg-white border border-slate-300 rounded cursor-pointer"
+                      >
+                        ยกเลิก
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmBulkDelete(true)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg cursor-pointer whitespace-nowrap"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>ลบที่เลือก ({activeSelectedIds.length})</span>
+                    </button>
+                  )
+                )}
+              </div>
+
+              {exportOptions && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <select
+                    value={exportScope}
+                    onChange={(e) =>
+                      setExportScope(e.target.value as 'filtered' | 'all' | 'selected')
+                    }
+                    aria-label="ขอบเขตข้อมูลที่ต้องการ Export"
+                    className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-800"
+                  >
+                    <option value="filtered">
+                      ชุดที่กรองอยู่ ({filteredItems.length})
+                    </option>
+                    <option value="all">ทั้งหมด ({items.length})</option>
+                    <option value="selected">
+                      เฉพาะที่เลือก ({activeSelectedIds.length})
+                    </option>
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={() => handleExport('csv')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold med-text-deep bg-white med-hover-soft border med-border-soft rounded-lg cursor-pointer whitespace-nowrap"
+                  >
+                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>ดาวน์โหลด CSV</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleExport('excel')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Export Excel (.xls)</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Inline Create / Edit Form */}
       {formMode !== 'closed' && (
@@ -642,13 +874,27 @@ export function AdminEntityCrudList<T>({
               const id = getId(item);
               const badge = getBadge?.(item);
               const isConfirmingDelete = confirmDeleteId === id;
+              const isSelected = selectedSet.has(id);
 
               return (
                 <div
                   key={id}
-                  className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs hover:bg-slate-50/70"
+                  className={`px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs transition-colors ${
+                    isSelected ? 'med-bg-soft/60' : 'hover:bg-slate-50/70'
+                  }`}
                 >
                   <div className="flex items-start gap-3 min-w-0">
+                    {selectionEnabled && (
+                      <label className="pt-0.5 shrink-0 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectItem(id)}
+                          aria-label={`เลือกรายการ ${getTitle(item)}`}
+                          className="w-4 h-4 rounded border-slate-300 med-accent-input cursor-pointer"
+                        />
+                      </label>
+                    )}
                     {getAvatarUrl && (
                       <StudentAvatar
                         photoUrl={getAvatarUrl(item)}

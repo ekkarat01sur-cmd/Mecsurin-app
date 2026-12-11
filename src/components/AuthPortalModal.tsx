@@ -49,7 +49,12 @@ import {
   setupAdminAccount,
   updateMemberAccount,
 } from '../utils/authClient';
-import { downloadSampleCsv, parseCsvContent } from '../utils/csvImportUtils';
+import {
+  downloadCsvFile,
+  downloadExcelHtmlFile,
+  downloadSampleCsv,
+  parseCsvContent,
+} from '../utils/csvImportUtils';
 import {
   compressAvatarFileToDataUrl,
   sanitizeAvatarUrlInput,
@@ -88,6 +93,30 @@ const STATUS_BADGE_CLASS: Record<MemberAccountStatus, string> = {
   'ลาศึกษาต่อ/ประชุม': 'bg-amber-50 text-amber-800 border-amber-200',
   ระงับชั่วคราว: 'bg-rose-50 text-rose-700 border-rose-200',
 };
+
+type UserYearFilter = 'all' | '4' | '5' | '6' | '1-3' | 'staff';
+type UserExportScope = 'all' | 'filtered' | 'selected' | 'year4' | 'year5' | 'year6';
+
+function resolveUserYearLevel(u: AuthUserProfile): string {
+  if (u.yearLevel && u.yearLevel.trim()) return u.yearLevel.trim();
+  const source = `${u.affiliation || ''} ${u.positionTitle || ''}`;
+  const match = source.match(/ชั้นปี(?:ที่)?\s*([1-6])/);
+  if (match?.[1]) return match[1];
+  return '';
+}
+
+function resolveUserStudyGroup(u: AuthUserProfile): string {
+  if (u.studyGroup && u.studyGroup.trim()) return u.studyGroup.trim();
+  const match = (u.affiliation || '').match(/กลุ่ม\s*([A-Za-zก-ฮ0-9]+)/);
+  if (match?.[1]) return `กลุ่ม ${match[1]}`;
+  return '';
+}
+
+function formatYearLevelLabel(yearLevel: string): string {
+  if (!yearLevel) return 'บุคลากร / ไม่ระบุชั้นปี';
+  if (yearLevel === '6') return 'ชั้นปีที่ 6 (Extern)';
+  return `ชั้นปีที่ ${yearLevel}`;
+}
 
 interface MemberPhotoEditorProps {
   label: string;
@@ -263,7 +292,12 @@ export function AuthPortalModal({
 
   // Account & Credential Issuance (Admin / Course Officer)
   const [manageRoleFilter, setManageRoleFilter] = useState<'all' | UserRole>('all');
+  const [manageYearFilter, setManageYearFilter] = useState<UserYearFilter>('all');
   const [manageSearch, setManageSearch] = useState('');
+  const [selectedUsernames, setSelectedUsernames] = useState<string[]>([]);
+  const [exportScope, setExportScope] = useState<UserExportScope>('filtered');
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const [issuedSlips, setIssuedSlips] = useState<IssuedCredentialSlip[]>([]);
   const [customIssueUsername, setCustomIssueUsername] = useState('');
   const [customIssuePassword, setCustomIssuePassword] = useState('');
@@ -271,6 +305,8 @@ export function AuthPortalModal({
   const [newUserRole, setNewUserRole] = useState<UserRole>('student');
   const [newUserAffiliation, setNewUserAffiliation] = useState('');
   const [newUserStudentId, setNewUserStudentId] = useState('');
+  const [newUserYearLevel, setNewUserYearLevel] = useState('');
+  const [newUserStudyGroup, setNewUserStudyGroup] = useState('');
   const [newUserCourseCodes, setNewUserCourseCodes] = useState('');
   const [newUserPhotoUrl, setNewUserPhotoUrl] = useState<string>(
     PRESET_MEMBER_PORTRAITS[0]?.url ?? ''
@@ -300,6 +336,8 @@ export function AuthPortalModal({
   const [editRole, setEditRole] = useState<UserRole>('student');
   const [editAffiliation, setEditAffiliation] = useState('');
   const [editStudentId, setEditStudentId] = useState('');
+  const [editYearLevel, setEditYearLevel] = useState('');
+  const [editStudyGroup, setEditStudyGroup] = useState('');
   const [editCourseCodes, setEditCourseCodes] = useState('');
   const [editPhotoUrl, setEditPhotoUrl] = useState('');
   const [editPositionTitle, setEditPositionTitle] = useState('');
@@ -551,6 +589,8 @@ export function AuthPortalModal({
         status: newUserStatus,
         notes: newUserNotes.trim() || undefined,
         studentId: newUserRole === 'student' ? newUserStudentId.trim() || undefined : undefined,
+        yearLevel: newUserYearLevel.trim() || undefined,
+        studyGroup: newUserStudyGroup.trim() || undefined,
         assignedCourseCodes: parsedCourses.length > 0 ? parsedCourses : undefined,
       });
       if (!data.ok || !data.issuedCredentials) {
@@ -576,6 +616,8 @@ export function AuthPortalModal({
       setNewUserDisplayName('');
       setNewUserAffiliation('');
       setNewUserStudentId('');
+      setNewUserYearLevel('');
+      setNewUserStudyGroup('');
       setNewUserCourseCodes('');
       setNewUserPositionTitle('');
       setNewUserDepartment('');
@@ -600,6 +642,8 @@ export function AuthPortalModal({
     setEditRole(u.role);
     setEditAffiliation(u.affiliation);
     setEditStudentId(u.studentId ?? '');
+    setEditYearLevel(resolveUserYearLevel(u));
+    setEditStudyGroup(resolveUserStudyGroup(u));
     setEditCourseCodes((u.assignedCourseCodes ?? []).join(', '));
     setEditPhotoUrl(
       u.photoUrl !== undefined
@@ -660,6 +704,8 @@ export function AuthPortalModal({
         status: editStatus,
         notes: editNotes.trim(),
         studentId: editRole === 'student' ? editStudentId.trim() : '',
+        yearLevel: editYearLevel.trim(),
+        studyGroup: editStudyGroup.trim(),
         assignedCourseCodes: parsedCourses,
         newPassword: trimmedNewPassword || undefined,
       });
@@ -706,6 +752,7 @@ export function AuthPortalModal({
       if (editingUsername === targetUsername) {
         setEditingUsername(null);
       }
+      setSelectedUsernames((prev) => prev.filter((u) => u !== targetUsername));
       setIssuedSlips((prev) => prev.filter((s) => s.username !== targetUsername));
       setManageMessage(`ลบบัญชีสมาชิก @${targetUsername} ออกจากระบบแล้ว`);
       await loadManagedUsers(authToken);
@@ -714,6 +761,52 @@ export function AuthPortalModal({
       setManageError('เกิดข้อผิดพลาดในการลบสมาชิก');
     } finally {
       setDeletingUsername(null);
+    }
+  };
+
+  const handleBulkDeleteSelectedUsers = async () => {
+    if (!authToken || selectedUsernames.length === 0) return;
+    setBulkDeleting(true);
+    setManageError(null);
+    setManageMessage(null);
+    const deleted: string[] = [];
+    const skipped: string[] = [];
+    try {
+      for (const uname of selectedUsernames) {
+        if (uname === 'admin' || uname === authUser?.username) {
+          skipped.push(`${uname} (บัญชีระบบหลัก/บัญชีที่กำลังใช้งาน)`);
+          continue;
+        }
+        const res = await deleteMemberAccount(authToken, uname);
+        if (res.ok) {
+          deleted.push(uname);
+        } else {
+          skipped.push(`${uname} (${res.error ?? 'ลบไม่สำเร็จ'})`);
+        }
+      }
+      setConfirmBulkDelete(false);
+      setSelectedUsernames((prev) => prev.filter((u) => !deleted.includes(u)));
+      if (editingUsername && deleted.includes(editingUsername)) {
+        setEditingUsername(null);
+      }
+      if (deleted.length > 0) {
+        setIssuedSlips((prev) => prev.filter((s) => !deleted.includes(s.username)));
+      }
+      await loadManagedUsers(authToken);
+      await loadBootstrapStatus();
+      if (deleted.length > 0 && skipped.length === 0) {
+        setManageMessage(`ลบบัญชีสมาชิกที่เลือกเรียบร้อยแล้ว ${deleted.length} รายการ`);
+      } else if (deleted.length > 0) {
+        setManageMessage(
+          `ลบแล้ว ${deleted.length} รายการ · ข้าม ${skipped.length} รายการ (${skipped.join(', ')})`
+        );
+      } else {
+        setManageError(`ไม่สามารถลบบัญชีที่เลือกได้ (${skipped.join(', ')})`);
+      }
+    } catch {
+      setManageError('เกิดข้อผิดพลาดระหว่างลบบัญชีที่เลือก');
+    } finally {
+      setBulkDeleting(false);
     }
   };
 
@@ -772,6 +865,8 @@ export function AuthPortalModal({
         'displayName',
         'role',
         'studentId',
+        'yearLevel',
+        'studyGroup',
         'department',
         'positionTitle',
         'email',
@@ -784,6 +879,8 @@ export function AuthPortalModal({
           'นศพ. ธีรภัทร สุรินทร์',
           'student',
           '69104901',
+          '4',
+          'กลุ่ม A',
           'ศูนย์แพทยศาสตรศึกษาชั้นคลินิก รพ.สุรินทร์',
           'นักศึกษาแพทย์ชั้นปีที่ 4',
           '69104901@student.surinmec.ac.th',
@@ -794,6 +891,8 @@ export function AuthPortalModal({
           'dr_somchai_p',
           'นพ. สมชาย พิทักษ์ชน',
           'faculty',
+          '',
+          '',
           '',
           'กลุ่มงานศัลยศาสตร์',
           'อาจารย์แพทย์ศัลยศาสตร์',
@@ -837,6 +936,8 @@ export function AuthPortalModal({
           displayName,
           role,
           studentId: (data.studentId || data['รหัสนักศึกษา'] || '').trim() || undefined,
+          yearLevel: (data.yearLevel || data['ชั้นปี'] || '').trim() || undefined,
+          studyGroup: (data.studyGroup || data['กลุ่ม'] || '').trim() || undefined,
           department: (data.department || data['กลุ่มงาน'] || '').trim() || undefined,
           positionTitle: (data.positionTitle || data['ตำแหน่ง'] || '').trim() || undefined,
           email: (data.email || data['อีเมล'] || '').trim() || undefined,
@@ -901,19 +1002,178 @@ export function AuthPortalModal({
     const q = manageSearch.trim().toLowerCase();
     return managedUsers.filter((u) => {
       const matchRole = manageRoleFilter === 'all' || u.role === manageRoleFilter;
+      const yl = resolveUserYearLevel(u);
+      const matchYear =
+        manageYearFilter === 'all'
+          ? true
+          : manageYearFilter === 'staff'
+            ? !yl
+            : manageYearFilter === '1-3'
+              ? yl === '1' || yl === '2' || yl === '3'
+              : yl === manageYearFilter;
+      const sg = resolveUserStudyGroup(u);
       const matchQuery =
         !q ||
         u.username.toLowerCase().includes(q) ||
         u.displayName.toLowerCase().includes(q) ||
         (u.studentId && u.studentId.toLowerCase().includes(q)) ||
+        (yl && `ชั้นปีที่ ${yl}`.includes(q)) ||
+        (sg && sg.toLowerCase().includes(q)) ||
         (u.department && u.department.toLowerCase().includes(q)) ||
         (u.positionTitle && u.positionTitle.toLowerCase().includes(q)) ||
         (u.phone && u.phone.toLowerCase().includes(q)) ||
         (u.email && u.email.toLowerCase().includes(q)) ||
         (u.licenseOrCode && u.licenseOrCode.toLowerCase().includes(q));
-      return matchRole && matchQuery;
+      return matchRole && matchYear && matchQuery;
     });
-  }, [managedUsers, manageRoleFilter, manageSearch]);
+  }, [managedUsers, manageRoleFilter, manageYearFilter, manageSearch]);
+
+  const yearLevelCounts = useMemo(() => {
+    const counts = { all: managedUsers.length, y4: 0, y5: 0, y6: 0, y13: 0, staff: 0 };
+    managedUsers.forEach((u) => {
+      const yl = resolveUserYearLevel(u);
+      if (yl === '4') counts.y4 += 1;
+      else if (yl === '5') counts.y5 += 1;
+      else if (yl === '6') counts.y6 += 1;
+      else if (yl === '1' || yl === '2' || yl === '3') counts.y13 += 1;
+      else counts.staff += 1;
+    });
+    return counts;
+  }, [managedUsers]);
+
+  const selectedSet = useMemo(() => new Set(selectedUsernames), [selectedUsernames]);
+
+  const allFilteredSelected =
+    filteredManagedUsers.length > 0 &&
+    filteredManagedUsers.every((u) => selectedSet.has(u.username));
+
+  const toggleSelectUser = (uname: string) => {
+    setSelectedUsernames((prev) =>
+      prev.includes(uname) ? prev.filter((item) => item !== uname) : [...prev, uname]
+    );
+  };
+
+  const handleToggleSelectAllFiltered = () => {
+    if (allFilteredSelected) {
+      const filteredSet = new Set(filteredManagedUsers.map((u) => u.username));
+      setSelectedUsernames((prev) => prev.filter((u) => !filteredSet.has(u)));
+    } else {
+      const merged = new Set(selectedUsernames);
+      filteredManagedUsers.forEach((u) => merged.add(u.username));
+      setSelectedUsernames(Array.from(merged));
+    }
+  };
+
+  const resolveUsersForExport = (scope: UserExportScope): { list: AuthUserProfile[]; label: string; slug: string } => {
+    if (scope === 'all') {
+      return { list: managedUsers, label: 'รายชื่อผู้ใช้งานทั้งหมด', slug: 'all_users' };
+    }
+    if (scope === 'selected') {
+      const list = managedUsers.filter((u) => selectedSet.has(u.username));
+      return { list, label: `รายชื่อผู้ใช้งานที่เลือก (${list.length} รายการ)`, slug: 'selected_users' };
+    }
+    if (scope === 'year4') {
+      const list = managedUsers.filter((u) => resolveUserYearLevel(u) === '4');
+      return { list, label: 'รายชื่อผู้ใช้งาน ชั้นปีที่ 4', slug: 'year4_users' };
+    }
+    if (scope === 'year5') {
+      const list = managedUsers.filter((u) => resolveUserYearLevel(u) === '5');
+      return { list, label: 'รายชื่อผู้ใช้งาน ชั้นปีที่ 5', slug: 'year5_users' };
+    }
+    if (scope === 'year6') {
+      const list = managedUsers.filter((u) => resolveUserYearLevel(u) === '6');
+      return { list, label: 'รายชื่อผู้ใช้งาน ชั้นปีที่ 6 (Extern)', slug: 'year6_extern_users' };
+    }
+    const yearDesc =
+      manageYearFilter === 'all'
+        ? 'ทุกชั้นปี'
+        : manageYearFilter === 'staff'
+          ? 'บุคลากร/ไม่ระบุชั้นปี'
+          : `ชั้นปีที่ ${manageYearFilter}`;
+    const roleDesc = manageRoleFilter === 'all' ? 'ทุกบทบาท' : ROLE_LABELS[manageRoleFilter];
+    return {
+      list: filteredManagedUsers,
+      label: `รายชื่อผู้ใช้งานตามตัวกรอง (${roleDesc} · ${yearDesc})`,
+      slug: `filtered_${manageYearFilter}`,
+    };
+  };
+
+  const handleExportUsers = (format: 'csv' | 'excel') => {
+    setManageError(null);
+    setManageMessage(null);
+    const { list, label, slug } = resolveUsersForExport(exportScope);
+    if (list.length === 0) {
+      setManageError(
+        exportScope === 'selected'
+          ? 'ยังไม่ได้เลือกรายชื่อผู้ใช้สำหรับ Export กรุณาติ๊กเลือกอย่างน้อย 1 รายการ'
+          : 'ไม่พบรายชื่อผู้ใช้งานตามเงื่อนไขที่เลือก Export'
+      );
+      return;
+    }
+
+    const headers = [
+      'ลำดับ',
+      'Username',
+      'ชื่อ-สกุล',
+      'บทบาท / ระดับสิทธิ์',
+      'ชั้นปี',
+      'กลุ่มปฏิบัติงาน',
+      'รหัสนักศึกษา',
+      'เลข ว. / รหัสพนักงาน',
+      'ตำแหน่ง',
+      'กลุ่มงาน / หน่วยงาน',
+      'สังกัด',
+      'เบอร์โทรศัพท์',
+      'อีเมล',
+      'สถานะบัญชี',
+      'สถานะรหัสผ่าน',
+      'รายวิชาที่รับผิดชอบ',
+      'หมายเหตุ',
+    ];
+
+    const rows = list.map((u, idx) => {
+      const yl = resolveUserYearLevel(u);
+      const sg = resolveUserStudyGroup(u);
+      return [
+        String(idx + 1),
+        u.username,
+        u.displayName,
+        ROLE_LABELS[u.role],
+        yl ? formatYearLevelLabel(yl) : '-',
+        sg || '-',
+        u.studentId || '-',
+        u.licenseOrCode || '-',
+        u.positionTitle || '-',
+        u.department || '-',
+        u.affiliation || '-',
+        u.phone || '-',
+        u.email || '-',
+        u.status ?? 'ใช้งานปกติ',
+        u.hasPasswordSet ? 'ตั้งรหัสผ่านแล้ว' : 'ยังไม่ตั้งรหัสผ่าน',
+        u.assignedCourseCodes && u.assignedCourseCodes.length > 0
+          ? u.assignedCourseCodes.join(', ')
+          : '-',
+        u.notes || '-',
+      ];
+    });
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const filenameBase = `surin_mec_users_${slug}_${todayIso}`;
+    if (format === 'csv') {
+      downloadCsvFile(`${filenameBase}.csv`, headers, rows);
+    } else {
+      downloadExcelHtmlFile(
+        `${filenameBase}.xls`,
+        `${siteShortName} — ${label}`,
+        `ส่งออกเมื่อ ${new Date().toLocaleString('th-TH')} · จำนวนทั้งหมด ${list.length} รายการ`,
+        headers,
+        rows
+      );
+    }
+    setManageMessage(
+      `ส่งออก${label} จำนวน ${list.length} รายการเป็นไฟล์ ${format === 'csv' ? 'CSV' : 'Excel (.xls)'} เรียบร้อยแล้ว`
+    );
+  };
 
   if (!isOpen) return null;
 
@@ -1679,6 +1939,27 @@ export function AuthPortalModal({
                     />
                   )}
                   <select
+                    value={newUserYearLevel}
+                    onChange={(e) => setNewUserYearLevel(e.target.value)}
+                    aria-label="ชั้นปีของสมาชิกใหม่"
+                    className="px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
+                  >
+                    <option value="">ชั้นปี: ไม่ระบุ / บุคลากร</option>
+                    <option value="4">ชั้นปีที่ 4</option>
+                    <option value="5">ชั้นปีที่ 5</option>
+                    <option value="6">ชั้นปีที่ 6 (Extern)</option>
+                    <option value="1">ชั้นปีที่ 1</option>
+                    <option value="2">ชั้นปีที่ 2</option>
+                    <option value="3">ชั้นปีที่ 3</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={newUserStudyGroup}
+                    onChange={(e) => setNewUserStudyGroup(e.target.value)}
+                    placeholder="กลุ่มปฏิบัติงาน (เช่น กลุ่ม A)"
+                    className="px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
+                  />
+                  <select
                     value={newUserStatus}
                     onChange={(e) => setNewUserStatus(e.target.value as MemberAccountStatus)}
                     className="px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
@@ -1715,97 +1996,273 @@ export function AuthPortalModal({
                 </datalist>
               </form>
 
-              {/* Existing User Directory */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <div className="px-4 py-3 med-bg-soft border-b med-soft-divider flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="relative flex-1 max-w-xs">
-                    <Search
-                      className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
-                      aria-hidden="true"
-                    />
-                    <input
-                      type="text"
-                      value={manageSearch}
-                      onChange={(e) => setManageSearch(e.target.value)}
-                      placeholder="ค้นหาชื่อ หรือ Username..."
-                      className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
-                    />
+              {/* Existing User Directory + Year Filter + Multi-select + Export */}
+              <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                <div className="px-4 py-3 med-bg-soft border-b med-soft-divider space-y-3">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                    <div className="relative flex-1 max-w-sm">
+                      <Search
+                        className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="text"
+                        value={manageSearch}
+                        onChange={(e) => setManageSearch(e.target.value)}
+                        placeholder="ค้นหาชื่อ, Username, รหัส นศพ., กลุ่มงาน..."
+                        className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={manageRoleFilter}
+                        onChange={(e) => setManageRoleFilter(e.target.value as 'all' | UserRole)}
+                        aria-label="กรองตามบทบาท"
+                        className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                      >
+                        <option value="all">ทุกบทบาท ({managedUsers.length})</option>
+                        <option value="student">นักศึกษาแพทย์</option>
+                        <option value="faculty">อาจารย์แพทย์</option>
+                        <option value="course_officer">นักวิชาการประจำรายวิชา</option>
+                        <option value="admin">แอดมิน</option>
+                      </select>
+
+                      <select
+                        value={manageYearFilter}
+                        onChange={(e) => setManageYearFilter(e.target.value as UserYearFilter)}
+                        aria-label="กรองตามชั้นปี"
+                        className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                      >
+                        <option value="all">ทุกชั้นปี ({yearLevelCounts.all})</option>
+                        <option value="4">ชั้นปีที่ 4 ({yearLevelCounts.y4})</option>
+                        <option value="5">ชั้นปีที่ 5 ({yearLevelCounts.y5})</option>
+                        <option value="6">ชั้นปีที่ 6 Extern ({yearLevelCounts.y6})</option>
+                        {yearLevelCounts.y13 > 0 && (
+                          <option value="1-3">ชั้นปีที่ 1–3 ({yearLevelCounts.y13})</option>
+                        )}
+                        <option value="staff">บุคลากร / อาจารย์ ({yearLevelCounts.staff})</option>
+                      </select>
+                    </div>
                   </div>
-                  <select
-                    value={manageRoleFilter}
-                    onChange={(e) => setManageRoleFilter(e.target.value as 'all' | UserRole)}
-                    className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
-                  >
-                    <option value="all">ทุกบทบาท ({managedUsers.length})</option>
-                    <option value="student">นักศึกษาแพทย์</option>
-                    <option value="faculty">อาจารย์แพทย์</option>
-                    <option value="course_officer">นักวิชาการประจำรายวิชา</option>
-                    <option value="admin">แอดมิน</option>
-                  </select>
+
+                  {/* Quick Year Filter Tabs */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        { id: 'all', label: `ทั้งหมด (${yearLevelCounts.all})` },
+                        { id: '4', label: `ปี 4 (${yearLevelCounts.y4})` },
+                        { id: '5', label: `ปี 5 (${yearLevelCounts.y5})` },
+                        { id: '6', label: `ปี 6 Extern (${yearLevelCounts.y6})` },
+                        { id: 'staff', label: `อาจารย์/เจ้าหน้าที่ (${yearLevelCounts.staff})` },
+                      ] as const
+                    ).map((chip) => (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => setManageYearFilter(chip.id)}
+                        className={`px-2.5 py-1 text-[11px] font-medium rounded-md border cursor-pointer transition-colors ${
+                          manageYearFilter === chip.id
+                            ? 'med-submenu-active border-transparent'
+                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Selection & Export Bar */}
+                  <div className="pt-2.5 border-t med-soft-divider flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <label className="inline-flex items-center gap-2 font-medium text-slate-800 cursor-pointer bg-white px-2.5 py-1.5 rounded-lg border border-slate-300">
+                        <input
+                          type="checkbox"
+                          checked={allFilteredSelected}
+                          onChange={handleToggleSelectAllFiltered}
+                          className="rounded border-slate-300 med-accent-input"
+                        />
+                        <span>เลือกทั้งหมดที่แสดง ({filteredManagedUsers.length})</span>
+                      </label>
+
+                      {selectedUsernames.length > 0 && (
+                        <>
+                          <span className="px-2.5 py-1 rounded-md text-[11px] font-semibold med-soft-chip border med-border-soft tabular-nums">
+                            เลือกแล้ว {selectedUsernames.length} รายการ
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedUsernames([]);
+                              setConfirmBulkDelete(false);
+                            }}
+                            className="px-2 py-1 text-[11px] font-medium text-slate-600 bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer"
+                          >
+                            ล้างที่เลือก
+                          </button>
+
+                          {confirmBulkDelete ? (
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={bulkDeleting}
+                                onClick={() => void handleBulkDeleteSelectedUsers()}
+                                className="px-2.5 py-1 text-[11px] font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-md cursor-pointer disabled:opacity-60"
+                              >
+                                {bulkDeleting
+                                  ? 'กำลังลบ...'
+                                  : `ยืนยันลบที่เลือก (${selectedUsernames.length})`}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmBulkDelete(false)}
+                                className="px-2 py-1 text-[11px] text-slate-600 bg-white border border-slate-300 rounded-md cursor-pointer"
+                              >
+                                ยกเลิก
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmBulkDelete(true)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 rounded-md cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" aria-hidden="true" />
+                              <span>ลบที่เลือก</span>
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={exportScope}
+                        onChange={(e) => setExportScope(e.target.value as UserExportScope)}
+                        aria-label="เลือกขอบเขตการส่งออกรายชื่อ"
+                        className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-medium text-slate-800"
+                      >
+                        <option value="all">Export ทั้งหมด ({managedUsers.length} คน)</option>
+                        <option value="filtered">
+                          Export ตามตัวกรอง/ชั้นปีนี้ ({filteredManagedUsers.length} คน)
+                        </option>
+                        <option value="selected">
+                          Export เฉพาะที่เลือก ({selectedUsernames.length} คน)
+                        </option>
+                        <option value="year4">Export เฉพาะชั้นปีที่ 4 ({yearLevelCounts.y4} คน)</option>
+                        <option value="year5">Export เฉพาะชั้นปีที่ 5 ({yearLevelCounts.y5} คน)</option>
+                        <option value="year6">Export เฉพาะชั้นปีที่ 6 ({yearLevelCounts.y6} คน)</option>
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() => handleExportUsers('csv')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-text-deep bg-white border med-border-soft hover:bg-slate-50 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>ดาวน์โหลด CSV</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleExportUsers('excel')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Export Excel (.xls)</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="divide-y divide-slate-200 max-h-[420px] overflow-y-auto">
-                  {filteredManagedUsers.map((u) => {
-                    const isEditing = editingUsername === u.username;
-                    const isConfirmingDelete = confirmDeleteUsername === u.username;
-                    const isSelf = authUser?.username === u.username;
-                    const statusLabel: MemberAccountStatus = u.status ?? 'ใช้งานปกติ';
+                <div className="divide-y divide-slate-200 max-h-[460px] overflow-y-auto">
+                  {filteredManagedUsers.length === 0 ? (
+                    <div className="px-4 py-8 text-center text-xs text-slate-500">
+                      ไม่พบรายชื่อผู้ใช้งานตามเงื่อนไขที่ค้นหาหรือชั้นปีที่เลือก
+                    </div>
+                  ) : (
+                    filteredManagedUsers.map((u) => {
+                      const isEditing = editingUsername === u.username;
+                      const isConfirmingDelete = confirmDeleteUsername === u.username;
+                      const isSelf = authUser?.username === u.username;
+                      const isSelected = selectedSet.has(u.username);
+                      const statusLabel: MemberAccountStatus = u.status ?? 'ใช้งานปกติ';
+                      const resolvedYear = resolveUserYearLevel(u);
+                      const resolvedGroup = resolveUserStudyGroup(u);
 
-                    return (
-                      <div key={u.username} className="px-4 py-3 text-xs space-y-2.5">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                          <div className="flex items-start gap-3 min-w-0">
-                            <StudentAvatar
-                              photoUrl={u.photoUrl}
-                              studentId={u.studentId}
-                              studentName={u.displayName}
-                              studentPhotos={studentPhotos}
-                              size="md"
-                            />
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="font-semibold text-slate-900">
-                                  {u.displayName}
-                                </span>
-                                <span className="font-mono med-text-primary">@{u.username}</span>
-                                {u.studentId && (
-                                  <span className="font-mono text-[11px] text-slate-500">
-                                    รหัส {u.studentId}
+                      return (
+                        <div
+                          key={u.username}
+                          className={`px-4 py-3 text-xs space-y-2.5 transition-colors ${
+                            isSelected ? 'bg-emerald-50/45' : 'bg-white'
+                          }`}
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div className="flex items-start gap-3 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => toggleSelectUser(u.username)}
+                                aria-label={`เลือก ${u.displayName}`}
+                                className="mt-2 rounded border-slate-300 med-accent-input shrink-0 cursor-pointer"
+                              />
+                              <StudentAvatar
+                                photoUrl={u.photoUrl}
+                                studentId={u.studentId}
+                                studentName={u.displayName}
+                                studentPhotos={studentPhotos}
+                                size="md"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-semibold text-slate-900">
+                                    {u.displayName}
                                   </span>
-                                )}
-                                {u.licenseOrCode && (
-                                  <span className="font-mono text-[11px] med-text-deep">
-                                    [{u.licenseOrCode}]
+                                  <span className="font-mono med-text-primary">@{u.username}</span>
+                                  {resolvedYear && (
+                                    <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-md med-soft-chip border med-border-soft">
+                                      {formatYearLevelLabel(resolvedYear)}
+                                      {resolvedGroup ? ` · ${resolvedGroup}` : ''}
+                                    </span>
+                                  )}
+                                  {u.studentId && (
+                                    <span className="font-mono text-[11px] text-slate-500">
+                                      รหัส {u.studentId}
+                                    </span>
+                                  )}
+                                  {u.licenseOrCode && (
+                                    <span className="font-mono text-[11px] med-text-deep">
+                                      [{u.licenseOrCode}]
+                                    </span>
+                                  )}
+                                  <span
+                                    className={`px-1.5 py-0.5 text-[10px] font-medium rounded-md border ${STATUS_BADGE_CLASS[statusLabel]}`}
+                                  >
+                                    {statusLabel}
                                   </span>
-                                )}
-                                <span
-                                  className={`px-1.5 py-0.5 text-[10px] font-medium rounded-md border ${STATUS_BADGE_CLASS[statusLabel]}`}
-                                >
-                                  {statusLabel}
-                                </span>
-                              </div>
-                              <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                                {ROLE_LABELS[u.role]}
-                                {u.positionTitle ? ` · ${u.positionTitle}` : ''}
-                                {u.department ? ` · ${u.department}` : ''}
-                                {u.affiliation ? ` · ${u.affiliation}` : ''}
-                                {u.assignedCourseCodes && u.assignedCourseCodes.length > 0 && (
-                                  <span className="font-mono med-text-deep">
-                                    {' '}· วิชา: {u.assignedCourseCodes.join(', ')}
-                                  </span>
-                                )}
-                              </div>
-                              {(u.phone || u.email || u.notes) && (
-                                <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                                  {u.phone ? `โทร: ${u.phone}` : ''}
-                                  {u.phone && u.email ? ' · ' : ''}
-                                  {u.email ? `อีเมล: ${u.email}` : ''}
-                                  {(u.phone || u.email) && u.notes ? ' · ' : ''}
-                                  {u.notes ? `หมายเหตุ: ${u.notes}` : ''}
                                 </div>
-                              )}
+                                <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                                  {ROLE_LABELS[u.role]}
+                                  {u.positionTitle ? ` · ${u.positionTitle}` : ''}
+                                  {u.department ? ` · ${u.department}` : ''}
+                                  {u.affiliation ? ` · ${u.affiliation}` : ''}
+                                  {u.assignedCourseCodes && u.assignedCourseCodes.length > 0 && (
+                                    <span className="font-mono med-text-deep">
+                                      {' '}· วิชา: {u.assignedCourseCodes.join(', ')}
+                                    </span>
+                                  )}
+                                </div>
+                                {(u.phone || u.email || u.notes) && (
+                                  <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                                    {u.phone ? `โทร: ${u.phone}` : ''}
+                                    {u.phone && u.email ? ' · ' : ''}
+                                    {u.email ? `อีเมล: ${u.email}` : ''}
+                                    {(u.phone || u.email) && u.notes ? ' · ' : ''}
+                                    {u.notes ? `หมายเหตุ: ${u.notes}` : ''}
+                                  </div>
+                                )}
+                              </div>
                             </div>
-                          </div>
 
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
                             <span
@@ -2011,72 +2468,103 @@ export function AuthPortalModal({
                                   />
                                 )}
                               </div>
-                              <div>
-                                <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                                  สถานะบัญชี
-                                </label>
-                                <select
-                                  value={editStatus}
-                                  onChange={(e) =>
-                                    setEditStatus(e.target.value as MemberAccountStatus)
-                                  }
-                                  className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
-                                >
-                                  <option value="ใช้งานปกติ">ใช้งานปกติ</option>
-                                  <option value="ลาศึกษาต่อ/ประชุม">ลาศึกษาต่อ/ประชุม</option>
-                                  {!isSelf && (
-                                    <option value="ระงับชั่วคราว">ระงับชั่วคราว</option>
-                                  )}
-                                </select>
+                                <div>
+                                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                    ชั้นปี (Year Level)
+                                  </label>
+                                  <select
+                                    value={editYearLevel}
+                                    onChange={(e) => setEditYearLevel(e.target.value)}
+                                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                                  >
+                                    <option value="">ไม่ระบุ / บุคลากร</option>
+                                    <option value="4">ชั้นปีที่ 4</option>
+                                    <option value="5">ชั้นปีที่ 5</option>
+                                    <option value="6">ชั้นปีที่ 6 (Extern)</option>
+                                    <option value="1">ชั้นปีที่ 1</option>
+                                    <option value="2">ชั้นปีที่ 2</option>
+                                    <option value="3">ชั้นปีที่ 3</option>
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                    กลุ่มปฏิบัติงาน (Group)
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={editStudyGroup}
+                                    onChange={(e) => setEditStudyGroup(e.target.value)}
+                                    placeholder="เช่น กลุ่ม A"
+                                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                    สถานะบัญชี
+                                  </label>
+                                  <select
+                                    value={editStatus}
+                                    onChange={(e) =>
+                                      setEditStatus(e.target.value as MemberAccountStatus)
+                                    }
+                                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                                  >
+                                    <option value="ใช้งานปกติ">ใช้งานปกติ</option>
+                                    <option value="ลาศึกษาต่อ/ประชุม">ลาศึกษาต่อ/ประชุม</option>
+                                    {!isSelf && (
+                                      <option value="ระงับชั่วคราว">ระงับชั่วคราว</option>
+                                    )}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                    กำหนดรหัสผ่านใหม่ (ถ้าต้องการเปลี่ยน)
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={editNewPassword}
+                                    onChange={(e) => setEditNewPassword(e.target.value)}
+                                    placeholder="เว้นว่างถ้าไม่เปลี่ยน (>=8 ตัว)"
+                                    className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-md"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                    หมายเหตุ
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={editNotes}
+                                    onChange={(e) => setEditNotes(e.target.value)}
+                                    placeholder="บันทึกเพิ่มเติม..."
+                                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                                  />
+                                </div>
                               </div>
-                              <div>
-                                <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                                  กำหนดรหัสผ่านใหม่ (ถ้าต้องการเปลี่ยน)
-                                </label>
-                                <input
-                                  type="text"
-                                  value={editNewPassword}
-                                  onChange={(e) => setEditNewPassword(e.target.value)}
-                                  placeholder="เว้นว่างถ้าไม่เปลี่ยน (>=8 ตัว)"
-                                  className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-md"
-                                />
-                              </div>
-                              <div>
-                                <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                                  หมายเหตุ
-                                </label>
-                                <input
-                                  type="text"
-                                  value={editNotes}
-                                  onChange={(e) => setEditNotes(e.target.value)}
-                                  placeholder="บันทึกเพิ่มเติม..."
-                                  className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
-                                />
-                              </div>
-                            </div>
 
-                            <div className="flex items-center justify-end gap-2 pt-1">
-                              <button
-                                type="button"
-                                onClick={() => setEditingUsername(null)}
-                                className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer"
-                              >
-                                ยกเลิก
-                              </button>
-                              <button
-                                type="submit"
-                                disabled={savingEdit}
-                                className="inline-flex items-center justify-center gap-1 px-4 py-1.5 text-xs font-semibold med-btn-primary rounded-md cursor-pointer whitespace-nowrap disabled:opacity-60"
-                              >
-                                <Save className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>{savingEdit ? 'กำลังบันทึก...' : 'บันทึกการแก้ไขทั้งหมด'}</span>
-                              </button>
-                            </div>
-                          </form>
-                        )}
-                      </div>
-                    );
-                  })}
+                              <div className="flex items-center justify-end gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingUsername(null)}
+                                  className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer"
+                                >
+                                  ยกเลิก
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={savingEdit}
+                                  className="inline-flex items-center justify-center gap-1 px-4 py-1.5 text-xs font-semibold med-btn-primary rounded-md cursor-pointer whitespace-nowrap disabled:opacity-60"
+                                >
+                                  <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>{savingEdit ? 'กำลังบันทึก...' : 'บันทึกการแก้ไขทั้งหมด'}</span>
+                                </button>
+                              </div>
+                            </form>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </div>
             </div>

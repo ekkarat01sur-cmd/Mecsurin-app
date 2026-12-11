@@ -28,6 +28,8 @@ interface AccountRecord {
   status?: MemberAccountStatus;
   notes?: string;
   studentId?: string;
+  yearLevel?: string;
+  studyGroup?: string;
   assignedCourseCodes?: string[];
   salt?: string;
   passwordHash?: string;
@@ -49,6 +51,8 @@ interface PublicAccountSummary {
   status?: MemberAccountStatus;
   notes?: string;
   studentId?: string;
+  yearLevel?: string;
+  studyGroup?: string;
   assignedCourseCodes?: string[];
   hasPasswordSet: boolean;
   mustChangePassword: boolean;
@@ -376,6 +380,8 @@ function toPublicSummary(acc: AccountRecord): PublicAccountSummary {
     status: acc.status ?? 'ใช้งานปกติ',
     notes: acc.notes,
     studentId: acc.studentId,
+    yearLevel: acc.yearLevel,
+    studyGroup: acc.studyGroup,
     assignedCourseCodes: acc.assignedCourseCodes,
     hasPasswordSet: Boolean(acc.passwordHash && acc.salt),
     mustChangePassword: acc.mustChangePassword,
@@ -600,6 +606,8 @@ function buildInitialAccounts(): Map<string, AccountRecord> {
       licenseOrCode: studentId,
       status: 'ใช้งานปกติ',
       studentId,
+      yearLevel,
+      studyGroup: group,
       mustChangePassword: true,
     });
   }
@@ -663,6 +671,8 @@ function loadPersistedDb(): {
             phone: acc.phone ?? seed?.phone,
             email: acc.email ?? seed?.email,
             licenseOrCode: acc.licenseOrCode ?? seed?.licenseOrCode,
+            yearLevel: acc.yearLevel !== undefined ? acc.yearLevel : seed?.yearLevel,
+            studyGroup: acc.studyGroup !== undefined ? acc.studyGroup : seed?.studyGroup,
             status: acc.status ?? seed?.status ?? 'ใช้งานปกติ',
           });
         }
@@ -1159,6 +1169,8 @@ async function startServer(): Promise<void> {
       status?: unknown;
       notes?: unknown;
       studentId?: unknown;
+      yearLevel?: unknown;
+      studyGroup?: unknown;
       assignedCourseCodes?: unknown;
     };
 
@@ -1239,6 +1251,14 @@ async function startServer(): Promise<void> {
       typeof body.studentId === 'string' && body.studentId.trim()
         ? body.studentId.trim().slice(0, 20)
         : undefined;
+    const yearLevel =
+      typeof body.yearLevel === 'string' && body.yearLevel.trim()
+        ? body.yearLevel.trim().slice(0, 16)
+        : undefined;
+    const studyGroup =
+      typeof body.studyGroup === 'string' && body.studyGroup.trim()
+        ? body.studyGroup.trim().slice(0, 32)
+        : undefined;
     const assignedCourseCodes = Array.isArray(body.assignedCourseCodes)
       ? body.assignedCourseCodes
           .filter((c): c is string => typeof c === 'string' && c.trim().length > 0)
@@ -1263,6 +1283,8 @@ async function startServer(): Promise<void> {
       status,
       notes,
       studentId: requestedRole === 'student' ? studentId : undefined,
+      yearLevel,
+      studyGroup,
       assignedCourseCodes:
         actor.role === 'course_officer' && requestedRole === 'faculty'
           ? actor.assignedCourseCodes
@@ -1387,6 +1409,14 @@ async function startServer(): Promise<void> {
         typeof r.studentId === 'string' && r.studentId.trim() && requestedRole === 'student'
           ? r.studentId.trim().slice(0, 20)
           : undefined;
+      const yearLevel =
+        typeof r.yearLevel === 'string' && r.yearLevel.trim()
+          ? r.yearLevel.trim().slice(0, 16)
+          : undefined;
+      const studyGroup =
+        typeof r.studyGroup === 'string' && r.studyGroup.trim()
+          ? r.studyGroup.trim().slice(0, 32)
+          : undefined;
 
       const issuedPassword = customPassword || generateReadableTemporaryPassword();
       const { salt, passwordHash } = hashPassword(issuedPassword);
@@ -1402,6 +1432,8 @@ async function startServer(): Promise<void> {
         email,
         phone,
         studentId,
+        yearLevel,
+        studyGroup,
         status: 'ใช้งานปกติ',
         assignedCourseCodes:
           actor.role === 'course_officer' && requestedRole === 'faculty'
@@ -1474,6 +1506,8 @@ async function startServer(): Promise<void> {
       status?: unknown;
       notes?: unknown;
       studentId?: unknown;
+      yearLevel?: unknown;
+      studyGroup?: unknown;
       assignedCourseCodes?: unknown;
       newPassword?: unknown;
     };
@@ -1562,6 +1596,14 @@ async function startServer(): Promise<void> {
     if (body.studentId !== undefined) {
       const sid = typeof body.studentId === 'string' ? body.studentId.trim().slice(0, 20) : '';
       target.studentId = sid || undefined;
+    }
+    if (body.yearLevel !== undefined) {
+      const yl = typeof body.yearLevel === 'string' ? body.yearLevel.trim().slice(0, 16) : '';
+      target.yearLevel = yl || undefined;
+    }
+    if (body.studyGroup !== undefined) {
+      const sg = typeof body.studyGroup === 'string' ? body.studyGroup.trim().slice(0, 32) : '';
+      target.studyGroup = sg || undefined;
     }
     if (Array.isArray(body.assignedCourseCodes)) {
       const cleanedCodes = body.assignedCourseCodes

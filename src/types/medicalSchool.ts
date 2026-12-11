@@ -17,6 +17,8 @@ export interface AuthUserProfile {
   status?: MemberAccountStatus;
   notes?: string;
   studentId?: string;
+  yearLevel?: string;
+  studyGroup?: string;
   assignedCourseCodes?: string[];
   hasPasswordSet: boolean;
   mustChangePassword?: boolean;

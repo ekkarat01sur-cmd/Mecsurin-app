@@ -4879,6 +4879,42 @@ export function AdminBackOfficeModal({
                 onSyncStudentPhoto?.(id, '');
                 onNotify('ลบรายชื่อนักศึกษาแพทย์แล้ว');
               }}
+              onBulkDelete={(ids) => {
+                const idSet = new Set(ids);
+                onSaveCohortStudents(cohortStudents.filter((x) => !idSet.has(x.studentId)));
+                ids.forEach((id) => onSyncStudentPhoto?.(id, ''));
+                onNotify(`ลบรายชื่อนักศึกษาแพทย์ที่เลือก ${ids.length} รายการแล้ว`);
+              }}
+              filterTabs={[
+                { id: 'all', label: 'ทั้งหมด', matches: () => true },
+                { id: 'year4', label: 'ชั้นปีที่ 4', matches: (s) => s.yearLevel === '4' },
+                { id: 'year5', label: 'ชั้นปีที่ 5', matches: (s) => s.yearLevel === '5' },
+                { id: 'year6', label: 'ชั้นปีที่ 6 (Extern)', matches: (s) => s.yearLevel === '6' },
+              ]}
+              exportOptions={{
+                filenameBase: 'surin-mec-cohort-students',
+                sheetTitle: 'ทำเนียบรายชื่อนักศึกษาแพทย์ชั้นคลินิก (ชั้นปีที่ 4–6) ศพค. รพ.สุรินทร์',
+                headers: [
+                  'ลำดับ',
+                  'รหัสนักศึกษา',
+                  'ชื่อ-สกุล',
+                  'ชั้นปี',
+                  'กลุ่มปฏิบัติงาน',
+                  'อาจารย์ที่ปรึกษา',
+                  'ข้อมูลติดต่อ / หอพัก',
+                  'สถานะการศึกษา',
+                ],
+                toRow: (s, idx) => [
+                  String(idx + 1),
+                  s.studentId,
+                  s.studentName,
+                  s.yearLevel === '6' ? 'ชั้นปีที่ 6 (Extern)' : `ชั้นปีที่ ${s.yearLevel}`,
+                  s.group,
+                  s.advisorName ?? '',
+                  s.contactInfo ?? '',
+                  s.status ?? 'ฝึกปฏิบัติคลินิก',
+                ],
+              }}
               csvImportPreset="cohortStudents"
               onBatchReplaceItems={onSaveCohortStudents}
               onNotify={onNotify}

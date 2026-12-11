@@ -87,6 +87,87 @@ export function downloadSampleCsv(
   URL.revokeObjectURL(url);
 }
 
+export function downloadCsvFile(
+  filename: string,
+  headers: string[],
+  rows: string[][]
+): void {
+  downloadSampleCsv(filename, headers, rows);
+}
+
+function escapeHtmlCell(value: string): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function downloadExcelHtmlFile(
+  filename: string,
+  sheetTitle: string,
+  subtitle: string,
+  headers: string[],
+  rows: string[][]
+): void {
+  const thCells = headers
+    .map(
+      (h) =>
+        `<th style="background:#006B52;color:#FFFFFF;font-weight:bold;padding:8px 10px;border:1px solid #CBD5E1;text-align:left;white-space:nowrap;">${escapeHtmlCell(h)}</th>`
+    )
+    .join('');
+
+  const bodyRows = rows
+    .map((row, idx) => {
+      const bg = idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+      const tds = row
+        .map(
+          (cell) =>
+            `<td style="padding:6px 10px;border:1px solid #CBD5E1;background:${bg};vertical-align:top;mso-number-format:'\\@';">${escapeHtmlCell(cell)}</td>`
+        )
+        .join('');
+      return `<tr>${tds}</tr>`;
+    })
+    .join('');
+
+  const colSpan = Math.max(1, headers.length);
+  const html = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="UTF-8" />
+<style>
+  body { font-family: 'Sarabun', 'TH SarabunPSK', 'Tahoma', sans-serif; font-size: 12pt; }
+  table { border-collapse: collapse; width: 100%; }
+</style>
+</head>
+<body>
+<table>
+  <tr>
+    <td colspan="${colSpan}" style="font-size:14pt;font-weight:bold;color:#032C22;padding:10px;border:none;">${escapeHtmlCell(sheetTitle)}</td>
+  </tr>
+  <tr>
+    <td colspan="${colSpan}" style="font-size:10pt;color:#475569;padding:0 10px 10px 10px;border:none;">${escapeHtmlCell(subtitle)}</td>
+  </tr>
+  <thead><tr>${thCells}</tr></thead>
+  <tbody>${bodyRows}</tbody>
+</table>
+</body>
+</html>`;
+
+  const blob = new Blob(['\uFEFF', html], {
+    type: 'application/vnd.ms-excel;charset=utf-8;',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename.endsWith('.xls') ? filename : `${filename}.xls`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 /**
  * RFC 4180 compliant CSV parser supporting UTF-8 BOM, quoted commas,
  * escaped quotes (""), and CRLF/LF newlines.
