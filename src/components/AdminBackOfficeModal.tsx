@@ -2553,6 +2553,7 @@ export function AdminBackOfficeModal({
                 enabledForms: existing?.enabledForms ?? ['form_a', 'form_b', 'form_c', 'form_e'],
                 enabledItems: existing?.enabledItems ?? createDefaultEnabledItemsMap(),
                 customItems: existing?.customItems ?? {},
+                customForms: existing?.customForms ?? [],
                 itemGradeMapping: existing?.itemGradeMapping ?? {},
                 customGradeGroups: existing?.customGradeGroups ?? [],
                 subrotations: parseCommaList(v.subrotations),

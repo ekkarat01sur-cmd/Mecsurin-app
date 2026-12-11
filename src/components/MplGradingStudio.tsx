@@ -23,7 +23,9 @@ import {
   computeMplCutoffs,
   evaluateStudentGrade,
   getTotalConfiguredWeight,
+  resolveTopicGradeTarget,
 } from '../utils/gradeEvaluation';
+import { getAllCourseTopicCatalog, MergedFormCatalogItem } from '../data/evaluationFormsSchema';
 import {
   exportGradeReportExcel,
   exportGradeReportPdf,
@@ -98,6 +100,7 @@ export function MplGradingStudio({
 
   const canConfigure =
     role === 'admin' ||
+    role === 'faculty' ||
     (role === 'course_officer' &&
       (!assignedCourseCodes ||
         assignedCourseCodes.length === 0 ||
@@ -106,6 +109,17 @@ export function MplGradingStudio({
     role === 'faculty' || role === 'course_officer' || role === 'admin';
   const customGradeGroups = config.customGradeGroups ?? [];
   const weightSum = getTotalConfiguredWeight(config);
+
+  const topicsByWeightBucket = useMemo(() => {
+    const map = new Map<string, MergedFormCatalogItem[]>();
+    getAllCourseTopicCatalog(config).forEach((topic) => {
+      const target = resolveTopicGradeTarget(topic.topicKey, config);
+      const list = map.get(target) ?? [];
+      list.push(topic);
+      map.set(target, list);
+    });
+    return map;
+  }, [config]);
 
   const cutoffs = computeMplCutoffs(config.mplPercent, config.strictMedicalMpl);
 
@@ -267,7 +281,7 @@ export function MplGradingStudio({
               <span className="font-semibold text-slate-900">สิทธิ์การตั้งค่าสัดส่วนและ MPL: </span>
               การแก้ไขร้อยละน้ำหนักคะแนนและจุดตัด MPL สงวนสิทธิ์เฉพาะ{' '}
               <span className="font-semibold">
-                นักวิชาการประจำรายวิชา (ระดับ 3A) หรือ แอดมิน (ระดับ 3B)
+                อาจารย์แพทย์ นักวิชาการประจำรายวิชา หรือ แอดมิน
               </span>{' '}
               เท่านั้น
             </div>
@@ -303,10 +317,12 @@ export function MplGradingStudio({
                 ] as const
               ).map((item) => {
                 const val = config.weights[item.key];
+                const mappedTopics = topicsByWeightBucket.get(item.key) ?? [];
                 const isFormDisabled =
                   item.formType !== null &&
                   Array.isArray(config.enabledForms) &&
-                  !config.enabledForms.includes(item.formType);
+                  !config.enabledForms.includes(item.formType) &&
+                  mappedTopics.length === 0;
                 return (
                   <div
                     key={item.key}
@@ -316,6 +332,11 @@ export function MplGradingStudio({
                   >
                     <div>
                       <span className="text-xs sm:text-sm text-slate-800">{item.label}</span>
+                      {mappedTopics.length > 0 && (
+                        <div className="text-[11px] med-text-primary mt-0.5">
+                          ผูก {mappedTopics.length} หัวข้อประเมิน ({mappedTopics.slice(0, 2).map((t) => t.label).join(', ')}{mappedTopics.length > 2 ? ' ...' : ''})
+                        </div>
+                      )}
                       {isFormDisabled && (
                         <div className="text-[11px] text-slate-500">
                           ไม่ได้เปิดใช้แบบประเมินนี้ในรายวิชา {config.courseCode}

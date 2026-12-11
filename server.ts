@@ -2551,9 +2551,11 @@ async function startServer(): Promise<void> {
     'clinicalPersonnel',
     'cohortStudents',
   ]);
-  const OFFICER_OR_ADMIN_STATE_KEYS = new Set([
+  const FACULTY_OFFICER_ADMIN_STATE_KEYS = new Set([
     'gradingConfigs',
     'studentScores',
+  ]);
+  const OFFICER_OR_ADMIN_STATE_KEYS = new Set([
     'courseGrades',
     'gradeSignOffs',
     'exams',
@@ -2786,6 +2788,15 @@ async function startServer(): Promise<void> {
 
     for (const [key, value] of Object.entries(patch)) {
       if (ADMIN_ONLY_STATE_KEYS.has(key) && actor.role !== 'admin') {
+        rejectedKeys.push(key);
+        continue;
+      }
+      if (
+        FACULTY_OFFICER_ADMIN_STATE_KEYS.has(key) &&
+        actor.role !== 'admin' &&
+        actor.role !== 'course_officer' &&
+        actor.role !== 'faculty'
+      ) {
         rejectedKeys.push(key);
         continue;
       }

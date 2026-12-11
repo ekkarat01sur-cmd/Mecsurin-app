@@ -3,6 +3,11 @@ import { Lock } from 'lucide-react';
 import { UserRole } from '../types/medicalSchool';
 
 export const ADMIN_OFFICER_ROLES: readonly UserRole[] = ['admin', 'course_officer'];
+export const FACULTY_STAFF_ADMIN_ROLES: readonly UserRole[] = [
+  'faculty',
+  'course_officer',
+  'admin',
+];
 
 export function hasRoleAccess(
   role: UserRole | null | undefined,

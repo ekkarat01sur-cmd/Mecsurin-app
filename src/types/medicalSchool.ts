@@ -280,6 +280,7 @@ export interface RolePermissionProfile {
 export interface FacultyFormSubmission {
   id: string;
   formType: EvaluationFormType;
+  customFormId?: string;
   formTitle: string;
   courseCode: string;
   courseName: string;
@@ -314,11 +315,24 @@ export type BuiltInGradeTarget = keyof CourseWeightConfig;
 
 export interface CustomEvaluationItem {
   id: string;
-  formType: EvaluationFormType;
+  formType: EvaluationFormType | string;
   section?: string;
   label: string;
   maxScore: number;
   allowNa?: boolean;
+  createdBy?: string;
+}
+
+export interface CustomEvaluationFormDef {
+  id: string;
+  shortName: string;
+  fullName: string;
+  description?: string;
+  scoringMode: 'numeric' | 'rubric_10';
+  defaultGradeTarget: string; // BuiltInGradeTarget | CustomGradeGroup.id
+  items: CustomEvaluationItem[];
+  enabledItemIds?: string[];
+  isActive: boolean;
   createdBy?: string;
 }
 
@@ -327,7 +341,7 @@ export interface CustomGradeGroup {
   name: string;
   weightPercent: number;
   description?: string;
-  includedItemIds: string[]; // keyed as `${formType}:${itemId}`
+  includedItemIds: string[]; // keyed as `${formTypeOrCustomFormId}:${itemId}`
 }
 
 export interface CourseGradingConfig {
@@ -337,7 +351,8 @@ export interface CourseGradingConfig {
   enabledForms: EvaluationFormType[];
   enabledItems: Record<EvaluationFormType, string[]>;
   customItems?: Partial<Record<EvaluationFormType, CustomEvaluationItem[]>>;
-  itemGradeMapping?: Record<string, string>; // `${formType}:${itemId}` -> BuiltInGradeTarget | CustomGradeGroup.id
+  customForms?: CustomEvaluationFormDef[];
+  itemGradeMapping?: Record<string, string>; // `${formTypeOrCustomFormId}:${itemId}` -> BuiltInGradeTarget | CustomGradeGroup.id
   customGradeGroups?: CustomGradeGroup[];
   subrotations: string[];
   weights: CourseWeightConfig;

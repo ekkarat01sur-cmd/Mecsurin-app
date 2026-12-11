@@ -1,6 +1,7 @@
 import {
   BuiltInGradeTarget,
   CourseGradingConfig,
+  CustomEvaluationFormDef,
   EvaluationFormType,
 } from '../types/medicalSchool';
 
@@ -654,8 +655,10 @@ export const BUILT_IN_GRADE_BUCKETS: {
 
 export interface MergedFormCatalogItem {
   id: string;
-  formType: EvaluationFormType;
-  topicKey: string; // `${formType}:${id}`
+  formType: EvaluationFormType | string;
+  formLabel?: string;
+  customFormId?: string;
+  topicKey: string; // `${formTypeOrCustomFormId}:${id}`
   label: string;
   section?: string;
   maxScore: number;
@@ -669,12 +672,14 @@ export function getMergedFormCatalogItems(
   formType: EvaluationFormType,
   config?: Pick<CourseGradingConfig, 'customItems'>
 ): MergedFormCatalogItem[] {
+  const formLabel = FORM_METADATA[formType].shortName;
   const baseItems: MergedFormCatalogItem[] = (() => {
     switch (formType) {
       case 'well_baby':
         return WELL_BABY_ITEMS.map((item) => ({
           id: item.id,
           formType,
+          formLabel,
           topicKey: `${formType}:${item.id}`,
           label: item.label,
           section: item.group,
@@ -685,6 +690,7 @@ export function getMergedFormCatalogItems(
         return FORM_A_DOMAINS.map((d) => ({
           id: d.id,
           formType,
+          formLabel,
           topicKey: `${formType}:${d.id}`,
           label: d.domainName,
           maxScore: 10,
@@ -695,6 +701,7 @@ export function getMergedFormCatalogItems(
         return FORM_B_ITEMS.map((item) => ({
           id: item.id,
           formType,
+          formLabel,
           topicKey: `${formType}:${item.id}`,
           label: item.label,
           section: item.section,
@@ -705,6 +712,7 @@ export function getMergedFormCatalogItems(
         return FORM_C_DOMAINS.map((d) => ({
           id: d.id,
           formType,
+          formLabel,
           topicKey: `${formType}:${d.id}`,
           label: d.domainName,
           section: d.section,
@@ -717,6 +725,7 @@ export function getMergedFormCatalogItems(
         return FORM_E_ALL_ITEMS.map((item) => ({
           id: item.id,
           formType,
+          formLabel,
           topicKey: `${formType}:${item.id}`,
           label: item.label,
           section: item.group === 'A' ? 'หมวด (A) เจตคติ' : 'หมวด (B) สัมพันธภาพ',
@@ -729,6 +738,7 @@ export function getMergedFormCatalogItems(
   const customList = (config?.customItems?.[formType] ?? []).map((item) => ({
     id: item.id,
     formType,
+    formLabel,
     topicKey: `${formType}:${item.id}`,
     label: item.label,
     section: item.section || 'หัวข้อเพิ่มเติมประจำรายวิชา',
@@ -741,6 +751,24 @@ export function getMergedFormCatalogItems(
   return [...baseItems, ...customList];
 }
 
+export function getCustomFormTopicCatalog(
+  cform: CustomEvaluationFormDef
+): MergedFormCatalogItem[] {
+  return (cform.items ?? []).map((item) => ({
+    id: item.id,
+    formType: cform.id,
+    formLabel: cform.shortName,
+    customFormId: cform.id,
+    topicKey: `${cform.id}:${item.id}`,
+    label: item.label,
+    section: item.section || 'หัวข้อประเมินแบบฟอร์มเฉพาะรายวิชา',
+    maxScore: cform.scoringMode === 'rubric_10' ? 10 : item.maxScore,
+    maxScoreLabel: cform.scoringMode === 'rubric_10' ? 'เต็ม 10 (Rubric)' : `เต็ม ${item.maxScore}`,
+    isCustom: true,
+    allowNa: item.allowNa,
+  }));
+}
+
 export function getAllMergedFormItemIds(
   formType: EvaluationFormType,
   config?: Pick<CourseGradingConfig, 'customItems'>
@@ -749,16 +777,26 @@ export function getAllMergedFormItemIds(
 }
 
 export function getAllCourseTopicCatalog(
-  config: Pick<CourseGradingConfig, 'enabledForms' | 'enabledItems' | 'customItems'>
+  config: Pick<CourseGradingConfig, 'enabledForms' | 'enabledItems' | 'customItems' | 'customForms'>
 ): MergedFormCatalogItem[] {
   const forms: EvaluationFormType[] =
     config.enabledForms && config.enabledForms.length > 0
       ? config.enabledForms
       : ['form_a', 'form_b', 'form_c', 'well_baby', 'form_e'];
-  return forms.flatMap((formType) => {
+  const builtInTopics = forms.flatMap((formType) => {
     const allItems = getMergedFormCatalogItems(formType, config);
     const enabled = config.enabledItems?.[formType];
     if (!enabled) return allItems;
     return allItems.filter((item) => enabled.includes(item.id));
   });
+
+  const customFormTopics = (config.customForms ?? [])
+    .filter((cf) => cf.isActive !== false)
+    .flatMap((cf) => {
+      const items = getCustomFormTopicCatalog(cf);
+      if (!cf.enabledItemIds) return items;
+      return items.filter((item) => cf.enabledItemIds!.includes(item.id));
+    });
+
+  return [...builtInTopics, ...customFormTopics];
 }

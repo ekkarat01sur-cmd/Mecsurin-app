@@ -38,7 +38,11 @@ import { EarlyWarningAdvisingPanel } from './EarlyWarningAdvisingPanel';
 import { FacultyEvaluationForms } from './FacultyEvaluationForms';
 import { evaluateStudentGrade, MplGradingStudio } from './MplGradingStudio';
 import { PreceptorFeedbackPanel } from './PreceptorFeedbackPanel';
-import { ADMIN_OFFICER_ROLES, RoleAccessGuard, hasRoleAccess } from './RoleAccessGuard';
+import {
+  FACULTY_STAFF_ADMIN_ROLES,
+  RoleAccessGuard,
+  hasRoleAccess,
+} from './RoleAccessGuard';
 import { StudentAvatar } from './StudentAvatar';
 import { StudentScoreChart } from './StudentScoreChart';
 
@@ -247,7 +251,7 @@ export function AssessmentSection({
               ] as const)
             : ([
                 { id: 'forms', label: 'แบบประเมินอาจารย์ (ตามรายวิชา)' },
-                ...(hasRoleAccess(role, true, ADMIN_OFFICER_ROLES)
+                ...(hasRoleAccess(role, true, FACULTY_STAFF_ADMIN_ROLES)
                   ? ([{ id: 'course_blueprint', label: 'ตั้งค่าแบบฟอร์ม & หัวข้อรายวิชา' }] as const)
                   : []),
                 { id: 'mpl_grading', label: 'ตัดเกรด % และเกณฑ์ MPL' },
@@ -585,10 +589,10 @@ export function AssessmentSection({
         <RoleAccessGuard
           role={role}
           isAuthenticated={true}
-          allowedRoles={ADMIN_OFFICER_ROLES}
+          allowedRoles={FACULTY_STAFF_ADMIN_ROLES}
           showLockedNotice={true}
           restrictedTitle="จำกัดสิทธิ์การตั้งค่าโครงสร้างแบบประเมินและเกณฑ์เกรด"
-          restrictedDescription="เฉพาะแอดมิน (ระดับ 3B) หรือนักวิชาการประจำรายวิชา (ระดับ 3A) เท่านั้นที่สามารถแก้ไขแบบประเมินและหัวข้อคิดเกรดได้"
+          restrictedDescription="เฉพาะอาจารย์แพทย์ นักวิชาการประจำรายวิชา และแอดมิน เท่านั้นที่สามารถเพิ่มแบบประเมิน เพิ่มหัวข้อ และกำหนดเกณฑ์น้ำหนักคะแนนได้"
         >
           <CourseEvaluationConfigPanel
             role={role}

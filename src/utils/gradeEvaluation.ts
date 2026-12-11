@@ -58,7 +58,7 @@ export function getTotalConfiguredWeight(config: CourseGradingConfig): number {
 
 export function resolveTopicGradeTarget(
   topicKey: string,
-  config: Pick<CourseGradingConfig, 'itemGradeMapping' | 'customGradeGroups'>
+  config: Pick<CourseGradingConfig, 'itemGradeMapping' | 'customGradeGroups' | 'customForms'>
 ): string {
   const customGroup = (config.customGradeGroups ?? []).find((grp) =>
     grp.includedItemIds.includes(topicKey)
@@ -72,7 +72,19 @@ export function resolveTopicGradeTarget(
     if (isBuiltIn || isExistingCustom) return mapped;
   }
 
-  const formType = topicKey.split(':')[0] as EvaluationFormType;
+  const formPrefix = topicKey.split(':')[0];
+  const matchedCustomForm = (config.customForms ?? []).find((cf) => cf.id === formPrefix);
+  if (matchedCustomForm?.defaultGradeTarget) {
+    const isBuiltIn = BUILT_IN_BUCKETS.includes(
+      matchedCustomForm.defaultGradeTarget as BuiltInGradeTarget
+    );
+    const isExistingCustom = (config.customGradeGroups ?? []).some(
+      (g) => g.id === matchedCustomForm.defaultGradeTarget
+    );
+    if (isBuiltIn || isExistingCustom) return matchedCustomForm.defaultGradeTarget;
+  }
+
+  const formType = formPrefix as EvaluationFormType;
   return FORM_DEFAULT_GRADE_TARGET[formType] ?? 'formA';
 }
 
@@ -85,11 +97,12 @@ export function recomputeRowScoresWithConfig(
     (s) => s.studentId === row.studentId && s.courseCode === config.courseCode
   );
 
-  // Pick latest submission per formType
-  const latestByForm = new Map<EvaluationFormType, FacultyFormSubmission>();
+  // Pick latest submission per built-in formType OR customFormId
+  const latestByForm = new Map<string, FacultyFormSubmission>();
   studentSubs.forEach((sub) => {
-    if (!latestByForm.has(sub.formType)) {
-      latestByForm.set(sub.formType, sub);
+    const key = sub.customFormId ? `custom:${sub.customFormId}` : sub.formType;
+    if (!latestByForm.has(key)) {
+      latestByForm.set(key, sub);
     }
   });
 
@@ -105,6 +118,10 @@ export function recomputeRowScoresWithConfig(
         const target = resolveTopicGradeTarget(topicKey, config);
         addPct(target, pct);
       });
+    } else if (sub.customFormId) {
+      const cf = (config.customForms ?? []).find((c) => c.id === sub.customFormId);
+      const fallbackTarget = cf?.defaultGradeTarget || 'formA';
+      addPct(fallbackTarget, sub.percentage);
     } else {
       const defaultBucket = FORM_DEFAULT_GRADE_TARGET[sub.formType];
       addPct(defaultBucket, sub.percentage);

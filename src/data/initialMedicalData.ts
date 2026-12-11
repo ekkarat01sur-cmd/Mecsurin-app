@@ -1004,9 +1004,9 @@ export const ROLE_PERMISSION_PROFILES: Record<UserRole, RolePermissionProfile> =
     canViewCohortScores: true,
     canSubmitFacultyForms: true,
     canApproveLogbook: true,
-    canConfigureGradingAndMpl: false,
+    canConfigureGradingAndMpl: true,
     canPublishAnnouncements: true,
-    canManageCourseBlueprints: false,
+    canManageCourseBlueprints: true,
     canManageAccounts: false,
   },
   course_officer: {

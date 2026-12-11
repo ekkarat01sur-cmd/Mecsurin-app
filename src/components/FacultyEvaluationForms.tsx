@@ -222,8 +222,13 @@ export function FacultyEvaluationForms({
       : ['form_a', 'form_b', 'form_c', 'well_baby', 'form_e'];
   }, [selectedCourse]);
 
-  const [selectedForm, setSelectedForm] = useState<EvaluationFormType>(
-    enabledFormsForCourse[0] ?? 'well_baby'
+  const activeCustomFormsForCourse = useMemo(
+    () => (selectedCourse.customForms ?? []).filter((cf) => cf.isActive !== false),
+    [selectedCourse]
+  );
+
+  const [selectedForm, setSelectedForm] = useState<string>(
+    enabledFormsForCourse[0] ?? activeCustomFormsForCourse[0]?.id ?? 'well_baby'
   );
   const [selectedYear, setSelectedYear] = useState<AcademicYearLevel>('5');
   const [selectedGroup, setSelectedGroup] = useState<string>('กลุ่ม B');
@@ -249,12 +254,19 @@ export function FacultyEvaluationForms({
     }
   }, [availableCourses, selectedCourseCode]);
 
-  // Keep selectedForm valid for the selected course
+  const activeCustomForm = useMemo(
+    () => activeCustomFormsForCourse.find((cf) => cf.id === selectedForm) ?? null,
+    [activeCustomFormsForCourse, selectedForm]
+  );
+
+  // Keep selectedForm valid for the selected course (built-in or active custom form)
   useEffect(() => {
-    if (!enabledFormsForCourse.includes(selectedForm)) {
-      setSelectedForm(enabledFormsForCourse[0] ?? 'form_a');
+    const isBuiltInValid = enabledFormsForCourse.includes(selectedForm as EvaluationFormType);
+    const isCustomValid = activeCustomFormsForCourse.some((cf) => cf.id === selectedForm);
+    if (!isBuiltInValid && !isCustomValid) {
+      setSelectedForm(enabledFormsForCourse[0] ?? activeCustomFormsForCourse[0]?.id ?? 'form_a');
     }
-  }, [enabledFormsForCourse, selectedForm]);
+  }, [enabledFormsForCourse, activeCustomFormsForCourse, selectedForm]);
 
   // Update default ward when switching course
   useEffect(() => {
@@ -278,17 +290,24 @@ export function FacultyEvaluationForms({
   const [fcMap, setFcMap] = useState<Record<string, FormCRowState>>({});
   const [feMap, setFeMap] = useState<Record<string, FormERowState>>({});
   const [customScoreMap, setCustomScoreMap] = useState<Record<string, number | null>>({});
+  const [customFormFeedbackMap, setCustomFormFeedbackMap] = useState<Record<string, string>>({});
 
   const canSubmit =
     role === 'faculty' || role === 'course_officer' || role === 'admin';
 
   // Active checked topics for the selected course & form (standard + custom)
   const enabledItemIds = useMemo(() => {
+    if (activeCustomForm) {
+      return (
+        activeCustomForm.enabledItemIds ?? activeCustomForm.items.map((item) => item.id)
+      );
+    }
+    const builtInKey = selectedForm as EvaluationFormType;
     return (
-      selectedCourse.enabledItems?.[selectedForm] ??
-      getAllMergedFormItemIds(selectedForm, selectedCourse)
+      selectedCourse.enabledItems?.[builtInKey] ??
+      getAllMergedFormItemIds(builtInKey, selectedCourse)
     );
-  }, [selectedCourse, selectedForm]);
+  }, [selectedCourse, selectedForm, activeCustomForm]);
 
   const activeWellBabyItems = useMemo(
     () => WELL_BABY_ITEMS.filter((item) => enabledItemIds.includes(item.id)),
@@ -320,16 +339,22 @@ export function FacultyEvaluationForms({
       ),
     [enabledItemIds]
   );
-  const activeCustomItems: CustomEvaluationItem[] = useMemo(
-    () =>
-      (selectedCourse.customItems?.[selectedForm] ?? []).filter((item) =>
-        enabledItemIds.includes(item.id)
-      ),
-    [selectedCourse, selectedForm, enabledItemIds]
-  );
+  const activeCustomItems: CustomEvaluationItem[] = useMemo(() => {
+    if (activeCustomForm) {
+      return activeCustomForm.items.filter((item) => enabledItemIds.includes(item.id));
+    }
+    const builtInKey = selectedForm as EvaluationFormType;
+    return (selectedCourse.customItems?.[builtInKey] ?? []).filter((item) =>
+      enabledItemIds.includes(item.id)
+    );
+  }, [selectedCourse, selectedForm, enabledItemIds, activeCustomForm]);
+
+  const isCustomRubricMode = activeCustomForm
+    ? activeCustomForm.scoringMode === 'rubric_10'
+    : selectedForm === 'form_a' || selectedForm === 'form_c';
 
   const getCustomItemDefault = (item: CustomEvaluationItem): number => {
-    if (selectedForm === 'form_a' || selectedForm === 'form_c') return 8;
+    if (isCustomRubricMode) return 8;
     return Math.max(1, Math.round(item.maxScore * 0.8));
   };
 
@@ -350,12 +375,22 @@ export function FacultyEvaluationForms({
     setCustomScoreMap((prev) => ({ ...prev, [key]: value }));
   };
 
-  const getTopicMappingBadgeLabel = (topicKey: string): string | null => {
+  const getCustomFormFeedback = (studentId: string) =>
+    customFormFeedbackMap[`${selectedCourse.courseCode}:${selectedForm}:${studentId}`] ?? '';
+
+  const setCustomFormFeedback = (studentId: string, val: string) => {
+    const key = `${selectedCourse.courseCode}:${selectedForm}:${studentId}`;
+    setCustomFormFeedbackMap((prev) => ({ ...prev, [key]: val }));
+  };
+
+  const getTopicMappingBadgeLabel = (topicKey: string, alwaysShow = false): string | null => {
     const target = resolveTopicGradeTarget(topicKey, selectedCourse);
-    const defaultTarget = FORM_DEFAULT_GRADE_TARGET[selectedForm];
-    if (target === defaultTarget) return null;
+    const defaultTarget = activeCustomForm
+      ? activeCustomForm.defaultGradeTarget
+      : FORM_DEFAULT_GRADE_TARGET[selectedForm as EvaluationFormType];
+    if (!alwaysShow && target === defaultTarget) return null;
     const customGrp = (selectedCourse.customGradeGroups ?? []).find((g) => g.id === target);
-    if (customGrp) return customGrp.name;
+    if (customGrp) return `→ ${customGrp.name} (${customGrp.weightPercent}%)`;
     const builtIn = BUILT_IN_GRADE_BUCKETS.find((b) => b.id === target);
     return builtIn ? `→ ${builtIn.shortLabel}` : null;
   };
@@ -405,14 +440,31 @@ export function FacultyEvaluationForms({
 
     activeCustomItems.forEach((item) => {
       const val = getCustomScoreValue(student.studentId, item);
+      const effMax = isCustomRubricMode ? 10 : item.maxScore;
       if (val !== null) {
-        const clamped = Math.max(0, Math.min(item.maxScore, val));
+        const clamped = Math.max(0, Math.min(effMax, val));
         customRaw += clamped;
-        customMax += item.maxScore;
+        customMax += effMax;
         itemPercentages[`${selectedForm}:${item.id}`] =
-          item.maxScore > 0 ? Math.round((clamped / item.maxScore) * 1000) / 10 : 0;
+          effMax > 0 ? Math.round((clamped / effMax) * 1000) / 10 : 0;
       }
     });
+
+    if (activeCustomForm) {
+      const pct = customMax > 0 ? Math.round((customRaw / customMax) * 1000) / 10 : 0;
+      const rating =
+        pct >= 85 ? 'ดีเยี่ยม' : pct >= 75 ? 'ดี' : pct >= 60 ? 'ผ่านเกณฑ์' : 'ต้องปรับปรุง';
+      return {
+        raw: customRaw,
+        max: customMax,
+        pct,
+        rating,
+        passedGate: pct >= 60,
+        feedback: getCustomFormFeedback(student.studentId),
+        detailsSummary: `${activeCustomForm.shortName} (${activeCustomItems.length} หัวข้อ) ${customRaw}/${customMax} · ${resolvedWard}`,
+        itemPercentages,
+      };
+    }
 
     if (selectedForm === 'well_baby') {
       const row = getWbRow(student.studentId);
@@ -571,12 +623,27 @@ export function FacultyEvaluationForms({
     e.preventDefault();
     if (!canSubmit || targetStudents.length === 0) return;
 
+    const targetToFormType: Record<string, EvaluationFormType> = {
+      formA: 'form_a',
+      formB: 'form_b',
+      formC: 'form_c',
+      wellBaby: 'well_baby',
+      formE: 'form_e',
+    };
+    const submissionFormType: EvaluationFormType = activeCustomForm
+      ? targetToFormType[activeCustomForm.defaultGradeTarget] ?? 'form_a'
+      : (selectedForm as EvaluationFormType);
+    const submissionFormTitle = activeCustomForm
+      ? activeCustomForm.fullName
+      : FORM_METADATA[submissionFormType].fullName;
+
     const batchPayload: Omit<FacultyFormSubmission, 'id' | 'date'>[] = targetStudents.map(
       (student) => {
         const summary = computeStudentSummary(student);
         return {
-          formType: selectedForm,
-          formTitle: FORM_METADATA[selectedForm].fullName,
+          formType: submissionFormType,
+          customFormId: activeCustomForm?.id,
+          formTitle: submissionFormTitle,
           courseCode: selectedCourse.courseCode,
           courseName: selectedCourse.courseName,
           wardOrSubrotation: resolvedWard,
@@ -643,7 +710,7 @@ export function FacultyEvaluationForms({
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
             <span>
-              แบบประเมินที่เปิดใช้งานในรายวิชา <strong className="med-text-deep">{selectedCourse.courseCode}</strong> ({enabledFormsForCourse.length} ฟอร์ม)
+              แบบประเมินที่เปิดใช้งานในรายวิชา <strong className="med-text-deep">{selectedCourse.courseCode}</strong> ({enabledFormsForCourse.length + activeCustomFormsForCourse.length} ฟอร์ม)
             </span>
             <span className="text-[11px] text-slate-500">
               แต่ละรายวิชาเลือกแบบประเมินและหัวข้อย่อยได้ต่างกัน
@@ -669,6 +736,39 @@ export function FacultyEvaluationForms({
                   }`}
                 >
                   <div className="text-xs font-semibold">{meta.shortName}</div>
+                  <div className={`text-[11px] mt-1 tabular-nums ${active ? 'text-white/80' : 'text-slate-500'}`}>
+                    เปิดประเมิน {enabledItemCount} หัวข้อ
+                  </div>
+                </button>
+              );
+            })}
+
+            {activeCustomFormsForCourse.map((cf) => {
+              const active = selectedForm === cf.id;
+              const enabledItemCount = (
+                cf.enabledItemIds ?? cf.items.map((i) => i.id)
+              ).length;
+              return (
+                <button
+                  key={cf.id}
+                  type="button"
+                  onClick={() => setSelectedForm(cf.id)}
+                  className={`text-left p-3.5 rounded-lg border transition-colors cursor-pointer ${
+                    active
+                      ? 'med-submenu-active border-transparent'
+                      : 'bg-white/90 text-slate-800 border-slate-200 med-hover-soft'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-semibold truncate">{cf.shortName}</span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded shrink-0 ${
+                        active ? 'bg-white/20 text-white' : 'med-bg-soft med-text-primary font-semibold'
+                      }`}
+                    >
+                      เพิ่มเอง
+                    </span>
+                  </div>
                   <div className={`text-[11px] mt-1 tabular-nums ${active ? 'text-white/80' : 'text-slate-500'}`}>
                     เปิดประเมิน {enabledItemCount} หัวข้อ
                   </div>
@@ -811,7 +911,9 @@ export function FacultyEvaluationForms({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="text-sm font-semibold med-text-deep">
-              {FORM_METADATA[selectedForm].fullName}
+              {activeCustomForm
+                ? activeCustomForm.fullName
+                : FORM_METADATA[selectedForm as EvaluationFormType].fullName}
             </div>
             <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
               Ward: <span className="font-medium text-slate-800">{resolvedWard}</span> · วันที่ปฏิบัติงาน{' '}
@@ -836,7 +938,7 @@ export function FacultyEvaluationForms({
         {showRubricGuide && (
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs text-slate-700">
             <div className="font-semibold text-slate-900">
-              เกณฑ์การให้คะแนน ({FORM_METADATA[selectedForm].shortName} — เฉพาะหัวข้อที่เปิดใช้ในรายวิชา {selectedCourse.courseCode})
+              เกณฑ์การให้คะแนน ({activeCustomForm ? activeCustomForm.shortName : FORM_METADATA[selectedForm as EvaluationFormType].shortName} — เฉพาะหัวข้อที่เปิดใช้ในรายวิชา {selectedCourse.courseCode})
             </div>
             {selectedForm === 'well_baby' && (
               <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
@@ -886,14 +988,19 @@ export function FacultyEvaluationForms({
               </div>
             )}
             {activeCustomItems.length > 0 && (
-              <div className="pt-2 border-t border-slate-200">
-                <div className="font-semibold med-text-deep mb-1">
-                  หัวข้อเพิ่มเติมประจำรายวิชา ({activeCustomItems.length} หัวข้อ)
+              <div className={activeCustomForm ? 'space-y-1.5' : 'pt-2 border-t border-slate-200 space-y-1.5'}>
+                <div className="font-semibold med-text-deep">
+                  {activeCustomForm
+                    ? `หัวข้อประเมินของ ${activeCustomForm.shortName} (${activeCustomItems.length} หัวข้อ)`
+                    : `หัวข้อเพิ่มเติมประจำรายวิชา (${activeCustomItems.length} หัวข้อ)`}
                 </div>
+                {isCustomRubricMode && activeCustomForm && (
+                  <div>10 = Outstanding · 8 = Very Satisfactory · 6 = Satisfactory · 4 = Unsatisfactory · N/A = ไม่นำมาคิดเป็นตัวหาร</div>
+                )}
                 <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
                   {activeCustomItems.map((ci) => (
                     <li key={ci.id}>
-                      <span className="font-medium text-slate-900">{ci.label}</span> (เต็ม {ci.maxScore})
+                      <span className="font-medium text-slate-900">{ci.label}</span> (เต็ม {isCustomRubricMode ? '10 (Rubric)' : ci.maxScore})
                     </li>
                   ))}
                 </ul>
@@ -1001,7 +1108,11 @@ export function FacultyEvaluationForms({
                   )}
 
                   {activeCustomItems.map((ci) => {
-                    const badge = getTopicMappingBadgeLabel(`${selectedForm}:${ci.id}`);
+                    const badge = getTopicMappingBadgeLabel(
+                      `${selectedForm}:${ci.id}`,
+                      Boolean(activeCustomForm)
+                    );
+                    const effMax = isCustomRubricMode ? 10 : ci.maxScore;
                     return (
                       <th
                         key={ci.id}
@@ -1009,7 +1120,7 @@ export function FacultyEvaluationForms({
                         className="py-3 px-2 text-center min-w-[118px] med-bg-soft med-text-deep"
                       >
                         <div className="truncate max-w-[130px] mx-auto">
-                          {ci.label} ({ci.maxScore})
+                          {ci.label} ({effMax})
                         </div>
                         {badge && (
                           <div className="text-[10px] font-normal med-text-primary truncate max-w-[130px] mx-auto">
@@ -1428,13 +1539,13 @@ export function FacultyEvaluationForms({
                         </>
                       )}
 
-                      {/* CUSTOM EVALUATION ITEMS CELLS */}
+                      {/* CUSTOM EVALUATION ITEMS CELLS (built-in extensions OR custom forms) */}
                       {activeCustomItems.map((ci) => {
                         const val = getCustomScoreValue(student.studentId, ci);
-                        const isRubric = selectedForm === 'form_a' || selectedForm === 'form_c';
+                        const effMax = isCustomRubricMode ? 10 : ci.maxScore;
                         return (
                           <td key={ci.id} className="py-2.5 px-2 text-center med-bg-soft">
-                            {isRubric ? (
+                            {isCustomRubricMode ? (
                               <select
                                 disabled={!canSubmit}
                                 value={val === null ? 'NA' : String(val)}
@@ -1460,7 +1571,7 @@ export function FacultyEvaluationForms({
                               <input
                                 type="number"
                                 min={0}
-                                max={ci.maxScore}
+                                max={effMax}
                                 disabled={!canSubmit}
                                 value={val ?? 0}
                                 aria-label={`${student.studentName} ${ci.label}`}
@@ -1468,7 +1579,7 @@ export function FacultyEvaluationForms({
                                   setCustomScoreValue(
                                     student.studentId,
                                     ci.id,
-                                    Math.max(0, Math.min(ci.maxScore, Number(e.target.value)))
+                                    Math.max(0, Math.min(effMax, Number(e.target.value)))
                                   )
                                 }
                                 className="w-16 px-1.5 py-1.5 text-center font-mono bg-white border border-slate-300 rounded-md tabular-nums disabled:bg-slate-100"
@@ -1502,7 +1613,9 @@ export function FacultyEvaluationForms({
                           placeholder="ข้อเสนอแนะ..."
                           onChange={(e) => {
                             const val = e.target.value;
-                            if (selectedForm === 'well_baby') {
+                            if (activeCustomForm) {
+                              setCustomFormFeedback(student.studentId, val);
+                            } else if (selectedForm === 'well_baby') {
                               const r = getWbRow(student.studentId);
                               setWbMap((prev) => ({
                                 ...prev,

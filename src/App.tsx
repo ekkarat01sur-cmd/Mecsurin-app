@@ -790,6 +790,7 @@ export default function App() {
           ? { ...fallbackItems, ...(base?.enabledItems ?? {}), ...cfg.enabledItems }
           : (base?.enabledItems ?? fallbackItems),
         customItems: cfg.customItems ?? {},
+        customForms: Array.isArray(cfg.customForms) ? cfg.customForms : [],
         itemGradeMapping: cfg.itemGradeMapping ?? {},
         customGradeGroups: Array.isArray(cfg.customGradeGroups)
           ? cfg.customGradeGroups
@@ -2696,7 +2697,9 @@ export default function App() {
     setStudentScores((prev) => {
       const next = [...prev];
       newSubmissions.forEach((submission, idx) => {
-        const targetField = fieldMap[submission.formType];
+        const targetField = submission.customFormId
+          ? null
+          : fieldMap[submission.formType];
         const courseConfig = gradingConfigs.find(
           (c) => c.courseCode === submission.courseCode
         );
@@ -2710,29 +2713,37 @@ export default function App() {
         if (existingIdx >= 0) {
           const row = next[existingIdx];
           const gateStillPassed =
-            submission.formType === 'form_e' || submission.formType === 'form_c'
+            !submission.customFormId &&
+            (submission.formType === 'form_e' || submission.formType === 'form_c')
               ? submission.passedAttitudeGate
               : row.attitudeGatePassed;
-          updatedRow = {
-            ...row,
-            [targetField]: submission.percentage,
-            attitudeGatePassed: gateStillPassed,
-          };
+          updatedRow = targetField
+            ? {
+                ...row,
+                [targetField]: submission.percentage,
+                attitudeGatePassed: gateStillPassed,
+              }
+            : {
+                ...row,
+                attitudeGatePassed: gateStillPassed,
+              };
         } else {
           const studentInfo =
             COHORT_STUDENTS.find((s) => s.studentId === submission.studentId) ??
             COHORT_STUDENTS[0];
+          const isBuiltIn = !submission.customFormId;
           updatedRow = {
             id: `sc-${timestamp}-${idx}`,
             studentId: submission.studentId,
             studentName: submission.studentName,
             yearLevel: studentInfo.yearLevel,
             courseCode: submission.courseCode,
-            formA: submission.formType === 'form_a' ? submission.percentage : 75,
-            formB: submission.formType === 'form_b' ? submission.percentage : 75,
-            formC: submission.formType === 'form_c' ? submission.percentage : 75,
-            wellBaby: submission.formType === 'well_baby' ? submission.percentage : null,
-            formE: submission.formType === 'form_e' ? submission.percentage : 85,
+            formA: isBuiltIn && submission.formType === 'form_a' ? submission.percentage : 75,
+            formB: isBuiltIn && submission.formType === 'form_b' ? submission.percentage : 75,
+            formC: isBuiltIn && submission.formType === 'form_c' ? submission.percentage : 75,
+            wellBaby:
+              isBuiltIn && submission.formType === 'well_baby' ? submission.percentage : null,
+            formE: isBuiltIn && submission.formType === 'form_e' ? submission.percentage : 85,
             osce: 75,
             writtenExam: 72,
             attitudeGatePassed: submission.passedAttitudeGate,
