@@ -2550,6 +2550,8 @@ export function AdminBackOfficeModal({
                 courseCode: String(v.courseCode).trim().toUpperCase(),
                 courseName: String(v.courseName).trim(),
                 credits: Number(v.credits) || 4,
+                creditStructureLabel: existing?.creditStructureLabel,
+                builtInBucketTqfMeta: existing?.builtInBucketTqfMeta,
                 enabledForms: existing?.enabledForms ?? ['form_a', 'form_b', 'form_c', 'form_e'],
                 enabledItems: existing?.enabledItems ?? createDefaultEnabledItemsMap(),
                 customItems: existing?.customItems ?? {},

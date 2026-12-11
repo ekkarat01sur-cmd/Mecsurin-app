@@ -26,12 +26,14 @@ import {
   resolveTopicGradeTarget,
 } from '../utils/gradeEvaluation';
 import { getAllCourseTopicCatalog, MergedFormCatalogItem } from '../data/evaluationFormsSchema';
+import { TQF_DOMAIN_LABELS } from '../data/tqf3Presets';
 import {
   exportGradeReportExcel,
   exportGradeReportPdf,
 } from '../utils/officialReportExports';
 import { OfficialReportPreviewModal } from './OfficialReportPreviewModal';
 import { StudentAvatar } from './StudentAvatar';
+import { Tqf3WeightTableCard } from './Tqf3WeightTableCard';
 
 export { evaluateStudentGrade };
 
@@ -92,6 +94,7 @@ export function MplGradingStudio({
   const [angoffHardRatio, setAngoffHardRatio] = useState(20);
   const [reportPreviewOpen, setReportPreviewOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [showTqf3Table, setShowTqf3Table] = useState(true);
 
   const config =
     selectableConfigs.find((c) => c.courseCode === selectedCourseCode) ??
@@ -288,6 +291,23 @@ export function MplGradingStudio({
           </div>
         )}
 
+        {/* Collapsible TQF 3 Weight Table Overview */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold med-text-deep">
+              ภาพรวมเกณฑ์การวัดและประเมินผลตาม มคอ. 3 (หมวดความรู้ / หมวดทักษะ / หมวดเจตคติ)
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowTqf3Table((prev) => !prev)}
+              className="px-2.5 py-1 text-xs font-medium med-soft-chip border rounded-lg cursor-pointer"
+            >
+              {showTqf3Table ? 'ซ่อนตาราง มคอ. 3' : 'แสดงตาราง มคอ. 3'}
+            </button>
+          </div>
+          {showTqf3Table && <Tqf3WeightTableCard config={config} />}
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left: Weighting Percentage Configuration */}
           <div className="lg:col-span-6 space-y-4">
@@ -365,11 +385,26 @@ export function MplGradingStudio({
                   className="p-3.5 flex items-center justify-between gap-4 med-bg-soft"
                 >
                   <div>
-                    <div className="text-xs sm:text-sm font-semibold med-text-deep">
-                      กลุ่มรวม: {grp.name}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs sm:text-sm font-semibold med-text-deep">
+                        {grp.name}
+                      </span>
+                      {grp.domainCategory && (
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 bg-white border med-border-soft rounded med-text-primary">
+                          {TQF_DOMAIN_LABELS[grp.domainCategory]}
+                        </span>
+                      )}
+                      {grp.passingCriterion && (
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-700">
+                          เกณฑ์: {grp.passingCriterion}
+                        </span>
+                      )}
                     </div>
-                    <div className="text-[11px] med-text-primary tabular-nums">
-                      รวม {grp.includedItemIds.length} หัวข้อข้ามแบบฟอร์ม
+                    <div className="text-[11px] med-text-primary tabular-nums mt-0.5">
+                      {grp.subGroupLabel ? `${grp.subGroupLabel} · ` : ''}
+                      {grp.includedItemIds.length > 0
+                        ? `รวม ${grp.includedItemIds.length} หัวข้อจากแบบประเมิน`
+                        : grp.assessmentMethod || 'กรอกคะแนนองค์ประกอบโดยตรง'}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -725,10 +760,15 @@ export function MplGradingStudio({
                     key={grp.id}
                     className="py-3 px-2.5 text-right tabular-nums med-text-deep med-bg-soft"
                   >
-                    <span className="block truncate max-w-[110px] ml-auto" title={grp.name}>
+                    <span className="block truncate max-w-[115px] ml-auto" title={grp.name}>
                       {grp.name}
                     </span>
-                    ({grp.weightPercent}%)
+                    <span className="font-mono">({grp.weightPercent}%)</span>
+                    {grp.passingCriterion && (
+                      <span className="block text-[10px] font-normal text-slate-500">
+                        เกณฑ์ {grp.passingCriterion}
+                      </span>
+                    )}
                   </th>
                 ))}
                 <th className="py-3 px-3 text-right tabular-nums">รวมสุทธิ</th>

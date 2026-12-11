@@ -37,6 +37,7 @@ const SHORT_COURSE_NAMES: Record<string, string> = {
   'SUR-MED-401': 'อายุรศาสตร์',
   'SUR-SURG-402': 'ศัลยศาสตร์',
   'SUR-OBG-501': 'สูติศาสตร์-นรีเวชฯ',
+  'SUR-OBG-504': 'สูติฯ 2 (มคอ. 3)',
 };
 
 export function StudentScoreChart({

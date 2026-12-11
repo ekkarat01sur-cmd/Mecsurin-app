@@ -35,6 +35,7 @@ import {
   WelfareRequest,
 } from '../types/medicalSchool';
 import { createDefaultEnabledItemsMap } from './evaluationFormsSchema';
+import { INITIAL_OBGYN2_CONFIG } from './tqf3Presets';
 
 const ASSET_BASE = import.meta.env.BASE_URL || './';
 
@@ -1206,6 +1207,7 @@ export const INITIAL_COURSE_GRADING_CONFIGS: CourseGradingConfig[] = [
     strictMedicalMpl: true,
     enforceAttitudeGate: true,
   },
+  INITIAL_OBGYN2_CONFIG,
 ];
 
 export const INITIAL_STUDENT_SCORES: StudentCourseScore[] = [
@@ -1372,6 +1374,85 @@ export const INITIAL_STUDENT_SCORES: StudentCourseScore[] = [
     writtenExam: 84,
     attitudeGatePassed: true,
     absenceDays: 0,
+  },
+  // SUR-OBG-504 (Obstetrics & Gynecology II - TQF 3 Example)
+  {
+    id: 'sc-obg2-1',
+    studentId: '64104218',
+    studentName: 'นศพ. ธนภัทร ศรีสุรินทร์',
+    yearLevel: '5',
+    courseCode: 'SUR-OBG-504',
+    formA: 86,
+    formB: null,
+    formC: 88,
+    wellBaby: null,
+    formE: 92,
+    osce: 84,
+    writtenExam: null,
+    customGroupScores: {
+      'grp-tqf-mcq': 82,
+      'grp-tqf-meq': 80,
+      'grp-tqf-report': 88,
+      'grp-tqf-wba-topic': 85,
+      'grp-tqf-wba-logbook': 90,
+      'grp-tqf-wba-ward': 87,
+      'grp-tqf-att-faculty': 93,
+      'grp-tqf-att-interprof': 91,
+    },
+    attitudeGatePassed: true,
+    absenceDays: 0,
+  },
+  {
+    id: 'sc-obg2-2',
+    studentId: '64104219',
+    studentName: 'นศพ. นภัสสร วงศ์สุวรรณ',
+    yearLevel: '5',
+    courseCode: 'SUR-OBG-504',
+    formA: 78,
+    formB: null,
+    formC: 80,
+    wellBaby: null,
+    formE: 86,
+    osce: 76,
+    writtenExam: null,
+    customGroupScores: {
+      'grp-tqf-mcq': 74,
+      'grp-tqf-meq': 72,
+      'grp-tqf-report': 82,
+      'grp-tqf-wba-topic': 79,
+      'grp-tqf-wba-logbook': 85,
+      'grp-tqf-wba-ward': 80,
+      'grp-tqf-att-faculty': 88,
+      'grp-tqf-att-interprof': 86,
+    },
+    attitudeGatePassed: true,
+    absenceDays: 0,
+  },
+  {
+    id: 'sc-obg2-3',
+    studentId: '64104220',
+    studentName: 'นศพ. กิตติศักดิ์ สุขสวัสดิ์',
+    yearLevel: '5',
+    courseCode: 'SUR-OBG-504',
+    formA: 64,
+    formB: null,
+    formC: 66,
+    wellBaby: null,
+    formE: 78,
+    osce: 63,
+    writtenExam: null,
+    customGroupScores: {
+      'grp-tqf-mcq': 62,
+      'grp-tqf-meq': 60,
+      'grp-tqf-report': 70,
+      'grp-tqf-wba-topic': 65,
+      'grp-tqf-wba-logbook': 75,
+      'grp-tqf-wba-ward': 68,
+      'grp-tqf-att-faculty': 80,
+      'grp-tqf-att-interprof': 78,
+    },
+    attitudeGatePassed: true,
+    absenceDays: 1,
   },
 ];
 

@@ -777,11 +777,12 @@ export default function App() {
     const baseByCode = new Map(
       INITIAL_COURSE_GRADING_CONFIGS.map((c) => [c.courseCode, c])
     );
-    return saved.map((cfg) => {
+    const hydrated: CourseGradingConfig[] = saved.map((cfg) => {
       const base = baseByCode.get(cfg.courseCode);
       const fallbackItems = createDefaultEnabledItemsMap();
       return {
         ...cfg,
+        creditStructureLabel: cfg.creditStructureLabel ?? base?.creditStructureLabel,
         enabledForms:
           Array.isArray(cfg.enabledForms) && cfg.enabledForms.length > 0
             ? cfg.enabledForms
@@ -790,21 +791,38 @@ export default function App() {
           ? { ...fallbackItems, ...(base?.enabledItems ?? {}), ...cfg.enabledItems }
           : (base?.enabledItems ?? fallbackItems),
         customItems: cfg.customItems ?? {},
-        customForms: Array.isArray(cfg.customForms) ? cfg.customForms : [],
-        itemGradeMapping: cfg.itemGradeMapping ?? {},
+        customForms: Array.isArray(cfg.customForms) ? cfg.customForms : (base?.customForms ?? []),
+        itemGradeMapping: cfg.itemGradeMapping ?? (base?.itemGradeMapping ?? {}),
         customGradeGroups: Array.isArray(cfg.customGradeGroups)
           ? cfg.customGradeGroups
-          : [],
+          : (base?.customGradeGroups ?? []),
+        builtInBucketTqfMeta: cfg.builtInBucketTqfMeta ?? base?.builtInBucketTqfMeta,
         subrotations:
           Array.isArray(cfg.subrotations) && cfg.subrotations.length > 0
             ? cfg.subrotations
             : (base?.subrotations ?? ['OPD / หอผู้ป่วยสามัญ']),
       };
     });
+    const obg2 = baseByCode.get('SUR-OBG-504');
+    if (
+      obg2 &&
+      !hydrated.some((c) => c.courseCode === 'SUR-OBG-504') &&
+      typeof window !== 'undefined' &&
+      !window.localStorage.getItem('mec_surin_seeded_obg504')
+    ) {
+      window.localStorage.setItem('mec_surin_seeded_obg504', '1');
+      hydrated.push(obg2);
+    }
+    return hydrated;
   });
-  const [studentScores, setStudentScores] = useState<StudentCourseScore[]>(() =>
-    loadSavedState('studentScores', INITIAL_STUDENT_SCORES)
-  );
+  const [studentScores, setStudentScores] = useState<StudentCourseScore[]>(() => {
+    const saved = loadSavedState('studentScores', INITIAL_STUDENT_SCORES);
+    if (!saved.some((s) => s.courseCode === 'SUR-OBG-504')) {
+      const obg2Scores = INITIAL_STUDENT_SCORES.filter((s) => s.courseCode === 'SUR-OBG-504');
+      return [...saved, ...obg2Scores];
+    }
+    return saved;
+  });
   const [facultySubmissions, setFacultySubmissions] = useState<FacultyFormSubmission[]>(() => {
     const saved = loadSavedState<FacultyFormSubmission[]>(
       'facultySubmissions',

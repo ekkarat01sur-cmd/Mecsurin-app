@@ -11,6 +11,7 @@ import {
   Plus,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
   Square,
   Trash2,
   X,
@@ -23,6 +24,7 @@ import {
   CustomEvaluationItem,
   CustomGradeGroup,
   EvaluationFormType,
+  TqfDomainCategory,
   UserRole,
 } from '../types/medicalSchool';
 import {
@@ -35,7 +37,12 @@ import {
   getMergedFormCatalogItems,
   MergedFormCatalogItem,
 } from '../data/evaluationFormsSchema';
+import {
+  applyTqf3StandardPresetToCourse,
+  TQF_DOMAIN_LABELS,
+} from '../data/tqf3Presets';
 import { getTotalConfiguredWeight, resolveTopicGradeTarget } from '../utils/gradeEvaluation';
+import { Tqf3WeightTableCard } from './Tqf3WeightTableCard';
 
 interface CourseEvaluationConfigPanelProps {
   role: UserRole;
@@ -131,12 +138,19 @@ export function CourseEvaluationConfigPanel({
   const [editTopicMaxScore, setEditTopicMaxScore] = useState<number>(10);
   const [editTopicAllowNa, setEditTopicAllowNa] = useState<boolean>(true);
 
-  // New Combined Grade Group / Weight Criterion builder state
+  // New Combined Grade Group / Weight Criterion builder state (with มคอ. 3 fields)
   const [newGroupName, setNewGroupName] = useState('');
   const [newGroupWeight, setNewGroupWeight] = useState<number>(10);
   const [newGroupDesc, setNewGroupDesc] = useState('');
+  const [newGroupDomain, setNewGroupDomain] = useState<TqfDomainCategory>('skill');
+  const [newGroupSubGroup, setNewGroupSubGroup] = useState('workplace based assessment');
+  const [newGroupMethod, setNewGroupMethod] = useState('ประเมินการปฏิบัติงาน');
+  const [newGroupInstrument, setNewGroupInstrument] = useState('แบบประเมิน');
+  const [newGroupPassingCriterion, setNewGroupPassingCriterion] = useState('60%');
+  const [newGroupMinPassPercent, setNewGroupMinPassPercent] = useState<string>('60');
   const [newGroupSelectedTopics, setNewGroupSelectedTopics] = useState<string[]>([]);
   const [editingGroupTopicsId, setEditingGroupTopicsId] = useState<string | null>(null);
+  const [presetAppliedNote, setPresetAppliedNote] = useState<string | null>(null);
 
   useEffect(() => {
     if (
@@ -726,6 +740,11 @@ export function CourseEvaluationConfigPanel({
     const cleanName = newGroupName.trim();
     if (!cleanName) return;
 
+    const parsedMinPass =
+      newGroupMinPassPercent.trim() !== '' && !Number.isNaN(Number(newGroupMinPassPercent))
+        ? Math.max(0, Math.min(100, Number(newGroupMinPassPercent)))
+        : undefined;
+
     const groupId = `grp-${Date.now()}`;
     const newGroup: CustomGradeGroup = {
       id: groupId,
@@ -733,6 +752,12 @@ export function CourseEvaluationConfigPanel({
       weightPercent: Math.max(0, Math.min(100, Number(newGroupWeight) || 0)),
       description: newGroupDesc.trim() || undefined,
       includedItemIds: [...newGroupSelectedTopics],
+      domainCategory: newGroupDomain,
+      subGroupLabel: newGroupSubGroup.trim() || undefined,
+      assessmentMethod: newGroupMethod.trim() || 'ประเมินการปฏิบัติงาน',
+      instrumentType: newGroupInstrument.trim() || 'แบบประเมิน',
+      passingCriterion: newGroupPassingCriterion.trim() || (parsedMinPass ? `${parsedMinPass}%` : 'MPL'),
+      minPassPercent: parsedMinPass,
     };
 
     const nextMapping = { ...(config.itemGradeMapping ?? {}) };
@@ -757,6 +782,15 @@ export function CourseEvaluationConfigPanel({
     setNewGroupDesc('');
     setNewGroupWeight(10);
     setNewGroupSelectedTopics([]);
+  };
+
+  const handleApplyTqf3Preset = () => {
+    if (!canEditSelectedCourse) return;
+    const updated = applyTqf3StandardPresetToCourse(config);
+    onUpdateConfig(updated);
+    setPresetAppliedNote(
+      `นำเข้าโครงสร้าง มคอ. 3 (ความรู้ 30% · ทักษะ 65% · เจตคติ 5%) ลงในวิชา ${config.courseCode} เรียบร้อยแล้ว`
+    );
   };
 
   const handleBuiltInWeightChange = (key: keyof CourseWeightConfig, val: number) => {
@@ -2044,19 +2078,29 @@ export function CourseEvaluationConfigPanel({
           </div>
         </div>
 
-        {/* Section 3: Weight Criteria Summary Matrix & Custom Combined Grade Groups Builder */}
+        {/* Section 3: TQF 3 Table + Weight Criteria Summary Matrix & Custom Combined Grade Groups Builder */}
         <div className="pt-5 border-t med-soft-divider space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold med-text-deep flex items-center gap-2">
                 <SlidersHorizontal className="w-5 h-5 med-text-primary" aria-hidden="true" />
-                3. เกณฑ์การประเมินน้ำหนักร้อยละคะแนน ({config.courseCode}) และสรุปหัวข้อที่ผูกไว้
+                3. เกณฑ์การวัดและประเมินผลตาม มคอ. 3 ({config.courseCode}) และสรุปหัวข้อที่ผูกไว้
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                ปรับค่าน้ำหนัก % ของแต่ละเกณฑ์ ตรวจสอบว่าหัวข้อใดถูกจัดอยู่ในเกณฑ์น้ำหนักร้อยละใด และสร้างเกณฑ์น้ำหนักกลุ่มใหม่ได้ทันที
+                จัดหมวดหมู่เกณฑ์น้ำหนักร้อยละ (หมวดความรู้ / ทักษะ / เจตคติ) กำหนดเกณฑ์ผ่าน (MPL หรือ %) และตรวจสอบหัวข้อจากแบบประเมินต่างๆ ที่นำมารวมคะแนน
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
+              {canEditSelectedCourse && (
+                <button
+                  type="button"
+                  onClick={handleApplyTqf3Preset}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-soft-chip border hover:opacity-90 rounded-lg cursor-pointer whitespace-nowrap"
+                >
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  ใช้แม่แบบ มคอ. 3 (ความรู้ 30 / ทักษะ 65 / เจตคติ 5)
+                </button>
+              )}
               <span
                 className={`text-xs font-mono font-bold tabular-nums px-2.5 py-1 rounded-lg border ${
                   totalWeightPercent === 100
@@ -2077,6 +2121,23 @@ export function CourseEvaluationConfigPanel({
               )}
             </div>
           </div>
+
+          {presetAppliedNote && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between gap-2 text-xs text-emerald-800">
+              <span>{presetAppliedNote}</span>
+              <button
+                type="button"
+                onClick={() => setPresetAppliedNote(null)}
+                aria-label="ปิดการแจ้งเตือน"
+                className="text-emerald-700 hover:text-emerald-950 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Live มคอ. 3 Domain Summary Table */}
+          <Tqf3WeightTableCard config={config} />
 
           {/* Live Weight Criteria Cards (Built-in + Custom Groups) showing mapped topics */}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -2165,9 +2226,25 @@ export function CourseEvaluationConfigPanel({
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <div className="text-sm font-semibold med-text-deep">
-                              {grp.name}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-sm font-semibold med-text-deep">
+                                {grp.name}
+                              </span>
+                              <span className="text-[10px] font-semibold med-soft-chip border px-1.5 py-0.5 rounded">
+                                {TQF_DOMAIN_LABELS[grp.domainCategory ?? 'skill']}
+                              </span>
+                              {grp.passingCriterion && (
+                                <span className="text-[10px] font-mono bg-slate-100 text-slate-700 border border-slate-200 px-1.5 py-0.5 rounded">
+                                  เกณฑ์: {grp.passingCriterion}
+                                </span>
+                              )}
                             </div>
+                            {(grp.subGroupLabel || grp.assessmentMethod) && (
+                              <div className="text-[11px] text-slate-500 mt-0.5">
+                                {grp.subGroupLabel ? `${grp.subGroupLabel} · ` : ''}
+                                {grp.assessmentMethod || 'ประเมินการปฏิบัติงาน'} ({grp.instrumentType || 'แบบประเมิน'})
+                              </div>
+                            )}
                             {grp.description && (
                               <div className="text-xs text-slate-500 mt-0.5">
                                 {grp.description}
@@ -2332,6 +2409,89 @@ export function CourseEvaluationConfigPanel({
                     placeholder="เช่น รวมคะแนนหัตถการและการดูแลผู้ป่วยจากแบบฟอร์มที่กำหนด..."
                     className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
                   />
+                </div>
+
+                {/* มคอ. 3 Domain / Method / Instrument / Pass Criterion */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3 bg-white/80 border med-border-soft rounded-lg">
+                  <div className="sm:col-span-4">
+                    <label className="block text-[11px] text-slate-600 mb-1">
+                      หมวดสมรรถนะ (มคอ. 3)
+                    </label>
+                    <select
+                      value={newGroupDomain}
+                      onChange={(e) => setNewGroupDomain(e.target.value as TqfDomainCategory)}
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                    >
+                      <option value="knowledge">หมวดความรู้ (Knowledge)</option>
+                      <option value="skill">หมวดทักษะ (Skill)</option>
+                      <option value="attitude">หมวดเจตคติ (Attitude)</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-4">
+                    <label className="block text-[11px] text-slate-600 mb-1">
+                      กลุ่มย่อย (Sub-group)
+                    </label>
+                    <input
+                      type="text"
+                      value={newGroupSubGroup}
+                      onChange={(e) => setNewGroupSubGroup(e.target.value)}
+                      placeholder="เช่น workplace based assessment"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                    />
+                  </div>
+                  <div className="sm:col-span-4">
+                    <label className="block text-[11px] text-slate-600 mb-1">
+                      วิธีการประเมินผล
+                    </label>
+                    <select
+                      value={newGroupMethod}
+                      onChange={(e) => setNewGroupMethod(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                    >
+                      <option value="ประเมินการปฏิบัติงาน">ประเมินการปฏิบัติงาน</option>
+                      <option value="สอบลงกอง">สอบลงกอง</option>
+                      <option value="ประเมินรายวิชา">ประเมินรายวิชา</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-4">
+                    <label className="block text-[11px] text-slate-600 mb-1">
+                      ประเภทแบบประเมิน
+                    </label>
+                    <select
+                      value={newGroupInstrument}
+                      onChange={(e) => setNewGroupInstrument(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                    >
+                      <option value="แบบประเมิน">แบบประเมิน</option>
+                      <option value="ข้อสอบ">ข้อสอบ</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-4">
+                    <label className="block text-[11px] text-slate-600 mb-1">
+                      เกณฑ์การประเมิน (แสดงผล)
+                    </label>
+                    <input
+                      type="text"
+                      value={newGroupPassingCriterion}
+                      onChange={(e) => setNewGroupPassingCriterion(e.target.value)}
+                      placeholder="เช่น MPL หรือ 60%"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                    />
+                  </div>
+                  <div className="sm:col-span-4">
+                    <label className="block text-[11px] text-slate-600 mb-1">
+                      เกณฑ์ผ่านขั้นต่ำ (%)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={newGroupMinPassPercent}
+                      onChange={(e) => setNewGroupMinPassPercent(e.target.value)}
+                      placeholder="ว่าง = ใช้ MPL รวม"
+                      className="w-full px-2.5 py-1.5 text-xs font-mono text-right bg-white border border-slate-300 rounded-md tabular-nums"
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">

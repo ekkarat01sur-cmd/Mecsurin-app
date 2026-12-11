@@ -313,6 +313,17 @@ export interface CourseWeightConfig {
 
 export type BuiltInGradeTarget = keyof CourseWeightConfig;
 
+export type TqfDomainCategory = 'knowledge' | 'skill' | 'attitude';
+
+export interface TqfBucketMeta {
+  domainCategory: TqfDomainCategory;
+  subGroupLabel?: string;
+  assessmentMethod: string;
+  instrumentType: string;
+  passingCriterion: string;
+  displayName?: string;
+}
+
 export interface CustomEvaluationItem {
   id: string;
   formType: EvaluationFormType | string;
@@ -342,18 +353,26 @@ export interface CustomGradeGroup {
   weightPercent: number;
   description?: string;
   includedItemIds: string[]; // keyed as `${formTypeOrCustomFormId}:${itemId}`
+  domainCategory?: TqfDomainCategory;
+  subGroupLabel?: string;
+  assessmentMethod?: string;
+  instrumentType?: string;
+  passingCriterion?: string;
+  minPassPercent?: number;
 }
 
 export interface CourseGradingConfig {
   courseCode: string;
   courseName: string;
   credits: number;
+  creditStructureLabel?: string;
   enabledForms: EvaluationFormType[];
   enabledItems: Record<EvaluationFormType, string[]>;
   customItems?: Partial<Record<EvaluationFormType, CustomEvaluationItem[]>>;
   customForms?: CustomEvaluationFormDef[];
   itemGradeMapping?: Record<string, string>; // `${formTypeOrCustomFormId}:${itemId}` -> BuiltInGradeTarget | CustomGradeGroup.id
   customGradeGroups?: CustomGradeGroup[];
+  builtInBucketTqfMeta?: Partial<Record<BuiltInGradeTarget, TqfBucketMeta>>;
   subrotations: string[];
   weights: CourseWeightConfig;
   mplPercent: number;

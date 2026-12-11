@@ -4,8 +4,17 @@ import {
   EvaluationFormType,
   FacultyFormSubmission,
   StudentCourseScore,
+  TqfDomainCategory,
 } from '../types/medicalSchool';
-import { FORM_DEFAULT_GRADE_TARGET } from '../data/evaluationFormsSchema';
+import {
+  BUILT_IN_GRADE_BUCKETS,
+  FORM_DEFAULT_GRADE_TARGET,
+  getAllCourseTopicCatalog,
+} from '../data/evaluationFormsSchema';
+import {
+  DEFAULT_BUILTIN_BUCKET_TQF_META,
+  TQF_DOMAIN_LABELS,
+} from '../data/tqf3Presets';
 
 export interface ComputedGradeResult {
   weightedTotal: number;
@@ -249,6 +258,23 @@ export function evaluateStudentGrade(
     };
   }
 
+  for (const grp of customGroups) {
+    if (grp.weightPercent <= 0) continue;
+    const minPass = grp.minPassPercent;
+    if (minPass !== undefined && minPass !== null) {
+      const val = score.customGroupScores?.[grp.id];
+      if (val !== null && val !== undefined && val < minPass) {
+        return {
+          weightedTotal,
+          grade: 'F',
+          gradePoint: 0,
+          passed: false,
+          reason: `คะแนน ${grp.name} ต่ำกว่าเกณฑ์ขั้นต่ำ (${minPass}%)`,
+        };
+      }
+    }
+  }
+
   const cuts = computeMplCutoffs(config.mplPercent, config.strictMedicalMpl);
 
   if (weightedTotal >= cuts.cutA) {
@@ -295,4 +321,102 @@ export function evaluateStudentGrade(
     passed: false,
     reason: `คะแนนรวมต่ำกว่าจุดตัด MPL (${config.mplPercent}%)`,
   };
+}
+
+export interface Tqf3TableRow {
+  id: string;
+  name: string;
+  weightPercent: number;
+  domainCategory: TqfDomainCategory;
+  subGroupLabel: string;
+  assessmentMethod: string;
+  instrumentType: string;
+  passingCriterion: string;
+  mappedTopics: { formShortName: string; topicLabel: string }[];
+  isCustomGroup: boolean;
+}
+
+export interface Tqf3DomainSection {
+  domain: TqfDomainCategory;
+  domainLabel: string;
+  totalPercent: number;
+  rows: Tqf3TableRow[];
+}
+
+export function buildTqf3Summary(config: CourseGradingConfig): {
+  domains: Tqf3DomainSection[];
+  totalPercent: number;
+} {
+  const allTopics = getAllCourseTopicCatalog(config);
+  const topicsByTarget = new Map<string, { formShortName: string; topicLabel: string }[]>();
+
+  allTopics.forEach((topic) => {
+    const target = resolveTopicGradeTarget(topic.topicKey, config);
+    const arr = topicsByTarget.get(target) ?? [];
+    arr.push({
+      formShortName: (topic.formLabel || String(topic.formType)).split(' ')[0],
+      topicLabel: topic.label,
+    });
+    topicsByTarget.set(target, arr);
+  });
+
+  const rows: Tqf3TableRow[] = [];
+
+  BUILT_IN_GRADE_BUCKETS.forEach((bucket) => {
+    const weightPercent = config.weights[bucket.id] ?? 0;
+    const mapped = topicsByTarget.get(bucket.id) ?? [];
+    if (weightPercent <= 0 && mapped.length === 0) return;
+
+    const meta =
+      config.builtInBucketTqfMeta?.[bucket.id] ??
+      DEFAULT_BUILTIN_BUCKET_TQF_META[bucket.id];
+
+    rows.push({
+      id: bucket.id,
+      name: meta.displayName || bucket.label,
+      weightPercent,
+      domainCategory: meta.domainCategory,
+      subGroupLabel: meta.subGroupLabel || 'องค์ประกอบหลัก',
+      assessmentMethod: meta.assessmentMethod,
+      instrumentType: meta.instrumentType,
+      passingCriterion: meta.passingCriterion,
+      mappedTopics: mapped,
+      isCustomGroup: false,
+    });
+  });
+
+  (config.customGradeGroups ?? []).forEach((grp) => {
+    rows.push({
+      id: grp.id,
+      name: grp.name,
+      weightPercent: grp.weightPercent,
+      domainCategory: grp.domainCategory ?? 'skill',
+      subGroupLabel: grp.subGroupLabel || 'เกณฑ์น้ำหนักเพิ่มเติม',
+      assessmentMethod: grp.assessmentMethod || 'ประเมินการปฏิบัติงาน',
+      instrumentType: grp.instrumentType || 'แบบประเมิน',
+      passingCriterion:
+        grp.passingCriterion ||
+        (grp.minPassPercent ? `${grp.minPassPercent}%` : `${config.mplPercent}%`),
+      mappedTopics: topicsByTarget.get(grp.id) ?? [],
+      isCustomGroup: true,
+    });
+  });
+
+  const domainOrder: TqfDomainCategory[] = ['knowledge', 'skill', 'attitude'];
+  const domains: Tqf3DomainSection[] = domainOrder.map((domain) => {
+    const domainRows = rows.filter((r) => r.domainCategory === domain);
+    const totalPercent =
+      Math.round(domainRows.reduce((sum, r) => sum + r.weightPercent, 0) * 10) / 10;
+    return {
+      domain,
+      domainLabel: TQF_DOMAIN_LABELS[domain],
+      totalPercent,
+      rows: domainRows,
+    };
+  });
+
+  const totalPercent =
+    Math.round(domains.reduce((sum, d) => sum + d.totalPercent, 0) * 10) / 10;
+
+  return { domains, totalPercent };
 }

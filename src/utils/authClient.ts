@@ -163,7 +163,7 @@ function buildSeedStaticAccounts(): StoredStaticAccount[] {
       email: 'piyaporn.c@surinhospital.go.th',
       licenseOrCode: 'OFF-OBG-01',
       status: 'ใช้งานปกติ',
-      assignedCourseCodes: ['SUR-OBG-501'],
+      assignedCourseCodes: ['SUR-OBG-501', 'SUR-OBG-504'],
       mustChangePassword: false,
     },
     {
@@ -243,7 +243,7 @@ function buildSeedStaticAccounts(): StoredStaticAccount[] {
       email: 'siriporn.w@surinhospital.go.th',
       licenseOrCode: 'ว.44109',
       status: 'ใช้งานปกติ',
-      assignedCourseCodes: ['SUR-OBG-501'],
+      assignedCourseCodes: ['SUR-OBG-501', 'SUR-OBG-504'],
       mustChangePassword: false,
     },
     {

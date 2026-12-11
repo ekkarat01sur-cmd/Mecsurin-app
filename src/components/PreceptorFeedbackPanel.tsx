@@ -28,6 +28,7 @@ const COURSE_CODES = [
   'SUR-MED-401',
   'SUR-SURG-402',
   'SUR-OBG-501',
+  'SUR-OBG-504',
   'SUR-PED-502',
   'SUR-EM-601',
   'SUR-ORTHO-503',
