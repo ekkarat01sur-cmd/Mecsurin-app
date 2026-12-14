@@ -387,10 +387,10 @@ export function NotificationCenterPopover({
 
               <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 space-y-2">
                 <div className="font-semibold text-slate-900">
-                  กำหนดรอบแจ้งเตือนจองห้องประชุม 3 ระยะ (Email + LINE กลุ่ม)
+                  กำหนดเหตุการณ์แจ้งเตือนจองห้องประชุม (Email + LINE กลุ่ม)
                 </div>
                 <label className="flex items-center justify-between gap-2 cursor-pointer text-slate-700">
-                  <span>1. แจ้งเตือนทันทีในวันที่ขอจอง</span>
+                  <span>1. แจ้งเตือนทันทีเมื่อมีการจองห้องใหม่</span>
                   <input
                     type="checkbox"
                     checked={settings.notifyOnBookingRequest !== false}
@@ -404,7 +404,35 @@ export function NotificationCenterPopover({
                   />
                 </label>
                 <label className="flex items-center justify-between gap-2 cursor-pointer text-slate-700">
-                  <span>2. แจ้งเตือนล่วงหน้า 1 วันก่อนถึงวันจอง (D-1)</span>
+                  <span>2. แจ้งเตือนเมื่อแอดมินยืนยัน / ไม่อนุมัติ</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.notifyOnBookingApproval !== false}
+                    onChange={(e) =>
+                      onSaveSettings({
+                        ...settings,
+                        notifyOnBookingApproval: e.target.checked,
+                      })
+                    }
+                    className="w-4 h-4 med-accent-input"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-2 cursor-pointer text-slate-700">
+                  <span>3. แจ้งเตือนเมื่อมีการยกเลิกการจอง</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.notifyOnBookingCancel !== false}
+                    onChange={(e) =>
+                      onSaveSettings({
+                        ...settings,
+                        notifyOnBookingCancel: e.target.checked,
+                      })
+                    }
+                    className="w-4 h-4 med-accent-input"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-2 cursor-pointer text-slate-700">
+                  <span>4. แจ้งเตือนล่วงหน้า 1 วันก่อนถึงวันจอง (D-1)</span>
                   <input
                     type="checkbox"
                     checked={settings.notifyDayBeforeBooking !== false}
@@ -418,7 +446,7 @@ export function NotificationCenterPopover({
                   />
                 </label>
                 <label className="flex items-center justify-between gap-2 cursor-pointer text-slate-700">
-                  <span>3. แจ้งเตือนในวันที่จอง (วันใช้งานจริง)</span>
+                  <span>5. แจ้งเตือนในวันที่จอง (วันใช้งานจริง)</span>
                   <input
                     type="checkbox"
                     checked={settings.notifyOnBookingDay !== false}

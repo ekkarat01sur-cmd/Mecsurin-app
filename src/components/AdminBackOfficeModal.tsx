@@ -60,6 +60,7 @@ import {
   LeaveRequest,
   LogbookEntry,
   LogbookStatus,
+  NotificationChannelSettings,
   OrganizationProfileConfig,
   OsceEvaluationRecord,
   OsceExam,
@@ -112,6 +113,7 @@ import { AdminEntryPromoEditor } from './admin/AdminEntryPromoEditor';
 import { AdminExternalMenuPagesEditor } from './admin/AdminExternalMenuPagesEditor';
 import { AdminHeroCoverEditor } from './admin/AdminHeroCoverEditor';
 import { AdminNotificationLogPanel } from './admin/AdminNotificationLogPanel';
+import { AdminNotificationSettingsPanel } from './admin/AdminNotificationSettingsPanel';
 import { AdminOrgProfileEditor } from './admin/AdminOrgProfileEditor';
 import { AdminSiteBrandingEditor } from './admin/AdminSiteBrandingEditor';
 import { CsvImportModal } from './admin/CsvImportModal';
@@ -252,6 +254,7 @@ const ADMIN_SECTION_CATALOG: AdminSectionCatalogEntry[] = [
 
   // 06. ห้องประชุม เวร ลา & สวัสดิการ
   { id: 'roomBookings', group: 'operations', shortTitle: 'อนุมัติการจองห้อง', title: 'รายการจองห้องเรียนและห้องประชุม', keywords: 'booking room จองห้อง ประชุม อนุมัติ' },
+  { id: 'notificationSettings', group: 'operations', shortTitle: 'ตั้งค่าแจ้งเตือน LINE & Email', title: 'ตั้งค่าแจ้งเตือนจอง / ยืนยัน / ยกเลิกห้องประชุม (LINE & Email)', keywords: 'line email notify notification webhook แจ้งเตือน จองห้อง ยืนยัน ยกเลิก กลุ่มไลน์ อีเมล' },
   { id: 'rooms', group: 'operations', shortTitle: 'ข้อมูลห้องประชุม & ทักษะ', title: 'ข้อมูลห้องเรียน ห้องประชุม และห้องฝึกทักษะ', keywords: 'rooms conference simulation ห้อง' },
   { id: 'roomEquipment', group: 'operations', shortTitle: 'อุปกรณ์โสตฯ & ชุดฝึก', title: 'รายการอุปกรณ์โสตฯ และชุดฝึกทักษะ', keywords: 'equipment sim projector อุปกรณ์ โสต' },
   { id: 'shifts', group: 'operations', shortTitle: 'ตารางเวรปฏิบัติงาน', title: 'ตารางเวรและการจัดสรรเวรปฏิบัติงาน', keywords: 'shifts duty roster ตารางเวร แลกเวร' },
@@ -504,6 +507,8 @@ interface AdminBackOfficeModalProps {
   onOpenSheetsSync: () => void;
   publicDocuments?: PublicOfficialDocument[];
   onSavePublicDocuments?: (next: PublicOfficialDocument[]) => void;
+  notificationSettings?: NotificationChannelSettings;
+  onSaveNotificationSettings?: (next: NotificationChannelSettings) => void;
   auditLogs?: AuditLogEntry[];
   onRestoredServerSnapshot?: (state: Record<string, unknown>, restoredFrom?: string) => void;
   onExportFullBackup: () => void;
@@ -631,6 +636,8 @@ export function AdminBackOfficeModal({
   onOpenSheetsSync,
   publicDocuments = [],
   onSavePublicDocuments,
+  notificationSettings,
+  onSaveNotificationSettings,
   auditLogs = [],
   onRestoredServerSnapshot,
   onExportFullBackup,
@@ -3993,6 +4000,32 @@ export function AdminBackOfficeModal({
                 onNotify('ลบรายการจองห้องแล้ว');
               }}
             />
+              </AdminAccordionSection>
+            )}
+
+            {isSectionVisible('notificationSettings') && notificationSettings && onSaveNotificationSettings && (
+              <AdminAccordionSection
+                sectionId="notificationSettings"
+                title="ตั้งค่าแจ้งเตือนจอง / ยืนยัน / ยกเลิกห้องประชุม (LINE & Email)"
+                subtitle="กำหนดเหตุการณ์แจ้งเตือน 3 สถานะ ช่องทางส่ง Email และกลุ่ม LINE ข้อความหัว/ท้าย และปุ่มทดสอบส่งจริง"
+                countText={[
+                  notificationSettings.enableEmailNotifications !== false ? 'Email' : null,
+                  notificationSettings.lineNotifyEnabled !== false ? 'LINE' : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || 'ปิดอยู่'}
+                isExpanded={isSectionExpanded('notificationSettings')}
+                showGroupKicker={isSearching}
+                hideToggle={!isSearching && viewMode === 'focus'}
+                onToggle={toggleSection}
+              >
+                <AdminNotificationSettingsPanel
+                  settings={notificationSettings}
+                  onSaveSettings={onSaveNotificationSettings}
+                  authToken={authToken}
+                  actorName={currentUserName}
+                  onNotify={onNotify}
+                />
               </AdminAccordionSection>
             )}
 

@@ -692,9 +692,13 @@ export default function App() {
       lineGroupName: 'LINE กลุ่มประสานงานห้องประชุม ศศค.',
       lineGroupTargetId: '',
       notifyOnBookingRequest: true,
+      notifyOnBookingApproval: true,
+      notifyOnBookingCancel: true,
       notifyDayBeforeBooking: true,
       notifyOnBookingDay: true,
       alertBeforeShiftHours: 4,
+      messageHeaderPrefix: '',
+      messageFooterNote: '',
       ...loadSavedState<Partial<NotificationChannelSettings>>('notificationSettings', {}),
     }));
   const [serverSyncMode, setServerSyncMode] = useState<'server' | 'local'>('local');
@@ -1745,6 +1749,12 @@ export default function App() {
       if (Array.isArray(s.gradeSignOffs)) setGradeSignOffs(s.gradeSignOffs as CourseGradeSignOff[]);
       if (s.siteBranding && typeof s.siteBranding === 'object') {
         setSiteBranding(sanitizeSiteBrandingConfig(s.siteBranding));
+      }
+      if (s.notificationSettings && typeof s.notificationSettings === 'object') {
+        setNotificationSettings((prev) => ({
+          ...prev,
+          ...(s.notificationSettings as Partial<NotificationChannelSettings>),
+        }));
       }
       if (s.entryPromoPopup && typeof s.entryPromoPopup === 'object') {
         setEntryPromoPopup(sanitizeEntryPromoPopupConfig(s.entryPromoPopup));
@@ -3044,6 +3054,8 @@ export default function App() {
         lineGroupTargetId: notificationSettings.lineGroupTargetId,
         sendEmail: notificationSettings.enableEmailNotifications !== false,
         sendLine: notificationSettings.lineNotifyEnabled !== false,
+        customHeaderPrefix: notificationSettings.messageHeaderPrefix,
+        customFooterNote: notificationSettings.messageFooterNote,
       }).then((res) => {
         if (res.summaryLabel) {
           const logLabel = `วันที่ขอจอง (${formatThaiDateShort(todayBkk)}) · ${res.summaryLabel}`;
@@ -3131,11 +3143,13 @@ export default function App() {
     const wantEmail =
       options?.sendEmail !== undefined
         ? options.sendEmail
-        : notificationSettings.enableEmailNotifications !== false;
+        : notificationSettings.notifyOnBookingApproval !== false &&
+          notificationSettings.enableEmailNotifications !== false;
     const wantLine =
       options?.sendLine !== undefined
         ? options.sendLine
-        : notificationSettings.lineNotifyEnabled !== false;
+        : notificationSettings.notifyOnBookingApproval !== false &&
+          notificationSettings.lineNotifyEnabled !== false;
 
     let dispatchResult: RoomBookingDispatchResult | undefined;
     if (targetBooking && (wantEmail || wantLine)) {
@@ -3167,6 +3181,8 @@ export default function App() {
         lineGroupTargetId: notificationSettings.lineGroupTargetId,
         sendEmail: wantEmail,
         sendLine: wantLine,
+        customHeaderPrefix: notificationSettings.messageHeaderPrefix,
+        customFooterNote: notificationSettings.messageFooterNote,
       });
 
       if (dispatchResult.summaryLabel) {
@@ -3199,18 +3215,95 @@ export default function App() {
     return dispatchResult;
   };
 
-  const handleCancelRoomBooking = (bookingId: string) => {
+  const handleCancelRoomBooking = async (bookingId: string) => {
     if (!requireAuthenticated('ยกเลิกการจองห้อง')) return;
     const targetBooking = roomBookings.find((b) => b.id === bookingId);
     setRoomBookings((prev) =>
       prev.map((b) => (b.id === bookingId ? { ...b, status: 'ยกเลิกแล้ว' } : b))
     );
-    if (targetBooking) {
-      void upsertRoomBookingFirestore({
-        ...targetBooking,
-        status: 'ยกเลิกแล้ว',
-      });
+    const cancelledBase: RoomBooking | undefined = targetBooking
+      ? {
+          ...targetBooking,
+          status: 'ยกเลิกแล้ว',
+        }
+      : undefined;
+    if (cancelledBase) {
+      void upsertRoomBookingFirestore(cancelledBase);
     }
+    appendAuditEntry(
+      'roster',
+      'ยกเลิกการจองห้องประชุม',
+      targetBooking?.title ?? bookingId,
+      `ยกเลิกโดย ${currentActorName}`
+    );
+
+    const wantCancelNotify =
+      Boolean(targetBooking) &&
+      notificationSettings.notifyOnBookingCancel !== false &&
+      (notificationSettings.enableEmailNotifications !== false ||
+        notificationSettings.lineNotifyEnabled !== false ||
+        notificationSettings.webhookEnabled);
+
+    if (targetBooking && wantCancelNotify) {
+      const roomName =
+        rooms.find((r) => r.id === targetBooking.roomId)?.name ?? 'ห้องประชุม ศศค.';
+      const dateSpan = formatBookingDateSpan(targetBooking);
+      const durationLabel = targetBooking.durationMode
+        ? DURATION_MODE_LABELS[targetBooking.durationMode]
+        : 'รายช่วงเวลา';
+      const cancelResult = await dispatchRoomBookingNotification(authToken, {
+        bookingId: targetBooking.id,
+        roomName,
+        title: targetBooking.title,
+        dateSpan,
+        timeSlot: targetBooking.timeSlot,
+        durationLabel,
+        purpose: targetBooking.purpose,
+        bookingReason: targetBooking.bookingReason ?? targetBooking.purpose,
+        bookedBy: targetBooking.bookedBy,
+        attendeesCount: targetBooking.attendeesCount,
+        decision: 'ยกเลิกแล้ว',
+        actorName: currentActorName,
+        notificationStage: 'booking_cancelled',
+        note: `ยกเลิกโดย ${currentActorName}`,
+        requesterEmail: targetBooking.requesterEmail,
+        requesterLineId: targetBooking.requesterLineId,
+        approverEmails: notificationSettings.approverEmails,
+        webhookUrl: notificationSettings.webhookEnabled ? notificationSettings.webhookUrl : undefined,
+        lineWebhookUrl: notificationSettings.lineWebhookUrl,
+        lineGroupName: notificationSettings.lineGroupName,
+        lineGroupTargetId: notificationSettings.lineGroupTargetId,
+        sendEmail: notificationSettings.enableEmailNotifications !== false,
+        sendLine: notificationSettings.lineNotifyEnabled !== false,
+        customHeaderPrefix: notificationSettings.messageHeaderPrefix,
+        customFooterNote: notificationSettings.messageFooterNote,
+      });
+
+      if (cancelResult.summaryLabel) {
+        const logLabel = `ยกเลิกการจอง · ${cancelResult.summaryLabel}`;
+        setRoomBookings((prev) =>
+          prev.map((b) =>
+            b.id === bookingId
+              ? {
+                  ...b,
+                  notificationLog: logLabel,
+                  lastReminderLabel: logLabel,
+                }
+              : b
+          )
+        );
+        if (cancelledBase) {
+          void upsertRoomBookingFirestore({
+            ...cancelledBase,
+            notificationLog: logLabel,
+            lastReminderLabel: logLabel,
+          });
+        }
+        showToast(`ยกเลิกการจองห้องและคืนช่วงเวลาว่างแล้ว (${cancelResult.summaryLabel})`);
+        return;
+      }
+    }
+
     showToast('ยกเลิกการจองห้องและคืนช่วงเวลาว่างเรียบร้อยแล้ว');
   };
 
@@ -3339,6 +3432,8 @@ export default function App() {
       lineGroupTargetId: notificationSettings.lineGroupTargetId,
       sendEmail: notificationSettings.enableEmailNotifications !== false,
       sendLine: notificationSettings.lineNotifyEnabled !== false,
+      customHeaderPrefix: notificationSettings.messageHeaderPrefix,
+      customFooterNote: notificationSettings.messageFooterNote,
     });
 
     const stageLabel = `${ROOM_BOOKING_STAGE_LABELS[stage]} (${formatThaiDateShort(targetDateIso)}) · ${result.summaryLabel}`;
@@ -3451,6 +3546,8 @@ export default function App() {
         lineGroupTargetId: notificationSettings.lineGroupTargetId,
         sendEmail,
         sendLine,
+        customHeaderPrefix: notificationSettings.messageHeaderPrefix,
+        customFooterNote: notificationSettings.messageFooterNote,
       });
       res.recipientEmails.forEach((em) => recipientEmailSet.add(em));
       const existingEntry = keysById.get(item.booking.id) ?? {
@@ -5124,6 +5221,11 @@ export default function App() {
                 onOpenSheetsSync={() => setSheetsSyncModalOpen(true)}
                 publicDocuments={publicDocuments}
                 onSavePublicDocuments={runAdminOnly('จัดการศูนย์รวมเอกสารราชการ', setPublicDocuments)}
+                notificationSettings={notificationSettings}
+                onSaveNotificationSettings={runAdminOnly(
+                  'แก้ไขการตั้งค่าแจ้งเตือน LINE และ Email',
+                  setNotificationSettings
+                )}
                 auditLogs={auditLogs}
                 onRestoredServerSnapshot={handleApplyServerSnapshotState}
                 onExportFullBackup={handleExportFullBackup}

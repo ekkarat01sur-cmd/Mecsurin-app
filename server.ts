@@ -3304,7 +3304,12 @@ async function startServer(): Promise<void> {
     }
   });
 
-  type RoomBookingStage = 'request_day' | 'day_before' | 'booking_day' | 'approval_decision';
+  type RoomBookingStage =
+    | 'request_day'
+    | 'day_before'
+    | 'booking_day'
+    | 'approval_decision'
+    | 'booking_cancelled';
 
   const sanitizeNotificationText = (v: unknown, maxLen = 200): string =>
     typeof v === 'string' ? v.replace(/[\r\n\0]+/g, ' ').trim().slice(0, maxLen) : '';
@@ -3399,6 +3404,8 @@ async function startServer(): Promise<void> {
     lineGroupTargetId?: unknown;
     sendEmail?: unknown;
     sendLine?: unknown;
+    customHeaderPrefix?: unknown;
+    customFooterNote?: unknown;
     actorDisplayName: string;
     actorUsername: string;
     actorRole: UserRole;
@@ -3425,6 +3432,7 @@ async function startServer(): Promise<void> {
       'day_before',
       'booking_day',
       'approval_decision',
+      'booking_cancelled',
     ]);
     const notificationStage: RoomBookingStage =
       typeof params.notificationStage === 'string' &&
@@ -3439,6 +3447,8 @@ async function startServer(): Promise<void> {
     const requesterLineId = sanitizeNotificationText(params.requesterLineId, 80);
     const lineGroupName =
       sanitizeNotificationText(params.lineGroupName, 120) || 'LINE กลุ่มประสานงานห้องประชุม ศศค.';
+    const subjectPrefix = sanitizeNotificationText(params.customHeaderPrefix, 80) || 'ศศค. รพ.สุรินทร์';
+    const footerNote = sanitizeNotificationText(params.customFooterNote, 200);
     const requestedGroupTarget = sanitizeNotificationText(params.lineGroupTargetId, 80);
     const validatedGroupTargetId = isValidLineTargetId(requestedGroupTarget)
       ? requestedGroupTarget
@@ -3462,39 +3472,44 @@ async function startServer(): Promise<void> {
 
     let stageHeader = `แจ้งผลการพิจารณาคำขอจองห้อง (${decision})`;
     let stageDetailLabel = `สถานะคำขอจอง: ${decision}`;
-    let mailtoSubject = `[ศศค. รพ.สุรินทร์] ${decision}: ${title}`;
+    let mailtoSubject = `[${subjectPrefix}] ${decision}: ${title}`;
 
     if (notificationStage === 'request_day') {
       stageHeader = 'แจ้งเตือนคำขอจองห้องใหม่ (วันที่ขอจอง)';
       stageDetailLabel = `ระยะ: วันที่ขอจอง · สถานะ: ${decision}`;
-      mailtoSubject = `[ศศค. รพ.สุรินทร์] แจ้งเตือนวันที่ขอจองห้อง (${decision}): ${title}`;
+      mailtoSubject = `[${subjectPrefix}] แจ้งเตือนวันที่ขอจองห้อง (${decision}): ${title}`;
     } else if (notificationStage === 'day_before') {
       stageHeader = `แจ้งเตือนล่วงหน้า 1 วันก่อนถึงวันจอง (ใช้งานพรุ่งนี้ ${focusDateThai})`;
       stageDetailLabel = `ระยะ: ก่อนถึงวันจอง 1 วัน (${focusDateThai})`;
-      mailtoSubject = `[ศศค. รพ.สุรินทร์] แจ้งเตือนล่วงหน้า 1 วัน (${focusDateThai}): ${title}`;
+      mailtoSubject = `[${subjectPrefix}] แจ้งเตือนล่วงหน้า 1 วัน (${focusDateThai}): ${title}`;
     } else if (notificationStage === 'booking_day') {
       stageHeader = `แจ้งเตือนการใช้งานห้องวันนี้ (วันที่จอง ${focusDateThai})`;
       stageDetailLabel = `ระยะ: ในวันที่จอง (${focusDateThai})`;
-      mailtoSubject = `[ศศค. รพ.สุรินทร์] แจ้งเตือนใช้งานห้องวันนี้ (${focusDateThai}): ${title}`;
+      mailtoSubject = `[${subjectPrefix}] แจ้งเตือนใช้งานห้องวันนี้ (${focusDateThai}): ${title}`;
+    } else if (notificationStage === 'booking_cancelled') {
+      stageHeader = 'แจ้งเตือนการยกเลิกการจองห้องประชุม (คืนช่วงเวลาว่างแล้ว)';
+      stageDetailLabel = 'ระยะ: ยกเลิกการจองห้อง';
+      mailtoSubject = `[${subjectPrefix}] ยกเลิกการจองห้อง: ${title}`;
     }
 
     const formattedLines = [
       `[${stageHeader}]`,
-      `ระบบจองห้องเรียน/ห้องประชุม ศูนย์แพทยฯ รพ.สุรินทร์`,
+      `ระบบจองห้องเรียน/ห้องประชุม ${subjectPrefix}`,
       `ปลายทาง LINE กลุ่ม: ${lineGroupName}`,
       `สถานะ: ${decision}`,
       `หัวข้อ: ${title}`,
       `ห้อง: ${roomName}`,
-      targetDateIso && notificationStage !== 'request_day'
+      targetDateIso && notificationStage !== 'request_day' && notificationStage !== 'booking_cancelled'
         ? `รอบวันที่แจ้งเตือน: ${focusDateThai} (ช่วงจองทั้งหมด: ${dateSpan})`
         : `วันที่ใช้งาน: ${dateSpan}`,
       `ช่วงเวลา: ${timeSlot} [${durationLabel}]`,
       `เหตุผลในการจอง: ${bookingReason}`,
       `ผู้ขอจอง: ${bookedBy} (${attendeesCount} คน)`,
       ...(requesterLineId ? [`LINE ผู้ขอจอง: ${requesterLineId}`] : []),
-      `ผู้ดำเนินการ: ${params.actorDisplayName}`,
+      `${notificationStage === 'booking_cancelled' ? 'ผู้ยกเลิกรายการ' : 'ผู้ดำเนินการ'}: ${params.actorDisplayName}`,
       ...(note ? [`หมายเหตุ: ${note}`] : []),
       `รหัสอ้างอิง: ${bookingId}`,
+      ...(footerNote ? [footerNote] : []),
     ];
     const formattedLineText = formattedLines.join('\n');
 
@@ -3698,7 +3713,7 @@ async function startServer(): Promise<void> {
       actorUsername: params.actorUsername,
       actorRole: params.actorRole,
       category: 'admin_crud',
-      action: `แจ้งเตือนจองห้อง (${notificationStage === 'day_before' ? 'ก่อนวันจอง 1 วัน' : notificationStage === 'booking_day' ? 'ในวันที่จอง' : notificationStage === 'request_day' ? 'วันที่ขอจอง' : decision})`,
+      action: `แจ้งเตือนจองห้อง (${notificationStage === 'day_before' ? 'ก่อนวันจอง 1 วัน' : notificationStage === 'booking_day' ? 'ในวันที่จอง' : notificationStage === 'request_day' ? 'วันที่ขอจอง' : notificationStage === 'booking_cancelled' ? 'ยกเลิกการจองห้อง' : decision})`,
       targetLabel: bookingId,
       detail: `Email: ${emailStatus}${recipientEmails.length > 0 ? ` (${recipientEmails.length} ผู้รับ)` : ''} · LINE กลุ่ม: ${lineStatus}`,
     });
@@ -3990,6 +4005,72 @@ async function startServer(): Promise<void> {
       lineGroupTargetId: body.lineGroupTargetId,
       sendEmail: body.sendEmail,
       sendLine: body.sendLine,
+      customHeaderPrefix: body.customHeaderPrefix,
+      customFooterNote: body.customFooterNote,
+      actorDisplayName: actor.displayName,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+    });
+    res.json(result);
+  });
+
+  app.get('/api/notifications/channel-status', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor || (actor.role !== 'admin' && actor.role !== 'course_officer')) {
+      res.status(403).json({ error: 'สงวนสิทธิ์เฉพาะแอดมินหรือนักวิชาการประจำรายวิชา' });
+      return;
+    }
+    res.json({
+      hasResendApiKey: Boolean(process.env.RESEND_API_KEY?.trim()),
+      hasNotificationFromEmail: Boolean(process.env.NOTIFICATION_FROM_EMAIL?.trim()),
+      hasLineChannelAccessToken: Boolean(process.env.LINE_CHANNEL_ACCESS_TOKEN?.trim()),
+      hasLineDefaultTargetId: Boolean(process.env.LINE_DEFAULT_TARGET_ID?.trim()),
+      hasDefaultAppsScriptUrl: Boolean(process.env.GOOGLE_APPS_SCRIPT_URL?.trim()),
+    });
+  });
+
+  app.post('/api/notifications/test-room-booking', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    const actor = req.authUser;
+    if (!actor || (actor.role !== 'admin' && actor.role !== 'course_officer')) {
+      res.status(403).json({ error: 'สงวนสิทธิ์เฉพาะแอดมินหรือนักวิชาการประจำรายวิชา' });
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const stageRaw = typeof body.notificationStage === 'string' ? body.notificationStage : 'approval_decision';
+    const stage: RoomBookingStage =
+      stageRaw === 'request_day' || stageRaw === 'booking_cancelled' || stageRaw === 'approval_decision'
+        ? stageRaw
+        : 'approval_decision';
+    const decision =
+      stage === 'request_day'
+        ? 'รออนุมัติ'
+        : stage === 'booking_cancelled'
+          ? 'ยกเลิกแล้ว'
+          : 'ยืนยันการจอง';
+
+    const result = await dispatchRoomBookingNotificationInternal({
+      bookingId: `test-${Date.now()}`,
+      roomName: 'ห้องประชุมสุรินทรภักดี (ทดสอบระบบแจ้งเตือน)',
+      title: 'ทดสอบระบบแจ้งเตือนจองห้องประชุมอัตโนมัติ',
+      dateSpan: formatServerThaiDateShort(getServerBangkokTodayIso()),
+      timeSlot: '09:00–12:00 น.',
+      durationLabel: 'ทดสอบการเชื่อมต่อ',
+      purpose: 'ประชุมวิชาการ / Journal Club',
+      bookingReason: 'ทดสอบการส่งแจ้งเตือนเข้า LINE กลุ่ม และ Email โดยแอดมิน',
+      bookedBy: actor.displayName,
+      attendeesCount: 12,
+      decision,
+      notificationStage: stage,
+      note: 'ข้อความนี้ส่งจากปุ่มทดสอบในศูนย์จัดการแอดมิน',
+      approverEmails: body.approverEmails,
+      webhookUrl: body.webhookUrl,
+      lineWebhookUrl: body.lineWebhookUrl,
+      lineGroupName: body.lineGroupName,
+      lineGroupTargetId: body.lineGroupTargetId,
+      sendEmail: body.sendEmail,
+      sendLine: body.sendLine,
+      customHeaderPrefix: body.customHeaderPrefix,
+      customFooterNote: body.customFooterNote,
       actorDisplayName: actor.displayName,
       actorUsername: actor.username,
       actorRole: actor.role,

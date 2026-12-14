@@ -491,7 +491,8 @@ export type RoomBookingNotificationStage =
   | 'request_day'
   | 'day_before'
   | 'booking_day'
-  | 'approval_decision';
+  | 'approval_decision'
+  | 'booking_cancelled';
 
 export interface RoomBooking {
   id: string;
@@ -789,8 +790,12 @@ export interface NotificationChannelSettings {
   lineGroupName?: string;
   lineGroupTargetId?: string;
   notifyOnBookingRequest?: boolean;
+  notifyOnBookingApproval?: boolean;
+  notifyOnBookingCancel?: boolean;
   notifyDayBeforeBooking?: boolean;
   notifyOnBookingDay?: boolean;
+  messageHeaderPrefix?: string;
+  messageFooterNote?: string;
   alertBeforeShiftHours: number;
 }
 

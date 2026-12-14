@@ -468,6 +468,7 @@ export const ROOM_BOOKING_STAGE_LABELS: Record<RoomBookingNotificationStage, str
   day_before: 'แจ้งเตือนล่วงหน้า 1 วันก่อนถึงวันจอง',
   booking_day: 'แจ้งเตือนในวันที่จอง (วันใช้งานจริง)',
   approval_decision: 'แจ้งผลการพิจารณาคำขอจอง',
+  booking_cancelled: 'แจ้งเตือนการยกเลิกการจองห้อง',
 };
 
 export function getBangkokTodayIso(now = new Date()): string {
@@ -503,48 +504,65 @@ export function formatRoomBookingStageMessage(params: {
   actorName: string;
   note?: string;
   lineGroupName?: string;
+  customHeaderPrefix?: string;
+  customFooterNote?: string;
 }): { subject: string; lineText: string; emailBody: string; stageTitle: string } {
-  const { stage, booking, roomName, targetDateIso, actorName, note, lineGroupName } = params;
+  const {
+    stage,
+    booking,
+    roomName,
+    targetDateIso,
+    actorName,
+    note,
+    lineGroupName,
+    customHeaderPrefix,
+    customFooterNote,
+  } = params;
   const dateSpan = formatBookingDateSpan(booking as RoomBooking);
   const durationLabel = booking.durationMode
     ? DURATION_MODE_LABELS[booking.durationMode]
     : 'รายช่วงเวลา';
   const focusDateThai = targetDateIso ? formatThaiDateShort(targetDateIso) : dateSpan;
   const groupTag = lineGroupName?.trim() || 'LINE กลุ่มประสานงานห้องประชุม ศศค.';
+  const subjectPrefix = customHeaderPrefix?.trim() || 'ศศค. รพ.สุรินทร์';
 
   let stageTitle = 'แจ้งผลการจองห้อง';
-  let subject = `[ศศค. รพ.สุรินทร์] ${booking.status}: ${booking.title}`;
+  let subject = `[${subjectPrefix}] ${booking.status}: ${booking.title}`;
   if (stage === 'request_day') {
     stageTitle = 'แจ้งเตือนคำขอจองห้องใหม่ (วันที่ขอจอง)';
-    subject = `[ศศค. รพ.สุรินทร์] แจ้งเตือนวันที่ขอจองห้อง (${booking.status}): ${booking.title}`;
+    subject = `[${subjectPrefix}] แจ้งเตือนวันที่ขอจองห้อง (${booking.status}): ${booking.title}`;
   } else if (stage === 'day_before') {
     stageTitle = `แจ้งเตือนล่วงหน้า 1 วันก่อนถึงวันจอง (ใช้งานพรุ่งนี้ ${focusDateThai})`;
-    subject = `[ศศค. รพ.สุรินทร์] แจ้งเตือนล่วงหน้า 1 วัน (${focusDateThai}): ${booking.title}`;
+    subject = `[${subjectPrefix}] แจ้งเตือนล่วงหน้า 1 วัน (${focusDateThai}): ${booking.title}`;
   } else if (stage === 'booking_day') {
     stageTitle = `แจ้งเตือนการใช้งานห้องวันนี้ (วันที่จอง ${focusDateThai})`;
-    subject = `[ศศค. รพ.สุรินทร์] แจ้งเตือนใช้งานห้องวันนี้ (${focusDateThai}): ${booking.title}`;
+    subject = `[${subjectPrefix}] แจ้งเตือนใช้งานห้องวันนี้ (${focusDateThai}): ${booking.title}`;
+  } else if (stage === 'booking_cancelled') {
+    stageTitle = 'แจ้งเตือนการยกเลิกการจองห้องประชุม (คืนช่วงเวลาว่างแล้ว)';
+    subject = `[${subjectPrefix}] ยกเลิกการจองห้อง: ${booking.title}`;
   } else {
     stageTitle = `แจ้งผลการพิจารณาคำขอจองห้อง (${booking.status})`;
-    subject = `[ศศค. รพ.สุรินทร์] ${booking.status}: ${booking.title}`;
+    subject = `[${subjectPrefix}] ${booking.status}: ${booking.title}`;
   }
 
   const lines = [
     `[${stageTitle}]`,
-    `ระบบจองห้องเรียน/ห้องประชุม ศูนย์แพทยฯ รพ.สุรินทร์`,
+    `ระบบจองห้องเรียน/ห้องประชุม ${subjectPrefix}`,
     `ปลายทาง LINE กลุ่ม: ${groupTag}`,
     `สถานะรายการ: ${booking.status}`,
     `หัวข้อกิจกรรม: ${booking.title}`,
     `ห้องที่ใช้: ${roomName}`,
-    targetDateIso && stage !== 'request_day'
+    targetDateIso && stage !== 'request_day' && stage !== 'booking_cancelled'
       ? `รอบวันที่แจ้งเตือน: ${focusDateThai} (ช่วงจองทั้งหมด: ${dateSpan})`
       : `วันที่ใช้งาน: ${dateSpan}${booking.recurrenceLabel ? ` (${booking.recurrenceLabel})` : ''}`,
     `ช่วงเวลา: ${booking.timeSlot} [${durationLabel}]`,
     `เหตุผลในการจอง: ${booking.bookingReason || booking.purpose}`,
     `ผู้ขอจอง: ${booking.bookedBy} (${booking.attendeesCount} คน)`,
     ...(booking.requesterLineId ? [`LINE ผู้ติดต่อ: ${booking.requesterLineId}`] : []),
-    `ผู้ดำเนินการ: ${actorName}`,
+    `${stage === 'booking_cancelled' ? 'ผู้ยกเลิกรายการ' : 'ผู้ดำเนินการ'}: ${actorName}`,
     ...(note ? [`หมายเหตุ: ${note}`] : []),
     `รหัสอ้างอิง: ${booking.id}`,
+    ...(customFooterNote?.trim() ? [customFooterNote.trim()] : []),
   ];
 
   const text = lines.join('\n');

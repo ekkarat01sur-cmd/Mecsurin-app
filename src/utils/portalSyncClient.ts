@@ -234,6 +234,8 @@ export interface RoomBookingDispatchPayload {
   lineGroupTargetId?: string;
   sendEmail: boolean;
   sendLine: boolean;
+  customHeaderPrefix?: string;
+  customFooterNote?: string;
 }
 
 export interface RoomBookingDispatchResult {
@@ -286,6 +288,8 @@ export async function dispatchRoomBookingNotification(
     actorName: payload.actorName,
     note: payload.note,
     lineGroupName: payload.lineGroupName,
+    customHeaderPrefix: payload.customHeaderPrefix,
+    customFooterNote: payload.customFooterNote,
   });
 
   const localSubject = stageFormatted.subject;
@@ -417,6 +421,92 @@ export async function runRoomBookingRemindersSweep(
       recipientEmails: Array.isArray(data.recipientEmails)
         ? (data.recipientEmails as string[])
         : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export interface NotificationChannelServerStatus {
+  hasResendApiKey: boolean;
+  hasNotificationFromEmail: boolean;
+  hasLineChannelAccessToken: boolean;
+  hasLineDefaultTargetId: boolean;
+  hasDefaultAppsScriptUrl: boolean;
+}
+
+export async function fetchNotificationChannelStatus(
+  token: string | null
+): Promise<NotificationChannelServerStatus | null> {
+  if (!token || token.startsWith('local.') || token.startsWith('static.')) {
+    return null;
+  }
+  try {
+    const res = await fetch(`${getApiBase()}/api/notifications/channel-status`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data) return null;
+    return {
+      hasResendApiKey: Boolean(data.hasResendApiKey),
+      hasNotificationFromEmail: Boolean(data.hasNotificationFromEmail),
+      hasLineChannelAccessToken: Boolean(data.hasLineChannelAccessToken),
+      hasLineDefaultTargetId: Boolean(data.hasLineDefaultTargetId),
+      hasDefaultAppsScriptUrl: Boolean(data.hasDefaultAppsScriptUrl),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function sendTestRoomBookingNotification(
+  token: string | null,
+  params: {
+    notificationStage: 'request_day' | 'approval_decision' | 'booking_cancelled';
+    approverEmails?: string;
+    webhookUrl?: string;
+    lineWebhookUrl?: string;
+    lineGroupName?: string;
+    lineGroupTargetId?: string;
+    sendEmail: boolean;
+    sendLine: boolean;
+    customHeaderPrefix?: string;
+    customFooterNote?: string;
+  }
+): Promise<RoomBookingDispatchResult | null> {
+  if (!token || token.startsWith('local.') || token.startsWith('static.')) {
+    return null;
+  }
+  try {
+    const res = await fetch(`${getApiBase()}/api/notifications/test-room-booking`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(params),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data) return null;
+    return {
+      emailStatus:
+        (data.emailStatus as RoomBookingDispatchResult['emailStatus']) ?? 'unconfigured',
+      lineStatus:
+        (data.lineStatus as RoomBookingDispatchResult['lineStatus']) ?? 'unconfigured',
+      summaryLabel:
+        typeof data.summaryLabel === 'string'
+          ? data.summaryLabel
+          : 'ประมวลผลการทดสอบแล้ว',
+      formattedLineText:
+        typeof data.formattedLineText === 'string' ? data.formattedLineText : '',
+      mailtoSubject:
+        typeof data.mailtoSubject === 'string' ? data.mailtoSubject : '',
+      mailtoBody: typeof data.mailtoBody === 'string' ? data.mailtoBody : '',
+      recipientEmails: Array.isArray(data.recipientEmails)
+        ? (data.recipientEmails as string[])
+        : [],
+      notificationStage:
+        (data.notificationStage as RoomBookingNotificationStage) ?? params.notificationStage,
     };
   } catch {
     return null;
