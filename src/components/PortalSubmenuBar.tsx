@@ -372,7 +372,7 @@ export function PortalSubmenuBar({
             <div className="flex items-center gap-1.5">
               <span className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold med-text-primary whitespace-nowrap shrink-0">
                 <Shield className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
-                <span>ศูนย์จัดการแอดมินครบวงจร (หน้าเดียวทั้งหมด):</span>
+                <span>เมนูลัดแอดมิน:</span>
               </span>
               {onOpenAdminSection && (
                 <>
@@ -382,39 +382,15 @@ export function PortalSubmenuBar({
                     className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <ImageIcon className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
-                    <span>ภาพหน้าปกเว็บ</span>
+                    <span>หน้าตาเว็บ & เมนู</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => onOpenAdminSection('institutional', 'entryPromoPopup')}
+                    onClick={() => onOpenAdminSection('institutional', 'announcements')}
                     className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Megaphone className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
-                    <span>Popup ประชาสัมพันธ์</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenAdminSection('institutional', 'siteBranding')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <Building2 className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
-                    <span>แบรนด์ · โลโก้ · ธีม</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenAdminSection('institutional', 'externalMenuPages')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <Link2 className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
-                    <span>เมนู & หน้าลิงก์ภายนอก</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenAdminSection('shifts', 'roomBookings')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <DoorOpen className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
-                    <span>อนุมัติห้องประชุม</span>
+                    <span>ข่าว & กิจกรรม</span>
                   </button>
                   <button
                     type="button"
@@ -422,7 +398,31 @@ export function PortalSubmenuBar({
                     className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Users className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
-                    <span>จัดการสมาชิก · QR · Cloud</span>
+                    <span>สมาชิก & บุคลากร</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAdminSection('assessments', 'gradingConfigs')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Building2 className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
+                    <span>ประเมินผล & มคอ. 3</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAdminSection('shifts', 'roomBookings')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <DoorOpen className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
+                    <span>ห้องประชุม & เวร</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAdminSection('system', 'qrGenerator')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[30px] text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-amber-300 hover:text-slate-900 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Link2 className="w-3.5 h-3.5 med-text-accent" aria-hidden="true" />
+                    <span>QR · Cloud & สำรองข้อมูล</span>
                   </button>
                 </>
               )}
