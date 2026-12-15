@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Lock,
+  QrCode,
   ShieldCheck,
 } from 'lucide-react';
 import {
@@ -31,6 +32,7 @@ import {
   WELL_BABY_ITEMS,
 } from '../data/evaluationFormsSchema';
 import { resolveTopicGradeTarget } from '../utils/gradeEvaluation';
+import { EvaluationPaperFormExportModal } from './EvaluationPaperFormExportModal';
 
 interface FacultyEvaluationFormsProps {
   role: UserRole;
@@ -41,6 +43,12 @@ interface FacultyEvaluationFormsProps {
   courses: CourseGradingConfig[];
   submissions: FacultyFormSubmission[];
   onSubmitBatchForms: (submissions: Omit<FacultyFormSubmission, 'id' | 'date'>[]) => void;
+  initialCourseCode?: string;
+  initialFormId?: string;
+  initialYear?: AcademicYearLevel;
+  initialGroup?: string;
+  initialWard?: string;
+  onNotify?: (msg: string) => void;
 }
 
 interface WellBabyRowState {
@@ -199,6 +207,12 @@ export function FacultyEvaluationForms({
   courses,
   submissions,
   onSubmitBatchForms,
+  initialCourseCode,
+  initialFormId,
+  initialYear,
+  initialGroup,
+  initialWard,
+  onNotify,
 }: FacultyEvaluationFormsProps) {
   const availableCourses = useMemo(() => {
     if (role === 'course_officer' && assignedCourseCodes && assignedCourseCodes.length > 0) {
@@ -208,9 +222,12 @@ export function FacultyEvaluationForms({
     return courses;
   }, [role, assignedCourseCodes, courses]);
 
-  const [selectedCourseCode, setSelectedCourseCode] = useState(
-    availableCourses[0]?.courseCode ?? 'SUR-PED-502'
-  );
+  const [selectedCourseCode, setSelectedCourseCode] = useState(() => {
+    if (initialCourseCode && availableCourses.some((c) => c.courseCode === initialCourseCode)) {
+      return initialCourseCode;
+    }
+    return availableCourses[0]?.courseCode ?? 'SUR-PED-502';
+  });
   const selectedCourse =
     availableCourses.find((c) => c.courseCode === selectedCourseCode) ??
     availableCourses[0] ??
@@ -228,21 +245,30 @@ export function FacultyEvaluationForms({
   );
 
   const [selectedForm, setSelectedForm] = useState<string>(
-    enabledFormsForCourse[0] ?? activeCustomFormsForCourse[0]?.id ?? 'well_baby'
+    initialFormId || enabledFormsForCourse[0] || activeCustomFormsForCourse[0]?.id || 'well_baby'
   );
-  const [selectedYear, setSelectedYear] = useState<AcademicYearLevel>('5');
-  const [selectedGroup, setSelectedGroup] = useState<string>('กลุ่ม B');
+  const [selectedYear, setSelectedYear] = useState<AcademicYearLevel>(initialYear || '5');
+  const [selectedGroup, setSelectedGroup] = useState<string>(initialGroup || 'กลุ่ม B');
   const [evaluatorName, setEvaluatorName] = useState(
     authenticatedDisplayName ||
       (role === 'faculty' ? 'อ.ภิญญดา แก้วปลั่ง' : 'นพ.เอกรัตน์ วัฒนสุรินทร์')
   );
-  const [wardOrUnit, setWardOrUnit] = useState(
-    selectedCourse.subrotations?.[0] ?? 'คลินิกสุขภาพเด็กดี (Well Baby Clinic)'
+  const [wardOrUnit, setWardOrUnit] = useState(() => {
+    if (initialWard && selectedCourse.subrotations?.includes(initialWard)) {
+      return initialWard;
+    }
+    if (initialWard) {
+      return '__custom__';
+    }
+    return selectedCourse.subrotations?.[0] ?? 'คลินิกสุขภาพเด็กดี (Well Baby Clinic)';
+  });
+  const [customWardText, setCustomWardText] = useState(() =>
+    initialWard && !selectedCourse.subrotations?.includes(initialWard) ? initialWard : ''
   );
-  const [customWardText, setCustomWardText] = useState('');
   const [rotationStartDate, setRotationStartDate] = useState('2026-11-02');
   const [rotationEndDate, setRotationEndDate] = useState('2026-11-29');
   const [showRubricGuide, setShowRubricGuide] = useState(false);
+  const [paperExportOpen, setPaperExportOpen] = useState(false);
 
   // Sync course selection when scoped courses change
   useEffect(() => {
@@ -268,8 +294,9 @@ export function FacultyEvaluationForms({
     }
   }, [enabledFormsForCourse, activeCustomFormsForCourse, selectedForm]);
 
-  // Update default ward when switching course
+  // Update default ward when switching course (keep custom ward if set from deep-link)
   useEffect(() => {
+    if (initialWard && selectedCourse.courseCode === initialCourseCode) return;
     if (selectedCourse.subrotations && selectedCourse.subrotations.length > 0) {
       setWardOrUnit(selectedCourse.subrotations[0]);
       setCustomWardText('');
@@ -924,14 +951,24 @@ export function FacultyEvaluationForms({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowRubricGuide((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-soft-chip border hover:opacity-90 rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-auto"
-          >
-            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-            {showRubricGuide ? 'ซ่อนคำอธิบายเกณฑ์คะแนน' : 'ดูคำอธิบายเกณฑ์คะแนนแต่ละข้อ'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+            <button
+              type="button"
+              onClick={() => setPaperExportOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Export แบบฟอร์ม + QR</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowRubricGuide((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-soft-chip border hover:opacity-90 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+              {showRubricGuide ? 'ซ่อนคำอธิบายเกณฑ์คะแนน' : 'ดูคำอธิบายเกณฑ์คะแนนแต่ละข้อ'}
+            </button>
+          </div>
         </div>
 
         {/* Collapsible Rubric Guide */}
@@ -1750,6 +1787,21 @@ export function FacultyEvaluationForms({
           ))}
         </div>
       </section>
+
+      <EvaluationPaperFormExportModal
+        isOpen={paperExportOpen}
+        onClose={() => setPaperExportOpen(false)}
+        course={selectedCourse}
+        initialFormId={selectedForm}
+        wardOrUnit={resolvedWard}
+        evaluatorName={evaluatorName}
+        rotationStartDate={rotationStartDate}
+        rotationEndDate={rotationEndDate}
+        yearLevel={selectedYear}
+        groupName={effectiveGroup}
+        targetStudents={targetStudents}
+        onNotify={onNotify}
+      />
     </div>
   );
 }

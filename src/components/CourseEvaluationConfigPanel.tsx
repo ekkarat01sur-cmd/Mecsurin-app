@@ -9,6 +9,7 @@ import {
   MapPin,
   Pencil,
   Plus,
+  QrCode,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -43,6 +44,7 @@ import {
 } from '../data/tqf3Presets';
 import { getTotalConfiguredWeight, resolveTopicGradeTarget } from '../utils/gradeEvaluation';
 import { Tqf3WeightTableCard } from './Tqf3WeightTableCard';
+import { EvaluationPaperFormExportModal } from './EvaluationPaperFormExportModal';
 
 interface CourseEvaluationConfigPanelProps {
   role: UserRole;
@@ -50,6 +52,7 @@ interface CourseEvaluationConfigPanelProps {
   authenticatedDisplayName?: string;
   configs: CourseGradingConfig[];
   onUpdateConfig: (updated: CourseGradingConfig) => void;
+  onNotify?: (msg: string) => void;
 }
 
 const ALL_FORM_TYPES: EvaluationFormType[] = [
@@ -90,6 +93,7 @@ export function CourseEvaluationConfigPanel({
   authenticatedDisplayName,
   configs,
   onUpdateConfig,
+  onNotify,
 }: CourseEvaluationConfigPanelProps) {
   const manageableCourses = useMemo(() => {
     if (role === 'course_officer' && assignedCourseCodes && assignedCourseCodes.length > 0) {
@@ -102,6 +106,7 @@ export function CourseEvaluationConfigPanel({
     manageableCourses[0]?.courseCode ?? configs[0]?.courseCode ?? 'SUR-PED-502'
   );
   const [expandedForm, setExpandedForm] = useState<string>('form_a');
+  const [paperExportOpen, setPaperExportOpen] = useState(false);
   const [newSubrotation, setNewSubrotation] = useState('');
 
   // Custom Evaluation Form builder state
@@ -1663,6 +1668,14 @@ export function CourseEvaluationConfigPanel({
                 <span className="text-xs font-mono text-slate-600 tabular-nums">
                   {activeItemIds.length} / {catalogItems.length} หัวข้อ
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setPaperExportOpen(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Export แบบฟอร์ม + QR</span>
+                </button>
                 {canEditSelectedCourse && catalogItems.length > 0 && (
                   <button
                     type="button"
@@ -2560,6 +2573,16 @@ export function CourseEvaluationConfigPanel({
           </div>
         </div>
       </section>
+
+      <EvaluationPaperFormExportModal
+        isOpen={paperExportOpen}
+        onClose={() => setPaperExportOpen(false)}
+        course={config}
+        initialFormId={expandedForm}
+        wardOrUnit={config.subrotations[0] ?? ''}
+        evaluatorName={authenticatedDisplayName ?? ''}
+        onNotify={onNotify}
+      />
     </div>
   );
 }

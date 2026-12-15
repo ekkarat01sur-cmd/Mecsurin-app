@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   AcademicAdvisingNote,
+  AcademicYearLevel,
   AuditLogEntry,
   BedsideCheckInRecord,
   CohortStudentRecord,
@@ -157,14 +158,30 @@ export function AssessmentSection({
     COHORT_STUDENTS.find((s) => s.studentId === currentStudentId) ?? COHORT_STUDENTS[17];
   const resolvedStudentName = currentStudentName || activeStudent.studentName;
 
-  const [subTab, setSubTab] = useState<AssessmentSubTab>(
-    role === 'student' ? 'my_grades' : role === 'course_officer' ? 'course_blueprint' : 'forms'
-  );
+  const initialDeepLink = (() => {
+    if (typeof window === 'undefined') return {};
+    const params = new URLSearchParams(window.location.search);
+    const yr = params.get('year');
+    return {
+      subtab: params.get('subtab') ?? undefined,
+      course: params.get('course') ?? undefined,
+      form: params.get('form') ?? undefined,
+      year: yr === '4' || yr === '5' || yr === '6' ? (yr as AcademicYearLevel) : undefined,
+      group: params.get('group') ?? undefined,
+      ward: params.get('ward') ?? undefined,
+    };
+  })();
+
+  const [subTab, setSubTab] = useState<AssessmentSubTab>(() => {
+    if (initialDeepLink.subtab === 'forms' || initialDeepLink.form) {
+      return 'forms';
+    }
+    return role === 'student' ? 'my_grades' : role === 'course_officer' ? 'course_blueprint' : 'forms';
+  });
 
   useEffect(() => {
     if (role === 'student') {
       setSubTab((prev) =>
-        prev === 'forms' ||
         prev === 'mpl_grading' ||
         prev === 'advising' ||
         prev === 'course_blueprint' ||
@@ -582,6 +599,12 @@ export function AssessmentSection({
           courses={gradingConfigs}
           submissions={facultySubmissions}
           onSubmitBatchForms={onSubmitBatchForms}
+          initialCourseCode={initialDeepLink.course}
+          initialFormId={initialDeepLink.form}
+          initialYear={initialDeepLink.year}
+          initialGroup={initialDeepLink.group}
+          initialWard={initialDeepLink.ward}
+          onNotify={onNotify}
         />
       )}
 
@@ -600,6 +623,7 @@ export function AssessmentSection({
             authenticatedDisplayName={authenticatedDisplayName}
             configs={gradingConfigs}
             onUpdateConfig={onUpdateGradingConfig}
+            onNotify={onNotify}
           />
         </RoleAccessGuard>
       )}
