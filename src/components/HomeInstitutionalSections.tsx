@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react';
 import {
   Award,
   Building2,
+  ChevronLeft,
+  ChevronRight,
   Compass,
+  GraduationCap,
   HeartHandshake,
   History,
   Mail,
@@ -56,6 +59,62 @@ const STAFF_DIVISIONS: Array<'ทั้งหมด' | SupportStaffDivision> = [
   'ฝ่ายกิจการนักศึกษาและหอพัก',
 ];
 
+const EXECUTIVE_TIER_FILTERS: Array<{ id: 'all' | 'top' | 'deputy' | 'department_head'; label: string }> = [
+  { id: 'all', label: 'ทั้งหมด' },
+  { id: 'top', label: 'ผู้บริหารสูงสุด & ผอ.ศศค.' },
+  { id: 'deputy', label: 'คณะรองผู้อำนวยการ' },
+  { id: 'department_head', label: 'หัวหน้ากลุ่มงาน' },
+];
+
+function getExecutiveInitials(name: string): string {
+  const clean = name
+    .replace(/^(?:ศ\.พญ\.|ศ\.นพ\.|รศ\.พญ\.|รศ\.นพ\.|ผศ\.พญ\.|ผศ\.นพ\.|นพ\.|พญ\.|ดร\.|อ\.)\s*/, '')
+    .trim();
+  const parts = clean.split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0].charAt(0)}${parts[1].charAt(0)}`;
+  }
+  return clean.slice(0, 2) || 'ผบ';
+}
+
+function ExecutivePortraitFrame({
+  photoUrl,
+  fullName,
+  className = '',
+}: {
+  photoUrl?: string;
+  fullName: string;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const src = photoUrl?.trim();
+
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt={`ภาพถ่ายผู้บริหาร ${fullName}`}
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className={`object-cover object-top bg-slate-100 select-none ${className}`}
+      />
+    );
+  }
+
+  return (
+    <div
+      role="img"
+      aria-label={`ภาพประจำตัว ${fullName}`}
+      className={`med-hero-surface text-white flex flex-col items-center justify-center p-4 text-center select-none ${className}`}
+    >
+      <span className="font-serif text-3xl font-bold med-text-accent-soft tracking-wide">
+        {getExecutiveInitials(fullName)}
+      </span>
+      <span className="text-[11px] text-white/80 mt-1 line-clamp-1">{fullName}</span>
+    </div>
+  );
+}
+
 export function HomeInstitutionalSections({
   role,
   orgProfile,
@@ -70,6 +129,7 @@ export function HomeInstitutionalSections({
 }: HomeInstitutionalSectionsProps) {
   const [selectedExecutive, setSelectedExecutive] = useState<ExecutiveLeaderRecord | null>(null);
   const [execSearch, setExecSearch] = useState('');
+  const [execTierFilter, setExecTierFilter] = useState<'all' | 'top' | 'deputy' | 'department_head'>('all');
   const [staffDivisionFilter, setStaffDivisionFilter] = useState<'ทั้งหมด' | SupportStaffDivision>('ทั้งหมด');
   const [staffSearch, setStaffSearch] = useState('');
 
@@ -85,19 +145,28 @@ export function HomeInstitutionalSections({
     const q = execSearch.trim().toLowerCase();
     return [...executives]
       .sort((a, b) => a.orderIndex - b.orderIndex)
-      .filter(
-        (ex) =>
+      .filter((ex) => {
+        const matchTier =
+          execTierFilter === 'all' ||
+          (execTierFilter === 'top' &&
+            (ex.roleTier === 'top_executive' || ex.roleTier === 'director')) ||
+          ex.roleTier === execTierFilter;
+        const matchQuery =
           !q ||
           ex.fullName.toLowerCase().includes(q) ||
           ex.positionTitle.toLowerCase().includes(q) ||
-          ex.department.toLowerCase().includes(q)
-      );
-  }, [executives, execSearch]);
+          ex.department.toLowerCase().includes(q) ||
+          (ex.qualifications ?? '').toLowerCase().includes(q) ||
+          (ex.bio ?? '').toLowerCase().includes(q);
+        return matchTier && matchQuery;
+      });
+  }, [executives, execSearch, execTierFilter]);
 
   const topExecutives = filteredExecutives.filter((e) => e.roleTier === 'top_executive');
   const directors = filteredExecutives.filter((e) => e.roleTier === 'director');
   const deputies = filteredExecutives.filter((e) => e.roleTier === 'deputy');
   const deptHeads = filteredExecutives.filter((e) => e.roleTier === 'department_head');
+  const leadExecutives = [...topExecutives, ...directors];
 
   const filteredStaff = useMemo(() => {
     const q = staffSearch.trim().toLowerCase();
@@ -339,198 +408,377 @@ export function HomeInstitutionalSections({
         </section>
       )}
 
-      {/* 3. ผังทำเนียบผู้บริหาร (Executive Organization Chart) */}
+      {/* 3. ผังทำเนียบผู้บริหาร (Executive Directory & Leadership Showcase) */}
       {showExecutives && (
         <section
           id="home-section-executives"
-          className="clinical-surface rounded-2xl p-6 sm:p-8 space-y-6 animate-med-fade-up"
+          className="clinical-surface rounded-2xl p-6 sm:p-8 lg:p-10 space-y-8 animate-med-fade-up"
         >
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b med-soft-divider">
-            <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-xl med-btn-primary med-text-accent-soft flex items-center justify-center shrink-0">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b med-soft-divider">
+            <div className="flex items-start gap-4">
+              <div className="w-11 h-11 rounded-xl med-btn-primary med-text-accent-soft flex items-center justify-center shrink-0">
                 <Network className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <div className="text-xs font-semibold med-text-accent">
-                  โครงสร้างการบริหารและคณะกรรมการประจำศูนย์แพทยฯ ({executives.length} ท่าน)
+                <div className="text-xs sm:text-sm font-medium med-text-accent">
+                  โครงสร้างการบริหารและคณะกรรมการประจำศูนย์แพทยฯ · {executives.length} ท่าน
                 </div>
-                <h2 className="font-serif text-xl sm:text-2xl font-bold med-text-deep mt-0.5">
-                  ผังทำเนียบผู้บริหาร (Executive Organization Chart)
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold med-text-deep mt-1 text-balance">
+                  ทำเนียบผู้บริหารศูนย์แพทยศาสตรศึกษาชั้นคลินิก
                 </h2>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative">
                 <Search
-                  className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
                   aria-hidden="true"
                 />
                 <input
                   type="text"
                   value={execSearch}
                   onChange={(e) => setExecSearch(e.target.value)}
-                  placeholder="ค้นหาชื่อหรือตำแหน่งผู้บริหาร..."
-                  className="pl-8 pr-3 py-1.5 text-xs bg-white border med-border-soft rounded-lg w-56"
+                  placeholder="ค้นหาชื่อ ตำแหน่ง คุณวุฒิ..."
+                  className="pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border med-border-soft rounded-lg w-60 sm:w-64"
                 />
               </div>
               {isAdmin && onOpenAdminSection && (
                 <button
                   type="button"
                   onClick={() => onOpenAdminSection('institutional', 'executives')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold med-soft-chip border hover:brightness-95 rounded-lg cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold med-soft-chip border hover:brightness-95 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>จัดการผู้บริหาร (CRUD)</span>
+                  <span>จัดการผู้บริหาร</span>
                 </button>
               )}
             </div>
           </div>
 
+          {/* Interactive Tier Filter Rail */}
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100/90 rounded-lg self-start w-fit">
+            {EXECUTIVE_TIER_FILTERS.map((flt) => (
+              <button
+                key={flt.id}
+                type="button"
+                onClick={() => setExecTierFilter(flt.id)}
+                className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  execTierFilter === flt.id
+                    ? 'bg-white med-text-deep shadow-sm font-semibold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {flt.label}
+              </button>
+            ))}
+          </div>
+
           {filteredExecutives.length === 0 ? (
-            <div className="py-10 text-center text-sm text-slate-500">
-              ไม่พบรายชื่อผู้บริหารที่ตรงกับคำค้นหา
+            <div className="py-12 text-center space-y-2">
+              <div className="text-sm font-medium text-slate-700">
+                ไม่พบรายชื่อผู้บริหารที่ตรงกับคำค้นหาหรือหมวดหมู่ที่เลือก
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setExecSearch('');
+                  setExecTierFilter('all');
+                }}
+                className="text-xs font-semibold med-text-primary hover:underline cursor-pointer"
+              >
+                แสดงผู้บริหารทั้งหมด ({executives.length} ท่าน)
+              </button>
             </div>
           ) : (
-            <div className="space-y-6">
-              {/* Tier 1: Hospital Director */}
-              {topExecutives.length > 0 && (
-                <div className="flex flex-col items-center">
-                  <div className="text-xs font-semibold med-text-accent mb-2">
-                    {TIER_LABELS.top_executive}
+            <div className="space-y-10">
+              {/* Tier 1 & Tier 2: Lead Executive Feature Showcase (2-Column Editorial Portraits) */}
+              {leadExecutives.length > 0 && (
+                <div className="space-y-4">
+                  <div className="text-xs sm:text-sm font-semibold med-text-accent tracking-wide">
+                    ผู้บริหารสูงสุดโรงพยาบาลสุรินทร์ และผู้อำนวยการศูนย์แพทยศาสตรศึกษาชั้นคลินิก
                   </div>
-                  <div className="grid grid-cols-1 gap-4 w-full max-w-md">
-                    {topExecutives.map((exec) => (
-                      <button
-                        key={exec.id}
-                        type="button"
-                        onClick={() => setSelectedExecutive(exec)}
-                        className="rounded-2xl med-hero-surface luxe-gloss-sheen text-white p-5 flex items-center gap-4 text-left shadow-md hover:shadow-lg transition-all cursor-pointer border border-amber-200/35"
-                      >
-                        <StudentAvatar
-                          photoUrl={exec.photoUrl}
-                          studentName={exec.fullName}
-                          size="lg"
-                          className="ring-2 ring-[var(--portal-accent-vivid)]"
-                        />
-                        <div className="min-w-0 space-y-1">
-                          <div className="text-xs font-semibold med-text-accent-soft">
-                            {exec.positionTitle}
+                  <div
+                    className={`grid grid-cols-1 gap-6 ${
+                      leadExecutives.length > 1 ? 'xl:grid-cols-2' : 'max-w-4xl mx-auto'
+                    }`}
+                  >
+                    {leadExecutives.map((exec) => {
+                      const isHospitalDirector = exec.roleTier === 'top_executive';
+                      return (
+                        <article
+                          key={exec.id}
+                          className={`rounded-2xl overflow-hidden border flex flex-col sm:flex-row items-stretch transition-shadow hover:shadow-lg ${
+                            isHospitalDirector
+                              ? 'med-hero-surface text-white border-amber-200/35 shadow-md'
+                              : 'bg-white med-border-soft text-slate-900 shadow-sm'
+                          }`}
+                        >
+                          <div className="sm:w-52 md:w-56 shrink-0 bg-slate-100 relative overflow-hidden">
+                            <ExecutivePortraitFrame
+                              photoUrl={exec.photoUrl}
+                              fullName={exec.fullName}
+                              className="w-full h-72 sm:h-full sm:min-h-[280px]"
+                            />
                           </div>
-                          <div className="text-base font-bold text-white truncate">
-                            {exec.fullName}
+
+                          <div className="flex-1 p-6 sm:p-7 flex flex-col justify-between gap-4 min-w-0">
+                            <div className="space-y-2.5">
+                              <div
+                                className={`text-xs font-semibold ${
+                                  isHospitalDirector ? 'med-text-accent-soft' : 'med-text-accent'
+                                }`}
+                              >
+                                {TIER_LABELS[exec.roleTier]}
+                              </div>
+                              <h3
+                                className={`font-serif text-xl sm:text-2xl font-bold leading-snug ${
+                                  isHospitalDirector ? 'text-white' : 'med-text-deep'
+                                }`}
+                              >
+                                {exec.fullName}
+                              </h3>
+                              <div
+                                className={`text-sm sm:text-base font-semibold leading-snug ${
+                                  isHospitalDirector ? 'text-white/95' : 'text-slate-800'
+                                }`}
+                              >
+                                {exec.positionTitle}
+                              </div>
+                              <div
+                                className={`text-xs sm:text-sm ${
+                                  isHospitalDirector ? 'text-white/80' : 'text-slate-600'
+                                }`}
+                              >
+                                {exec.department}
+                              </div>
+
+                              {exec.qualifications && (
+                                <div
+                                  className={`pt-2 flex items-start gap-2 text-xs sm:text-sm ${
+                                    isHospitalDirector ? 'text-white/90' : 'text-slate-700'
+                                  }`}
+                                >
+                                  <GraduationCap
+                                    className={`w-4 h-4 mt-0.5 shrink-0 ${
+                                      isHospitalDirector ? 'med-text-accent-soft' : 'med-text-primary'
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                  <span>{exec.qualifications}</span>
+                                </div>
+                              )}
+
+                              {exec.bio && (
+                                <p
+                                  className={`text-xs sm:text-sm leading-relaxed pt-1 ${
+                                    isHospitalDirector ? 'text-white/85' : 'text-slate-600'
+                                  }`}
+                                >
+                                  {exec.bio}
+                                </p>
+                              )}
+                            </div>
+
+                            <div
+                              className={`pt-4 border-t flex flex-wrap items-center justify-between gap-3 text-xs ${
+                                isHospitalDirector
+                                  ? 'border-white/15 text-white/85'
+                                  : 'border-slate-200 text-slate-600'
+                              }`}
+                            >
+                              <div className="space-y-1 min-w-0">
+                                {exec.phone && (
+                                  <div className="flex items-center gap-1.5 tabular-nums">
+                                    <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    <span>{exec.phone}</span>
+                                  </div>
+                                )}
+                                {exec.email && (
+                                  <div className="flex items-center gap-1.5 truncate">
+                                    <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    <span className="truncate">{exec.email}</span>
+                                  </div>
+                                )}
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => setSelectedExecutive(exec)}
+                                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                  isHospitalDirector
+                                    ? 'bg-white/15 hover:bg-white/25 text-white border border-white/25'
+                                    : 'med-soft-chip border hover:brightness-95'
+                                }`}
+                              >
+                                ดูข้อมูลฉบับเต็ม
+                              </button>
+                            </div>
                           </div>
-                          <div className="text-xs text-white/85 truncate">{exec.department}</div>
-                        </div>
-                      </button>
-                    ))}
+                        </article>
+                      );
+                    })}
                   </div>
-                  {directors.length > 0 && (
-                    <div className="w-px h-6 bg-[var(--portal-primary)]/35" aria-hidden="true" />
-                  )}
                 </div>
               )}
 
-              {/* Tier 2: MEC Director */}
-              {directors.length > 0 && (
-                <div className="flex flex-col items-center">
-                  <div className="text-xs font-semibold med-text-primary mb-2">
-                    {TIER_LABELS.director}
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 w-full max-w-lg">
-                    {directors.map((exec) => (
-                      <button
-                        key={exec.id}
-                        type="button"
-                        onClick={() => setSelectedExecutive(exec)}
-                        className="rounded-2xl bg-white border-2 med-border-soft p-5 flex items-center gap-4 text-left hover:border-[var(--portal-surface-hover-border)] shadow-sm transition-all cursor-pointer"
-                      >
-                        <StudentAvatar
-                          photoUrl={exec.photoUrl}
-                          studentName={exec.fullName}
-                          size="lg"
-                        />
-                        <div className="min-w-0 space-y-1">
-                          <div className="text-xs font-semibold med-text-accent">
-                            {exec.positionTitle}
-                          </div>
-                          <div className="text-base font-bold med-text-deep truncate">
-                            {exec.fullName}
-                          </div>
-                          <div className="text-xs text-slate-600 truncate">
-                            {exec.qualifications || exec.department}
-                          </div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                  {(deputies.length > 0 || deptHeads.length > 0) && (
-                    <div className="w-px h-6 bg-[var(--portal-primary)]/35" aria-hidden="true" />
-                  )}
-                </div>
-              )}
-
-              {/* Tier 3: Deputy Directors */}
+              {/* Tier 3: Deputy Directors (Large Editorial Portrait Cards) */}
               {deputies.length > 0 && (
-                <div className="space-y-3 pt-2 border-t med-soft-divider">
-                  <div className="text-center text-xs font-semibold med-text-primary">
-                    {TIER_LABELS.deputy}
+                <div className="space-y-4 pt-6 border-t med-soft-divider">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="font-serif text-lg sm:text-xl font-bold med-text-deep">
+                      {TIER_LABELS.deputy}
+                    </h3>
+                    <span className="text-xs text-slate-500 tabular-nums">
+                      {deputies.length} ท่าน
+                    </span>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {deputies.map((exec) => (
-                      <button
+                      <article
                         key={exec.id}
-                        type="button"
-                        onClick={() => setSelectedExecutive(exec)}
-                        className="rounded-xl med-soft-panel p-4 flex items-start gap-3.5 text-left hover:border-[var(--portal-surface-hover-border)] transition-all cursor-pointer"
+                        className="rounded-2xl bg-white border med-border-soft overflow-hidden flex flex-col justify-between transition-shadow hover:shadow-md"
                       >
-                        <StudentAvatar
-                          photoUrl={exec.photoUrl}
-                          studentName={exec.fullName}
-                          size="md"
-                        />
-                        <div className="min-w-0 space-y-1">
-                          <div className="text-sm font-bold med-text-deep">{exec.fullName}</div>
-                          <div className="text-xs font-semibold med-text-accent leading-snug">
-                            {exec.positionTitle}
+                        <div>
+                          <div className="w-full h-72 sm:h-80 bg-slate-100 overflow-hidden border-b border-slate-100">
+                            <ExecutivePortraitFrame
+                              photoUrl={exec.photoUrl}
+                              fullName={exec.fullName}
+                              className="w-full h-full"
+                            />
                           </div>
-                          <div className="text-[11px] text-slate-600">{exec.department}</div>
+
+                          <div className="p-6 space-y-2.5">
+                            <div className="text-xs font-medium med-text-accent">
+                              {exec.department}
+                            </div>
+                            <h4 className="font-serif text-xl font-bold med-text-deep leading-snug">
+                              {exec.fullName}
+                            </h4>
+                            <div className="text-sm font-semibold text-slate-800 leading-snug">
+                              {exec.positionTitle}
+                            </div>
+                            {exec.qualifications && (
+                              <div className="text-xs text-slate-600 flex items-start gap-1.5 pt-0.5">
+                                <GraduationCap
+                                  className="w-3.5 h-3.5 mt-0.5 med-text-primary shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>{exec.qualifications}</span>
+                              </div>
+                            )}
+                            {exec.bio && (
+                              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-1">
+                                {exec.bio}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                      </button>
+
+                        <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-200/80 flex items-center justify-between gap-3 text-xs">
+                          <div className="space-y-1 text-slate-600 min-w-0">
+                            {exec.phone && (
+                              <div className="flex items-center gap-1.5 tabular-nums">
+                                <Phone className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
+                                <span className="truncate">{exec.phone}</span>
+                              </div>
+                            )}
+                            {exec.email && (
+                              <div className="flex items-center gap-1.5 truncate">
+                                <Mail className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
+                                <span className="truncate">{exec.email}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedExecutive(exec)}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold med-text-deep bg-white border med-border-soft med-hover-soft cursor-pointer whitespace-nowrap shrink-0"
+                          >
+                            รายละเอียด
+                          </button>
+                        </div>
+                      </article>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Tier 4: Clinical Department Heads */}
+              {/* Tier 4: Clinical Department Heads (Spacious Split Portrait Cards) */}
               {deptHeads.length > 0 && (
-                <div className="space-y-3 pt-4 border-t med-soft-divider">
-                  <div className="text-center text-xs font-semibold text-slate-600">
-                    {TIER_LABELS.department_head}
+                <div className="space-y-4 pt-6 border-t med-soft-divider">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="font-serif text-lg sm:text-xl font-bold med-text-deep">
+                      {TIER_LABELS.department_head}
+                    </h3>
+                    <span className="text-xs text-slate-500 tabular-nums">
+                      {deptHeads.length} ท่าน
+                    </span>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                     {deptHeads.map((exec) => (
-                      <button
+                      <article
                         key={exec.id}
-                        type="button"
-                        onClick={() => setSelectedExecutive(exec)}
-                        className="rounded-xl bg-white border med-border-soft p-4 flex items-start gap-3 text-left hover:border-[var(--portal-surface-hover-border)] transition-colors cursor-pointer"
+                        className="rounded-2xl bg-white border med-border-soft p-5 flex flex-col justify-between gap-4 transition-shadow hover:shadow-md"
                       >
-                        <StudentAvatar
-                          photoUrl={exec.photoUrl}
-                          studentName={exec.fullName}
-                          size="sm"
-                        />
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="text-sm font-semibold text-slate-900">
-                            {exec.fullName}
+                        <div className="flex items-start gap-4 sm:gap-5">
+                          <ExecutivePortraitFrame
+                            photoUrl={exec.photoUrl}
+                            fullName={exec.fullName}
+                            className="w-28 h-36 sm:w-32 sm:h-40 rounded-xl border border-slate-200 shrink-0"
+                          />
+
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="text-xs font-medium med-text-accent">
+                              {exec.department}
+                            </div>
+                            <h4 className="font-serif text-lg font-bold med-text-deep leading-snug">
+                              {exec.fullName}
+                            </h4>
+                            <div className="text-xs sm:text-sm font-semibold text-slate-800 leading-snug">
+                              {exec.positionTitle}
+                            </div>
+                            {exec.qualifications && (
+                              <div className="text-xs text-slate-600 pt-0.5">
+                                {exec.qualifications}
+                              </div>
+                            )}
+                            {exec.bio && (
+                              <p className="text-xs text-slate-600 leading-relaxed line-clamp-3 pt-1">
+                                {exec.bio}
+                              </p>
+                            )}
                           </div>
-                          <div className="text-xs font-medium med-text-primary">
-                            {exec.positionTitle}
-                          </div>
-                          <div className="text-[11px] text-slate-500">{exec.department}</div>
                         </div>
-                      </button>
+
+                        <div className="pt-3.5 border-t border-slate-200/80 flex items-center justify-between gap-3 text-xs">
+                          <div className="space-y-0.5 text-slate-600 min-w-0">
+                            {exec.phone && (
+                              <div className="flex items-center gap-1.5 tabular-nums">
+                                <Phone className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
+                                <span className="truncate">{exec.phone}</span>
+                              </div>
+                            )}
+                            {exec.email && (
+                              <div className="flex items-center gap-1.5 truncate">
+                                <Mail className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
+                                <span className="truncate">{exec.email}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedExecutive(exec)}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold med-text-deep bg-slate-50 border med-border-soft med-hover-soft cursor-pointer whitespace-nowrap shrink-0"
+                          >
+                            รายละเอียด
+                          </button>
+                        </div>
+                      </article>
                     ))}
                   </div>
                 </div>
@@ -665,7 +913,7 @@ export function HomeInstitutionalSections({
         </section>
       )}
 
-      {/* Executive Detail Modal */}
+      {/* Executive Detail Modal (Large Editorial Portrait + Complete Profile + Prev/Next Navigation) */}
       {selectedExecutive && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
@@ -673,72 +921,118 @@ export function HomeInstitutionalSections({
           aria-modal="true"
           aria-label="รายละเอียดผู้บริหารศูนย์แพทยฯ"
         >
-          <div className="bg-white border med-border-soft rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-med-fade-up">
-            <div className="px-6 py-4 med-modal-header flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <Building2 className="w-4 h-4 med-text-accent-soft" aria-hidden="true" />
-                <span>ข้อมูลผู้บริหารศูนย์แพทยฯ</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedExecutive(null)}
-                className="p-1 text-white/75 hover:text-white rounded cursor-pointer"
-                aria-label="ปิดหน้าต่าง"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-6 space-y-4">
-              <div className="flex items-center gap-4">
-                <StudentAvatar
-                  photoUrl={selectedExecutive.photoUrl}
-                  studentName={selectedExecutive.fullName}
-                  size="xl"
-                />
-                <div className="space-y-1">
-                  <div className="text-xs font-semibold med-text-accent">
-                    {TIER_LABELS[selectedExecutive.roleTier]}
+          {(() => {
+            const orderedAll = [...executives].sort((a, b) => a.orderIndex - b.orderIndex);
+            const currentIdx = orderedAll.findIndex((e) => e.id === selectedExecutive.id);
+            const prevExec = currentIdx > 0 ? orderedAll[currentIdx - 1] : null;
+            const nextExec =
+              currentIdx >= 0 && currentIdx < orderedAll.length - 1
+                ? orderedAll[currentIdx + 1]
+                : null;
+            return (
+              <div className="bg-white border med-border-soft rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl animate-med-fade-up">
+                <div className="px-6 py-4 med-modal-header flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <Building2 className="w-4 h-4 med-text-accent-soft" aria-hidden="true" />
+                    <span>ทำเนียบผู้บริหาร · {TIER_LABELS[selectedExecutive.roleTier]}</span>
                   </div>
-                  <h3 className="text-lg font-bold med-text-deep">
-                    {selectedExecutive.fullName}
-                  </h3>
-                  <div className="text-sm font-medium text-slate-700">
-                    {selectedExecutive.positionTitle}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedExecutive(null)}
+                    className="p-1 text-white/75 hover:text-white rounded cursor-pointer"
+                    aria-label="ปิดหน้าต่าง"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="p-6 sm:p-8 flex flex-col sm:flex-row gap-6 items-start">
+                  <ExecutivePortraitFrame
+                    photoUrl={selectedExecutive.photoUrl}
+                    fullName={selectedExecutive.fullName}
+                    className="w-full sm:w-48 h-72 sm:h-64 rounded-xl border border-slate-200 shrink-0"
+                  />
+
+                  <div className="flex-1 space-y-4 min-w-0">
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-semibold med-text-accent">
+                        {TIER_LABELS[selectedExecutive.roleTier]}
+                      </div>
+                      <h3 className="font-serif text-2xl font-bold med-text-deep leading-snug">
+                        {selectedExecutive.fullName}
+                      </h3>
+                      <div className="text-sm sm:text-base font-semibold text-slate-800">
+                        {selectedExecutive.positionTitle}
+                      </div>
+                      <div className="text-xs sm:text-sm text-slate-600">
+                        {selectedExecutive.department}
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-slate-200 space-y-2.5 text-xs sm:text-sm text-slate-700">
+                      {selectedExecutive.qualifications && (
+                        <div>
+                          <div className="text-xs font-semibold med-text-deep">คุณวุฒิทางการศึกษา</div>
+                          <div className="mt-0.5">{selectedExecutive.qualifications}</div>
+                        </div>
+                      )}
+                      {selectedExecutive.bio && (
+                        <div>
+                          <div className="text-xs font-semibold med-text-deep">บทบาทและภารกิจความรับผิดชอบ</div>
+                          <p className="mt-0.5 leading-relaxed text-slate-600">
+                            {selectedExecutive.bio}
+                          </p>
+                        </div>
+                      )}
+                      {(selectedExecutive.phone || selectedExecutive.email) && (
+                        <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-x-6 gap-y-2 text-xs sm:text-sm">
+                          {selectedExecutive.phone && (
+                            <div className="inline-flex items-center gap-1.5 tabular-nums text-slate-700">
+                              <Phone className="w-4 h-4 med-text-primary shrink-0" aria-hidden="true" />
+                              <span>{selectedExecutive.phone}</span>
+                            </div>
+                          )}
+                          {selectedExecutive.email && (
+                            <a
+                              href={`mailto:${selectedExecutive.email}`}
+                              className="inline-flex items-center gap-1.5 med-text-primary hover:underline"
+                            >
+                              <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <span>{selectedExecutive.email}</span>
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="rounded-xl med-soft-panel p-4 space-y-2 text-xs sm:text-sm text-slate-700">
-                <div>
-                  <span className="font-semibold med-text-deep">หน่วยงาน/กลุ่มงาน: </span>
-                  {selectedExecutive.department}
+
+                <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 text-xs">
+                  <button
+                    type="button"
+                    disabled={!prevExec}
+                    onClick={() => prevExec && setSelectedExecutive(prevExec)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border med-border-soft text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>ท่านก่อนหน้า</span>
+                  </button>
+                  <span className="text-slate-500 tabular-nums">
+                    {currentIdx + 1} / {orderedAll.length}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!nextExec}
+                    onClick={() => nextExec && setSelectedExecutive(nextExec)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border med-border-soft text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    <span>ท่านถัดไป</span>
+                    <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
                 </div>
-                {selectedExecutive.qualifications && (
-                  <div>
-                    <span className="font-semibold med-text-deep">คุณวุฒิ: </span>
-                    {selectedExecutive.qualifications}
-                  </div>
-                )}
-                {selectedExecutive.bio && (
-                  <div>
-                    <span className="font-semibold med-text-deep">บทบาทความรับผิดชอบ: </span>
-                    {selectedExecutive.bio}
-                  </div>
-                )}
-                {selectedExecutive.phone && (
-                  <div className="tabular-nums">
-                    <span className="font-semibold med-text-deep">โทรศัพท์ภายใน: </span>
-                    {selectedExecutive.phone}
-                  </div>
-                )}
-                {selectedExecutive.email && (
-                  <div>
-                    <span className="font-semibold med-text-deep">อีเมล: </span>
-                    {selectedExecutive.email}
-                  </div>
-                )}
               </div>
-            </div>
-          </div>
+            );
+          })()}
         </div>
       )}
     </div>
