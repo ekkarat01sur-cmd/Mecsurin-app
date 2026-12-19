@@ -50,6 +50,7 @@ import { StudentAvatar } from './StudentAvatar';
 import {
   BedsideQrPayload,
   BedsideReflectionInput,
+  EvaluationFormQrPayload,
   ProcedureCheckInResult,
   ProcedureQrPayload,
   QrCheckInResult,
@@ -72,6 +73,7 @@ interface CurriculumRosterSectionProps {
   externalScanPayload?: string | null;
   onClearExternalScanPayload?: () => void;
   onOpenFacultyQrGenerator?: (kind?: 'ward' | 'procedure') => void;
+  onOpenEvaluationFormQr?: (payload: EvaluationFormQrPayload) => void;
   onProcedureQrCheckIn?: (payload: ProcedureQrPayload) => ProcedureCheckInResult | null;
   bedsideCheckIns: BedsideCheckInRecord[];
   onRecordBedsideCheckIn: (payload: BedsideQrPayload) => BedsideCheckInRecord;
@@ -136,6 +138,7 @@ export function CurriculumRosterSection({
   externalScanPayload,
   onClearExternalScanPayload,
   onOpenFacultyQrGenerator,
+  onOpenEvaluationFormQr,
   onProcedureQrCheckIn,
   bedsideCheckIns,
   onRecordBedsideCheckIn,
@@ -1889,6 +1892,7 @@ export function CurriculumRosterSection({
                 ? () => onOpenFacultyQrGenerator('ward')
                 : undefined
             }
+            onOpenEvaluationFormQr={onOpenEvaluationFormQr}
             onRecordQrCheckIn={onQrCheckIn}
             onRecordBedsideCheckIn={onRecordBedsideCheckIn}
             onRecordProcedureCheckIn={onProcedureQrCheckIn}

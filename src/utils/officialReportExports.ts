@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import QRCode from 'qrcode';
 import * as XLSX from 'xlsx';
 import {
   BedsideCheckInRecord,
@@ -13,6 +14,7 @@ import {
   StudentCourseScore,
 } from '../types/medicalSchool';
 import { COHORT_STUDENTS } from '../data/initialMedicalData';
+import { TQF_DOMAIN_LABELS } from '../data/tqf3Presets';
 import { evaluateStudentGrade } from './gradeEvaluation';
 
 const PAGE_W = 1240;
@@ -1379,4 +1381,381 @@ export async function exportStudentPortfolioPdf(params: {
 
   saveCanvasesAsPdf(pages, `SurinMEC_Portfolio_${studentId}.pdf`);
 }
+
+function loadImageFromDataUrl(dataUrl: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('ไม่สามารถสร้างภาพ QR Code ได้'));
+    img.src = dataUrl;
+  });
+}
+
+export async function exportIndividualMco3TranscriptPdf(params: {
+  studentScore: StudentCourseScore;
+  config: CourseGradingConfig;
+  generatedBy: string;
+  groupLabel?: string;
+  signOffStatus?: string;
+}) {
+  if (typeof document !== 'undefined' && 'fonts' in document) {
+    await document.fonts.ready;
+  }
+
+  const {
+    studentScore,
+    config,
+    generatedBy,
+    groupLabel,
+    signOffStatus = 'ตรวจสอบความถูกต้องตามเกณฑ์ มคอ. 3',
+  } = params;
+
+  const studentMeta = COHORT_STUDENTS.find((s) => s.studentId === studentScore.studentId);
+  const resolvedGroup = groupLabel ?? studentMeta?.group ?? 'CPIRD สุรินทร์';
+  const evalResult = evaluateStudentGrade(studentScore, config);
+
+  const refCode = `MCO3-${config.courseCode.replace(/[^A-Za-z0-9-]/g, '')}-${studentScore.studentId}`;
+  const verifyOrigin =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}${window.location.pathname}`
+      : 'https://mec-surin.hospital.local/';
+  const verifyUrl = `${verifyOrigin}?verify=${encodeURIComponent(refCode)}`;
+
+  let qrImg: HTMLImageElement | null = null;
+  try {
+    const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
+      width: 180,
+      margin: 1,
+      color: { dark: '#032C22', light: '#FFFFFF' },
+    });
+    qrImg = await loadImageFromDataUrl(qrDataUrl);
+  } catch {
+    qrImg = null;
+  }
+
+  const timestampLabel = formatThaiTimestamp();
+  const pages: HTMLCanvasElement[] = [];
+  const { canvas, ctx } = createA4Canvas();
+  pages.push(canvas);
+
+  const bannerTitle = `ใบรายงานผลการประเมินรายบุคคลตามเกณฑ์ มคอ. 3 (Individual MCO.3 Clinical Transcript)`;
+  const bannerSubtitle = `รายวิชา ${config.courseCode} ${config.courseName} (${config.credits} หน่วยกิต) · รหัสนักศึกษา ${studentScore.studentId}`;
+  let y = drawInstitutionalBanner(ctx, bannerTitle, bannerSubtitle, `Ref: ${refCode}`);
+
+  // Profile Card + Embedded Verification QR Code
+  const profileH = 148;
+  const qrBoxW = 148;
+  const infoW = CONTENT_W - qrBoxW - 18;
+
+  ctx.fillStyle = '#F8FAFC';
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 1;
+  ctx.fillRect(MARGIN_X, y, infoW, profileH);
+  ctx.strokeRect(MARGIN_X, y, infoW, profileH);
+
+  ctx.fillStyle = '#006B52';
+  ctx.font = `600 15px ${FONT_SANS}`;
+  ctx.fillText('ข้อมูลนักศึกษาและรายวิชาตามหลักสูตร มคอ. 3', MARGIN_X + 18, y + 28);
+
+  ctx.fillStyle = '#0F172A';
+  ctx.font = `700 22px ${FONT_SANS}`;
+  ctx.fillText(fitText(ctx, studentScore.studentName, infoW - 36), MARGIN_X + 18, y + 60);
+
+  ctx.fillStyle = '#334155';
+  ctx.font = `500 16px ${FONT_SANS}`;
+  ctx.fillText(
+    `รหัสนักศึกษา: ${studentScore.studentId}   ·   ชั้นปีที่ ${studentScore.yearLevel}   ·   กลุ่ม: ${resolvedGroup}`,
+    MARGIN_X + 18,
+    y + 92
+  );
+  ctx.fillStyle = '#475569';
+  ctx.font = `400 15px ${FONT_SANS}`;
+  ctx.fillText(
+    fitText(
+      ctx,
+      `สถานะรับรอง: ${signOffStatus}   ·   ลา/ขาด: ${studentScore.absenceDays} วัน   ·   เจตคติ: ${
+        studentScore.attitudeGatePassed ? 'ผ่านเกณฑ์' : 'ไม่ผ่านเกณฑ์'
+      }`,
+      infoW - 36
+    ),
+    MARGIN_X + 18,
+    y + 122
+  );
+
+  // Right QR Code verification card
+  const qrX = MARGIN_X + infoW + 18;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = '#94A3B8';
+  ctx.fillRect(qrX, y, qrBoxW, profileH);
+  ctx.strokeRect(qrX, y, qrBoxW, profileH);
+  if (qrImg) {
+    ctx.drawImage(qrImg, qrX + 22, y + 10, 104, 104);
+  }
+  ctx.fillStyle = '#032C22';
+  ctx.font = `600 12px ${FONT_MONO}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('QR VERIFY', qrX + qrBoxW / 2, y + 128);
+  ctx.fillStyle = '#64748B';
+  ctx.font = `400 11px ${FONT_MONO}`;
+  ctx.fillText(fitText(ctx, refCode, qrBoxW - 14), qrX + qrBoxW / 2, y + 142);
+  ctx.textAlign = 'left';
+
+  y += profileH + 22;
+
+  // 4 Summary Metric Boxes
+  const summaryBoxes = [
+    {
+      label: 'คะแนนรวมสุทธิ',
+      value: `${evalResult.weightedTotal.toFixed(2)}%`,
+      accent: '#032C22',
+    },
+    {
+      label: 'เกณฑ์ผ่านรายวิชา (MPL)',
+      value: `≥ ${config.mplPercent}%`,
+      accent: '#006B52',
+    },
+    {
+      label: 'ระดับคะแนน / เกรด',
+      value: evalResult.grade,
+      accent: evalResult.passed ? '#047857' : '#B91C1C',
+    },
+    {
+      label: 'สรุปผลการประเมิน',
+      value: evalResult.passed ? 'ผ่านเกณฑ์ มคอ. 3' : 'ไม่ผ่านเกณฑ์',
+      accent: evalResult.passed ? '#047857' : '#B91C1C',
+    },
+  ];
+  const gap = 14;
+  const boxW = (CONTENT_W - gap * 3) / 4;
+  const boxH = 74;
+  summaryBoxes.forEach((box, idx) => {
+    const bx = MARGIN_X + idx * (boxW + gap);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.fillRect(bx, y, boxW, boxH);
+    ctx.strokeRect(bx, y, boxW, boxH);
+    ctx.fillStyle = '#64748B';
+    ctx.font = `500 14px ${FONT_SANS}`;
+    ctx.fillText(fitText(ctx, box.label, boxW - 20), bx + 12, y + 25);
+    ctx.fillStyle = box.accent;
+    ctx.font = `700 22px ${FONT_SANS}`;
+    ctx.fillText(fitText(ctx, box.value, boxW - 20), bx + 12, y + 56);
+  });
+  y += boxH + 26;
+
+  // Build Detailed Component Breakdown Rows
+  interface Mco3ComponentRow {
+    domain: string;
+    component: string;
+    weightPct: number;
+    rawPct: number | null;
+    weightedPts: number;
+    criterion: string;
+    passedGate: boolean;
+  }
+
+  const componentRows: Mco3ComponentRow[] = [];
+
+  if (config.weights.writtenExam > 0) {
+    const raw = studentScore.writtenExam;
+    componentRows.push({
+      domain: TQF_DOMAIN_LABELS.knowledge,
+      component: 'สอบภาคทฤษฎีปลายภาค (ข้อเขียน MCQ / MEQ)',
+      weightPct: config.weights.writtenExam,
+      rawPct: raw,
+      weightedPts: raw !== null ? (raw * config.weights.writtenExam) / 100 : 0,
+      criterion: `MPL ≥ ${config.writtenMinPercent}%`,
+      passedGate: raw === null || raw >= config.writtenMinPercent,
+    });
+  }
+  if (config.weights.osce > 0) {
+    const raw = studentScore.osce;
+    componentRows.push({
+      domain: TQF_DOMAIN_LABELS.skill,
+      component: 'การประเมินภาคปฏิบัติ (OSCE / Long Case)',
+      weightPct: config.weights.osce,
+      rawPct: raw,
+      weightedPts: raw !== null ? (raw * config.weights.osce) / 100 : 0,
+      criterion: `MPL ≥ ${config.osceMinPercent}%`,
+      passedGate: raw === null || raw >= config.osceMinPercent,
+    });
+  }
+
+  const formRows: {
+    domain: string;
+    component: string;
+    weightPct: number;
+    rawPct: number | null;
+    criterion: string;
+    passedGate: boolean;
+  }[] = [
+    {
+      domain: TQF_DOMAIN_LABELS.skill,
+      component: 'Form A (OPD / Bedside Teaching Evaluation)',
+      weightPct: config.weights.formA,
+      rawPct: studentScore.formA,
+      criterion: '≥ 60%',
+      passedGate: studentScore.formA === null || studentScore.formA >= 60,
+    },
+    {
+      domain: TQF_DOMAIN_LABELS.skill,
+      component: 'Form B (SDL / OPL / Case Discussion)',
+      weightPct: config.weights.formB,
+      rawPct: studentScore.formB,
+      criterion: '≥ 60%',
+      passedGate: studentScore.formB === null || studentScore.formB >= 60,
+    },
+    {
+      domain: TQF_DOMAIN_LABELS.skill,
+      component: 'Form C (Longitudinal Ward Performance)',
+      weightPct: config.weights.formC,
+      rawPct: studentScore.formC,
+      criterion: '≥ 60%',
+      passedGate: studentScore.formC === null || studentScore.formC >= 60,
+    },
+    {
+      domain: TQF_DOMAIN_LABELS.skill,
+      component: 'Well Baby Clinic Assessment',
+      weightPct: config.weights.wellBaby,
+      rawPct: studentScore.wellBaby,
+      criterion: '≥ 60%',
+      passedGate: studentScore.wellBaby === null || studentScore.wellBaby >= 60,
+    },
+    {
+      domain: TQF_DOMAIN_LABELS.attitude,
+      component: 'Form E (แบบประเมินเจตคติและสัมพันธภาพ)',
+      weightPct: config.weights.formE,
+      rawPct: studentScore.formE,
+      criterion: `Gate ≥ ${config.formEMinPercent}%`,
+      passedGate:
+        studentScore.attitudeGatePassed &&
+        (studentScore.formE === null || studentScore.formE >= config.formEMinPercent),
+    },
+  ];
+
+  formRows.forEach((fr) => {
+    if (fr.weightPct <= 0 && fr.rawPct === null) return;
+    componentRows.push({
+      ...fr,
+      weightedPts: fr.rawPct !== null ? (fr.rawPct * fr.weightPct) / 100 : 0,
+    });
+  });
+
+  (config.customGradeGroups ?? []).forEach((grp) => {
+    const raw = studentScore.customGroupScores?.[grp.id] ?? null;
+    componentRows.push({
+      domain: grp.domainCategory
+        ? TQF_DOMAIN_LABELS[grp.domainCategory]
+        : TQF_DOMAIN_LABELS.skill,
+      component: grp.name,
+      weightPct: grp.weightPercent,
+      rawPct: raw,
+      weightedPts: raw !== null ? (raw * grp.weightPercent) / 100 : 0,
+      criterion: grp.passingCriterion || '≥ 60%',
+      passedGate: raw === null || raw >= 60,
+    });
+  });
+
+  y = drawSectionHeading(
+    ctx,
+    y,
+    'รายละเอียดองค์ประกอบคะแนนตามโครงสร้าง มคอ. 3 (Knowledge / Skills / Attitude)',
+    `รวมน้ำหนัก ${config.weights.formA + config.weights.formB + config.weights.formC + config.weights.wellBaby + config.weights.formE + config.weights.osce + config.weights.writtenExam + (config.customGradeGroups ?? []).reduce((s, g) => s + g.weightPercent, 0)}%`
+  );
+
+  const compRes = drawCompactTable(
+    ctx,
+    pages,
+    y,
+    bannerTitle,
+    bannerSubtitle,
+    `Ref: ${refCode}`,
+    [
+      { header: 'หมวด มคอ. 3', width: 155, getValue: (r) => r.domain },
+      { header: 'องค์ประกอบการประเมินผล', width: 410, getValue: (r) => r.component },
+      {
+        header: 'น้ำหนัก (%)',
+        width: 115,
+        align: 'right',
+        mono: true,
+        getValue: (r) => `${r.weightPct}%`,
+      },
+      {
+        header: 'คะแนนดิบ (%)',
+        width: 120,
+        align: 'right',
+        mono: true,
+        getValue: (r) => (r.rawPct !== null ? `${r.rawPct.toFixed(1)}%` : '-'),
+      },
+      {
+        header: 'คะแนนถ่วงน้ำหนัก',
+        width: 145,
+        align: 'right',
+        mono: true,
+        getValue: (r) => `${r.weightedPts.toFixed(2)}`,
+      },
+      {
+        header: 'เกณฑ์ขั้นต่ำ',
+        width: 151,
+        align: 'center',
+        getValue: (r) => (r.passedGate ? `${r.criterion} ✓` : `${r.criterion} !`),
+        getColor: (r) => (r.passedGate ? '#047857' : '#B91C1C'),
+      },
+    ],
+    componentRows
+  );
+
+  let finalCtx = compRes.ctx;
+  y = compRes.y;
+
+  // Determination Remarks Box
+  if (y + 230 > PAGE_H - MARGIN_BOTTOM) {
+    const next = createA4Canvas();
+    pages.push(next.canvas);
+    finalCtx = next.ctx;
+    y = drawInstitutionalBanner(
+      finalCtx,
+      bannerTitle,
+      `${bannerSubtitle} (ส่วนรับรองผล)`,
+      `Ref: ${refCode}`
+    );
+  }
+
+  finalCtx.fillStyle = evalResult.passed ? '#ECFDF5' : '#FEF2F2';
+  finalCtx.strokeStyle = evalResult.passed ? '#A7F3D0' : '#FECACA';
+  finalCtx.lineWidth = 1;
+  finalCtx.fillRect(MARGIN_X, y, CONTENT_W, 64);
+  finalCtx.strokeRect(MARGIN_X, y, CONTENT_W, 64);
+  finalCtx.fillStyle = evalResult.passed ? '#065F46' : '#991B1B';
+  finalCtx.font = `700 16px ${FONT_SANS}`;
+  finalCtx.fillText(
+    `ผลการพิจารณาตัดสินรายวิชา: ${evalResult.grade} — ${evalResult.reason}`,
+    MARGIN_X + 18,
+    y + 28
+  );
+  finalCtx.fillStyle = '#475569';
+  finalCtx.font = `400 14px ${FONT_SANS}`;
+  finalCtx.fillText(
+    `สามารถตรวจสอบความถูกต้องของเอกสารฉบับนี้ผ่านการสแกน QR Code (รหัสอ้างอิง ${refCode})`,
+    MARGIN_X + 18,
+    y + 50
+  );
+  y += 78;
+
+  drawSignatureBlock(finalCtx, y, generatedBy);
+
+  const totalPages = pages.length;
+  pages.forEach((pageCanvas, idx) => {
+    const pCtx = pageCanvas.getContext('2d');
+    if (pCtx) {
+      drawPageFooter(pCtx, idx + 1, totalPages, generatedBy, timestampLabel);
+    }
+  });
+
+  saveCanvasesAsPdf(
+    pages,
+    `SurinMEC_MCO3_Transcript_${config.courseCode}_${studentScore.studentId}.pdf`
+  );
+}
+
 

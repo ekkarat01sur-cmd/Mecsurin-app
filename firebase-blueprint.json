@@ -505,6 +505,52 @@
         }
       },
       "required": ["uid", "email", "grantedByUid", "createdAt", "updatedAt"]
+    },
+    "AcademicSyncSlice": {
+      "title": "Academic & Clinical Sync Slice",
+      "description": "Authenticated-only operational clinical and academic slices (grading configs, scores, shifts, leave requests, advising notes, feedback, skills, OSCE).",
+      "type": "object",
+      "properties": {
+        "sliceId": {
+          "type": "string",
+          "description": "Slice identifier matching the document ID.",
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "maxLength": 64
+        },
+        "payloadJson": {
+          "type": "string",
+          "description": "Serialized JSON payload under 850 KB for the operational slice.",
+          "maxLength": 850000
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the staff/admin who updated this slice.",
+          "maxLength": 128
+        },
+        "updatedByName": {
+          "type": "string",
+          "description": "Display name of the actor.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "sliceId",
+        "payloadJson",
+        "updatedByUid",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -513,6 +559,12 @@
         "$ref": "#/entities/PublicPortalSection"
       },
       "description": "Domain-partitioned public portal JSON slices under 850 KB per document."
+    },
+    "/academicSync/{sliceId}": {
+      "schema": {
+        "$ref": "#/entities/AcademicSyncSlice"
+      },
+      "description": "Role-gated clinical & academic workspace slices synced across devices in real time."
     },
     "/roomBookings/{bookingId}": {
       "schema": {

@@ -4,7 +4,7 @@
 
 - **Default Deny**: Catch-all `match /{document=**} { allow read, write: if false; }` is declared first.
 - **No Unbounded Reads on Sensitive Data**:
-  - `logbookEntries`, `pdpaConsents`, `users`, `users/{userId}/private`, and `admins` never expose `allow read, list: if true` or blanket `allow list: if isSignedIn()`.
+  - `logbookEntries`, `pdpaConsents`, `academicSync`, `users`, `users/{userId}/private`, and `admins` never expose `allow read, list: if true` or blanket `allow list: if isSignedIn()`.
   - Public readers may only read `publicPortal/{sectionId}`, `roomBookings/{bookingId}` (whose public view masks student PII), and `test/{docId}` (`get` only).
 - **Single-Doc ID Validation**:
   - Every `get`, `create`, `update`, and `delete` checks `isValidId(docId)` (`docId.size() >= 1 && docId.size() <= 128 && docId.matches('^[a-zA-Z0-9_-]+$')`). Never placed inside `allow list`.
@@ -37,3 +37,5 @@
 10. **Reopening Cancelled Booking**: Non-admin updates `/roomBookings/{id}` where `existing().status == 'ยกเลิกแล้ว'` back to `'ยืนยันการจอง'` -> **DENIED**.
 11. **Oversized Payload DoS**: Non-admin or admin attempts `publicPortal/{sectionId}` with `payloadJson.size() > 850000` -> **DENIED**.
 12. **PII Leak in User Directory Listing**: Signed-in student lists `/users` or `/pdpaConsents` of other users -> **DENIED**.
+13. **Student Reading Staff-Only Student Scores Slice**: Signed-in student gets `/academicSync/studentScores` or `/academicSync/advisingNotes` -> **DENIED** (`isStaffReviewer()` required).
+14. **Student Writing Academic Sync Slice**: Signed-in student attempts `create`/`update` on `/academicSync/gradingConfigs` -> **DENIED** (`isStaffReviewer()` required).

@@ -3,6 +3,7 @@ import {
   Camera,
   Check,
   Copy,
+  Crop,
   Download,
   FileSpreadsheet,
   HelpCircle,
@@ -44,11 +45,14 @@ import {
   issueBatchUserCredentials,
   issueUserCredential,
   loginAccount,
+  loginWithGoogleFirebaseToken,
   requestPasswordReset,
   resolvePasswordResetRequest,
   setupAdminAccount,
   updateMemberAccount,
 } from '../utils/authClient';
+import { signInWithGoogleFirebase } from '../lib/firebase';
+import { upsertUserProfileFirestore } from '../utils/firestorePortalSync';
 import {
   downloadCsvFile,
   downloadExcelHtmlFile,
@@ -60,6 +64,7 @@ import {
   sanitizeAvatarUrlInput,
 } from '../utils/imageUtils';
 import { StudentAvatar } from './StudentAvatar';
+import { PortraitCropperModal } from './PortraitCropperModal';
 
 interface AuthPortalModalProps {
   isOpen: boolean;
@@ -135,17 +140,26 @@ function MemberPhotoEditor({
 }: MemberPhotoEditorProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
 
-  const handleFileChange = async (file: File) => {
+  const handleFileChange = (file: File) => {
     setPhotoError(null);
-    try {
-      const compressed = await compressAvatarFileToDataUrl(file, 320, 0.84);
-      onChange(compressed);
-    } catch (err) {
-      setPhotoError(
-        err instanceof Error ? err.message : 'ไม่สามารถอัปโหลดรูปภาพได้'
-      );
+    if (!file.type.startsWith('image/')) {
+      setPhotoError('กรุณาเลือกไฟล์รูปภาพเท่านั้น (.jpg, .png, .webp)');
+      return;
     }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCropSrc(String(reader.result));
+    };
+    reader.onerror = () => {
+      void compressAvatarFileToDataUrl(file, 320, 0.84)
+        .then((compressed) => onChange(compressed))
+        .catch((err) =>
+          setPhotoError(err instanceof Error ? err.message : 'ไม่สามารถอัปโหลดรูปภาพได้')
+        );
+    };
+    reader.readAsDataURL(file);
   };
 
   return (
@@ -164,7 +178,7 @@ function MemberPhotoEditor({
               <span>{label}</span>
             </div>
             <div className="text-[11px] text-slate-500">
-              อัปโหลดรูปจากเครื่อง วางลิงก์ URL หรือเลือกรูปมาตรฐานด้านล่าง
+              อัปโหลดรูปและครอบภาพ ปรับซูม วาง URL หรือเลือกรูปมาตรฐาน
             </div>
           </div>
         </div>
@@ -177,7 +191,7 @@ function MemberPhotoEditor({
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file) void handleFileChange(file);
+              if (file) handleFileChange(file);
               e.target.value = '';
             }}
           />
@@ -187,8 +201,21 @@ function MemberPhotoEditor({
             className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium med-btn-primary rounded-md cursor-pointer"
           >
             <Upload className="w-3 h-3" aria-hidden="true" />
-            <span>อัปโหลดรูป</span>
+            <span>อัปโหลดและครอบภาพ</span>
           </button>
+          {photoUrl.trim() && (
+            <button
+              type="button"
+              onClick={() => {
+                setPhotoError(null);
+                setCropSrc(photoUrl);
+              }}
+              className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] font-medium med-text-deep bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer"
+            >
+              <Crop className="w-3 h-3" aria-hidden="true" />
+              <span>ปรับ/ครอบภาพ</span>
+            </button>
+          )}
           {photoUrl.trim() && (
             <button
               type="button"
@@ -246,6 +273,18 @@ function MemberPhotoEditor({
       {photoError && (
         <div className="text-[11px] font-medium text-rose-700">{photoError}</div>
       )}
+
+      <PortraitCropperModal
+        isOpen={Boolean(cropSrc)}
+        imageSrc={cropSrc}
+        title={`ปรับแต่งรูปภาพ: ${displayName || label}`}
+        defaultAspect="1:1"
+        onCancel={() => setCropSrc(null)}
+        onApply={(cropped) => {
+          onChange(cropped);
+          setCropSrc(null);
+        }}
+      />
     </div>
   );
 }
@@ -277,6 +316,7 @@ export function AuthPortalModal({
   const [roleQuickFilter, setRoleQuickFilter] = useState<'all' | UserRole>('all');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   // Forgot password form
   const [forgotUsername, setForgotUsername] = useState('');
@@ -486,6 +526,34 @@ export function AuthPortalModal({
       setLoginError('เกิดข้อผิดพลาดในการเข้าสู่ระบบ');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleGoogleSsoLogin = async () => {
+    setLoginError(null);
+    setGoogleLoading(true);
+    try {
+      const fbUser = await signInWithGoogleFirebase();
+      if (!fbUser) {
+        setLoginError('ยกเลิกการเข้าสู่ระบบด้วย Google หรือเบราว์เซอร์บล็อกหน้าต่างป๊อปอัป');
+        return;
+      }
+      const idToken = await fbUser.getIdToken();
+      const res = await loginWithGoogleFirebaseToken(idToken);
+      if (!res.ok || !res.token || !res.user) {
+        setLoginError(
+          res.error ??
+            'ไม่พบอีเมล Google นี้ในทำเนียบสมาชิก ศศค. กรุณาให้แอดมินผูกอีเมลในข้อมูลสมาชิกก่อน'
+        );
+        return;
+      }
+      void upsertUserProfileFirestore(res.user);
+      onAuthenticated(res.token, res.user);
+      onClose();
+    } catch {
+      setLoginError('ไม่สามารถยืนยันตัวตนผ่าน Google Account ได้ในขณะนี้');
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -1386,10 +1454,49 @@ export function AuthPortalModal({
 
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || googleLoading}
                     className="w-full py-2.5 text-sm font-medium med-btn-primary rounded-lg cursor-pointer disabled:opacity-60"
                   >
                     {submitting ? 'กำลังตรวจสอบ...' : 'เข้าสู่ระบบ'}
+                  </button>
+
+                  <div className="relative flex items-center py-0.5">
+                    <div className="flex-grow border-t border-slate-200" />
+                    <span className="shrink-0 mx-2.5 text-[11px] font-medium text-slate-400">
+                      หรือเชื่อมโยงสิทธิ์ด้วย Google SSO
+                    </span>
+                    <div className="flex-grow border-t border-slate-200" />
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={submitting || googleLoading}
+                    onClick={() => void handleGoogleSsoLogin()}
+                    className="w-full py-2.5 px-3 text-xs sm:text-sm font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
+                  >
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="#4285F4"
+                        d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97Z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                      />
+                    </svg>
+                    <span className="whitespace-nowrap">
+                      {googleLoading
+                        ? 'กำลังยืนยัน Google Account...'
+                        : 'เข้าสู่ระบบด้วย Google Account (SSO)'}
+                    </span>
                   </button>
 
                   <div className="pt-1 flex items-center justify-between text-xs">

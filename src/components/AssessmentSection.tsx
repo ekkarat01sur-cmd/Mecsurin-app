@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Download,
+  FileText,
   GraduationCap,
   QrCode,
   XCircle,
@@ -31,11 +32,17 @@ import {
   StudentPhotoMap,
   UserRole,
 } from '../types/medicalSchool';
-import { exportStudentPortfolioPdf } from '../utils/officialReportExports';
+import {
+  exportIndividualMco3TranscriptPdf,
+  exportStudentPortfolioPdf,
+} from '../utils/officialReportExports';
 import { COHORT_STUDENTS } from '../data/initialMedicalData';
 import { AuditAndSignOffPanel } from './AuditAndSignOffPanel';
 import { CourseEvaluationConfigPanel } from './CourseEvaluationConfigPanel';
-import { EarlyWarningAdvisingPanel } from './EarlyWarningAdvisingPanel';
+import {
+  EarlyWarningAdvisingPanel,
+  type StudentRiskSummary,
+} from './EarlyWarningAdvisingPanel';
 import { FacultyEvaluationForms } from './FacultyEvaluationForms';
 import { evaluateStudentGrade, MplGradingStudio } from './MplGradingStudio';
 import { PreceptorFeedbackPanel } from './PreceptorFeedbackPanel';
@@ -85,6 +92,18 @@ interface AssessmentSectionProps {
     note: Omit<AcademicAdvisingNote, 'id' | 'createdAtIso' | 'createdAtLabel'>
   ) => void;
   onUpdateAdvisingStatus?: (id: string, status: AcademicAdvisingNote['status']) => void;
+  onSendEarlyWarningAlert?: (summary: StudentRiskSummary) => Promise<void> | void;
+  externalDeepLink?: {
+    subtab?: string;
+    course?: string;
+    form?: string;
+    year?: AcademicYearLevel;
+    group?: string;
+    ward?: string;
+    studentId?: string;
+    nonce?: number;
+  } | null;
+  onOpenPaperQrScanner?: () => void;
   onOpenVerifyCertificate?: () => void;
   onNotify?: (msg: string) => void;
 }
@@ -151,6 +170,9 @@ export function AssessmentSection({
   advisingNotes = [],
   onAddAdvisingNote,
   onUpdateAdvisingStatus,
+  onSendEarlyWarningAlert,
+  externalDeepLink,
+  onOpenPaperQrScanner,
   onOpenVerifyCertificate,
   onNotify,
 }: AssessmentSectionProps) {
@@ -169,15 +191,30 @@ export function AssessmentSection({
       year: yr === '4' || yr === '5' || yr === '6' ? (yr as AcademicYearLevel) : undefined,
       group: params.get('group') ?? undefined,
       ward: params.get('ward') ?? undefined,
+      studentId: params.get('studentId') ?? undefined,
     };
   })();
 
+  const resolvedDeepLink = externalDeepLink ?? initialDeepLink;
+
   const [subTab, setSubTab] = useState<AssessmentSubTab>(() => {
-    if (initialDeepLink.subtab === 'forms' || initialDeepLink.form) {
+    if (resolvedDeepLink.subtab === 'preceptor_feedback') {
+      return 'preceptor_feedback';
+    }
+    if (resolvedDeepLink.subtab === 'forms' || resolvedDeepLink.form) {
       return 'forms';
     }
     return role === 'student' ? 'my_grades' : role === 'course_officer' ? 'course_blueprint' : 'forms';
   });
+
+  useEffect(() => {
+    if (!externalDeepLink) return;
+    if (externalDeepLink.subtab === 'preceptor_feedback') {
+      setSubTab('preceptor_feedback');
+    } else if (externalDeepLink.subtab === 'forms' || externalDeepLink.form) {
+      setSubTab('forms');
+    }
+  }, [externalDeepLink?.nonce]);
 
   useEffect(() => {
     if (role === 'student') {
@@ -426,6 +463,7 @@ export function AssessmentSection({
                     <th className="py-3 px-3 text-right">รวมสุทธิ / MPL</th>
                     <th className="py-3 px-3 text-center">เกรด</th>
                     <th className="py-3 px-4">สถานะ</th>
+                    <th className="py-3 px-3 text-center whitespace-nowrap">ใบรายงาน มคอ.3</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 text-sm">
@@ -499,6 +537,26 @@ export function AssessmentSection({
                               {res.reason}
                             </span>
                           )}
+                        </td>
+                        <td className="py-3.5 px-3 text-center">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await exportIndividualMco3TranscriptPdf({
+                                studentScore: myRow,
+                                config: cfg,
+                                generatedBy: authenticatedDisplayName || resolvedStudentName,
+                                groupLabel: activeStudent.group,
+                              });
+                              onNotify?.(
+                                `ส่งออกใบรายงานผล มคอ.3 รายวิชา ${cfg.courseCode} เรียบร้อยแล้ว`
+                              );
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium med-soft-chip border hover:opacity-90 rounded-md cursor-pointer whitespace-nowrap shrink-0"
+                          >
+                            <FileText className="w-3 h-3" aria-hidden="true" />
+                            <span>PDF มคอ.3</span>
+                          </button>
                         </td>
                       </tr>
                     );
@@ -599,11 +657,13 @@ export function AssessmentSection({
           courses={gradingConfigs}
           submissions={facultySubmissions}
           onSubmitBatchForms={onSubmitBatchForms}
-          initialCourseCode={initialDeepLink.course}
-          initialFormId={initialDeepLink.form}
-          initialYear={initialDeepLink.year}
-          initialGroup={initialDeepLink.group}
-          initialWard={initialDeepLink.ward}
+          initialCourseCode={resolvedDeepLink.course}
+          initialFormId={resolvedDeepLink.form}
+          initialYear={resolvedDeepLink.year}
+          initialGroup={resolvedDeepLink.group}
+          initialWard={resolvedDeepLink.ward}
+          initialStudentId={resolvedDeepLink.studentId}
+          onOpenPaperQrScanner={onOpenPaperQrScanner}
           onNotify={onNotify}
         />
       )}
@@ -1036,6 +1096,7 @@ export function AssessmentSection({
           advisingNotes={advisingNotes}
           onAddAdvisingNote={onAddAdvisingNote}
           onUpdateAdvisingStatus={onUpdateAdvisingStatus}
+          onSendEarlyWarningAlert={onSendEarlyWarningAlert}
         />
       )}
 

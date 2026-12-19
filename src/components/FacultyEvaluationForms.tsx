@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Lock,
   QrCode,
+  ScanLine,
   ShieldCheck,
 } from 'lucide-react';
 import {
@@ -48,6 +49,8 @@ interface FacultyEvaluationFormsProps {
   initialYear?: AcademicYearLevel;
   initialGroup?: string;
   initialWard?: string;
+  initialStudentId?: string;
+  onOpenPaperQrScanner?: () => void;
   onNotify?: (msg: string) => void;
 }
 
@@ -212,6 +215,8 @@ export function FacultyEvaluationForms({
   initialYear,
   initialGroup,
   initialWard,
+  initialStudentId,
+  onOpenPaperQrScanner,
   onNotify,
 }: FacultyEvaluationFormsProps) {
   const availableCourses = useMemo(() => {
@@ -269,6 +274,45 @@ export function FacultyEvaluationForms({
   const [rotationEndDate, setRotationEndDate] = useState('2026-11-29');
   const [showRubricGuide, setShowRubricGuide] = useState(false);
   const [paperExportOpen, setPaperExportOpen] = useState(false);
+  const [highlightedStudentId, setHighlightedStudentId] = useState<string | null>(
+    initialStudentId ?? null
+  );
+
+  // Sync incoming deep-link props (from URL or in-app QR paper-form scanner)
+  useEffect(() => {
+    if (initialCourseCode && availableCourses.some((c) => c.courseCode === initialCourseCode)) {
+      setSelectedCourseCode(initialCourseCode);
+    }
+    if (initialFormId) {
+      setSelectedForm(initialFormId);
+    }
+    if (initialYear) {
+      setSelectedYear(initialYear);
+    }
+    if (initialGroup) {
+      setSelectedGroup(initialGroup);
+    }
+    if (initialWard) {
+      const targetCourse =
+        availableCourses.find((c) => c.courseCode === (initialCourseCode ?? selectedCourseCode)) ??
+        selectedCourse;
+      if (targetCourse.subrotations?.includes(initialWard)) {
+        setWardOrUnit(initialWard);
+        setCustomWardText('');
+      } else {
+        setWardOrUnit('__custom__');
+        setCustomWardText(initialWard);
+      }
+    }
+    setHighlightedStudentId(initialStudentId ?? null);
+  }, [
+    initialCourseCode,
+    initialFormId,
+    initialYear,
+    initialGroup,
+    initialWard,
+    initialStudentId,
+  ]);
 
   // Sync course selection when scoped courses change
   useEffect(() => {
@@ -952,6 +996,16 @@ export function FacultyEvaluationForms({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+            {onOpenPaperQrScanner && (
+              <button
+                type="button"
+                onClick={onOpenPaperQrScanner}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-emerald-900 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <ScanLine className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>สแกน QR แบบฟอร์ม</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setPaperExportOpen(true)}
@@ -1043,6 +1097,26 @@ export function FacultyEvaluationForms({
                 </ul>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Highlighted Student Banner from Paper QR Scan */}
+        {highlightedStudentId && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-emerald-50 border border-emerald-300 rounded-xl text-xs text-emerald-950">
+            <div className="flex items-center gap-2">
+              <QrCode className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+              <span>
+                สแกนพบแบบประเมินกระดาษสำหรับรหัสนักศึกษา{' '}
+                <strong className="font-mono tabular-nums">{highlightedStudentId}</strong> — ไฮไลท์แถวรายชื่อไว้ด้านล่างแล้ว
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setHighlightedStudentId(null)}
+              className="text-emerald-800 hover:underline font-medium cursor-pointer"
+            >
+              ล้างไฮไลท์
+            </button>
           </div>
         )}
 
@@ -1186,11 +1260,23 @@ export function FacultyEvaluationForms({
               <tbody className="divide-y divide-slate-200 text-xs">
                 {targetStudents.map((student) => {
                   const summary = computeStudentSummary(student);
+                  const isHighlighted = highlightedStudentId === student.studentId;
 
                   return (
-                    <tr key={student.studentId} className="hover:bg-slate-50/70">
+                    <tr
+                      key={student.studentId}
+                      className={
+                        isHighlighted
+                          ? 'bg-emerald-50/70 ring-1 ring-inset ring-emerald-400'
+                          : 'hover:bg-slate-50/70'
+                      }
+                    >
                       {/* Sticky Left Student Identity */}
-                      <td className="py-3 px-3 sticky left-0 z-10 bg-white border-r border-slate-200">
+                      <td
+                        className={`py-3 px-3 sticky left-0 z-10 border-r border-slate-200 ${
+                          isHighlighted ? 'bg-emerald-50' : 'bg-white'
+                        }`}
+                      >
                         <div className="flex items-center gap-2.5">
                           <StudentAvatar
                             studentId={student.studentId}
@@ -1199,8 +1285,13 @@ export function FacultyEvaluationForms({
                             size="xs"
                           />
                           <div>
-                            <div className="font-semibold text-slate-900 whitespace-nowrap">
-                              {student.studentName}
+                            <div className="font-semibold text-slate-900 whitespace-nowrap flex items-center gap-1.5">
+                              <span>{student.studentName}</span>
+                              {isHighlighted && (
+                                <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded">
+                                  QR Target
+                                </span>
+                              )}
                             </div>
                             <div className="text-[11px] font-mono text-slate-500 tabular-nums">
                               {student.studentId} · ปี {student.yearLevel} · {student.group}

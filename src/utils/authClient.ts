@@ -641,6 +641,39 @@ export async function loginAccount(
   };
 }
 
+export async function loginWithGoogleFirebaseToken(
+  idToken: string
+): Promise<{ ok: boolean; token?: string; user?: AuthUserProfile; error?: string }> {
+  const cleanIdToken = idToken.trim();
+  if (!cleanIdToken) {
+    return { ok: false, error: 'ไม่พบโทเคนยืนยันตัวตนจาก Google' };
+  }
+
+  const serverRes = await tryServerFetch('/api/auth/google-sso', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken: cleanIdToken }),
+  });
+
+  if (serverRes.available && serverRes.data) {
+    const ok =
+      serverRes.status >= 200 &&
+      serverRes.status < 300 &&
+      Boolean(serverRes.data.token && serverRes.data.user);
+    return {
+      ok,
+      token: serverRes.data.token as string | undefined,
+      user: serverRes.data.user as AuthUserProfile | undefined,
+      error: serverRes.data.error as string | undefined,
+    };
+  }
+
+  return {
+    ok: false,
+    error: 'ระบบตรวจสอบสิทธิ์ Google SSO ต้องการการเชื่อมต่อกับเซิร์ฟเวอร์พอร์ทัล',
+  };
+}
+
 export async function logoutAccount(token: string | null): Promise<void> {
   if (!token) return;
   if (token.startsWith('static.') || authTransportMode === 'static') {

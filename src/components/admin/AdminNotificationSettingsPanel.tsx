@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { NotificationChannelSettings } from '../../types/medicalSchool';
 import {
+  dispatchClinicalAlertNotification,
   fetchNotificationChannelStatus,
   NotificationChannelServerStatus,
   RoomBookingDispatchResult,
@@ -190,6 +191,35 @@ export function AdminNotificationSettingsPanel({
     }
   };
 
+  const handleSendClinicalTest = async () => {
+    setTestingSend(true);
+    const cleaned: NotificationChannelSettings = {
+      ...draft,
+      approverEmails: (draft.approverEmails ?? '').trim(),
+      lineGroupName:
+        (draft.lineGroupName ?? '').trim() || 'LINE กลุ่มประสานงานห้องประชุม ศศค.',
+      lineGroupTargetId: (draft.lineGroupTargetId ?? '').trim(),
+      lineWebhookUrl: (draft.lineWebhookUrl ?? '').trim(),
+      webhookUrl: (draft.webhookUrl ?? '').trim(),
+      messageHeaderPrefix: (draft.messageHeaderPrefix ?? '').trim(),
+      messageFooterNote: (draft.messageFooterNote ?? '').trim(),
+    };
+    onSaveSettings(cleaned);
+    const res = await dispatchClinicalAlertNotification(authToken, cleaned, {
+      eventType: 'early_warning',
+      title: 'ทดสอบส่งสัญญาณแจ้งเตือนทางคลินิกและวิชาการ (LINE + Email)',
+      message:
+        'ระบบทดสอบการแจ้งเตือนเหตุการณ์ E-Logbook / ใบลา-แลกเวร / Early Warning / OSCE ประจำศูนย์แพทยฯ รพ.สุรินทร์',
+      referenceId: 'test-clinical-alert',
+    });
+    setTestingSend(false);
+    if (res.ok) {
+      onNotify(`ผลทดสอบแจ้งเตือนคลินิก: ${res.summaryLabel ?? 'ดำเนินการเรียบร้อยแล้ว'}`);
+    } else {
+      onNotify('ไม่สามารถส่งแจ้งเตือนทดสอบไปยังเซิร์ฟเวอร์ได้');
+    }
+  };
+
   const handleCopyScript = async () => {
     try {
       await navigator.clipboard.writeText(APPS_SCRIPT_TEMPLATE);
@@ -354,6 +384,99 @@ export function AdminNotificationSettingsPanel({
               />
             </label>
           </div>
+        </div>
+      </div>
+
+      {/* 1B. Clinical & Academic Event Triggers */}
+      <div className="bg-white border med-border-soft rounded-xl p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-semibold med-text-deep">
+              1ข. เหตุการณ์ทางคลินิกและวิชาการ (E-Logbook · ใบลา/แลกเวร · Early Warning · OSCE)
+            </h4>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              ส่งแจ้งเตือนเข้า LINE กลุ่มและ Email อาจารย์/แอดมินโดยอัตโนมัติตามช่องทางเดียวกัน
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={testingSend}
+            onClick={() => void handleSendClinicalTest()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold med-soft-chip border hover:opacity-90 rounded-lg cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+          >
+            <Send className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>ทดสอบส่งแจ้งเตือนคลินิก</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <label className="flex items-start justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white transition-colors cursor-pointer">
+            <div>
+              <div className="font-semibold text-slate-900">บันทึกและตรวจรับรอง E-Logbook</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                แจ้งเตือนเมื่อนักศึกษาส่งเคสใหม่หรืออาจารย์แพทย์รับรอง/ส่งกลับแก้ไข E-Logbook
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={draft.notifyOnLogbookReview !== false}
+              onChange={(e) =>
+                setDraft({ ...draft, notifyOnLogbookReview: e.target.checked })
+              }
+              className="w-4 h-4 mt-0.5 med-accent-input shrink-0"
+            />
+          </label>
+
+          <label className="flex items-start justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white transition-colors cursor-pointer">
+            <div>
+              <div className="font-semibold text-slate-900">ใบลาปฏิบัติงาน & การขอแลกเวร</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                แจ้งเตือนเมื่อนักศึกษายื่นใบลา/ขอแลกเวร และเมื่ออาจารย์หรือแอดมินพิจารณาอนุมัติ
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={draft.notifyOnLeaveOrSwap !== false}
+              onChange={(e) =>
+                setDraft({ ...draft, notifyOnLeaveOrSwap: e.target.checked })
+              }
+              className="w-4 h-4 mt-0.5 med-accent-input shrink-0"
+            />
+          </label>
+
+          <label className="flex items-start justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white transition-colors cursor-pointer">
+            <div>
+              <div className="font-semibold text-slate-900">สัญญาณเตือน Early Warning & ที่ปรึกษา</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                แจ้งเตือนอาจารย์ที่ปรึกษาเมื่อบันทึกแผนติดตามนักศึกษาที่คะแนนต่ำกว่าเกณฑ์ MPL
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={draft.notifyOnEarlyWarning !== false}
+              onChange={(e) =>
+                setDraft({ ...draft, notifyOnEarlyWarning: e.target.checked })
+              }
+              className="w-4 h-4 mt-0.5 med-accent-input shrink-0"
+            />
+          </label>
+
+          <label className="flex items-start justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white transition-colors cursor-pointer">
+            <div>
+              <div className="font-semibold text-slate-900">ประเมินผล OSCE / EPA & ลงนามเกรด</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                แจ้งเตือนเมื่อมีการบันทึกผลสอบ OSCE หรือประธานศูนย์ฯ ลงนามรับรองเกรดรายวิชา
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={draft.notifyOnOsceExam !== false}
+              onChange={(e) =>
+                setDraft({ ...draft, notifyOnOsceExam: e.target.checked })
+              }
+              className="w-4 h-4 mt-0.5 med-accent-input shrink-0"
+            />
+          </label>
         </div>
       </div>
 

@@ -179,20 +179,34 @@ export async function dispatchTestNotificationWebhook(
   }
 }
 
+export type ClinicalAlertEventType =
+  | 'room_booking'
+  | 'shift_swap'
+  | 'logbook_review'
+  | 'osce_alert'
+  | 'early_warning';
+
 export async function dispatchEventNotificationWebhook(
   token: string | null,
   payload: {
-    webhookUrl: string;
-    eventType: 'room_booking' | 'shift_swap' | 'logbook_review' | 'osce_alert';
+    webhookUrl?: string;
+    lineWebhookUrl?: string;
+    lineGroupName?: string;
+    lineGroupTargetId?: string;
+    approverEmails?: string;
+    recipientEmails?: string[];
+    sendEmail?: boolean;
+    sendLine?: boolean;
+    customHeaderPrefix?: string;
+    customFooterNote?: string;
+    eventType: ClinicalAlertEventType;
     title: string;
     message: string;
+    referenceId?: string;
   }
-): Promise<boolean> {
+): Promise<{ ok: boolean; emailStatus?: string; lineStatus?: string; summaryLabel?: string }> {
   if (!token || token.startsWith('local.') || token.startsWith('static.')) {
-    return false;
-  }
-  if (!payload.webhookUrl || !payload.webhookUrl.startsWith('https://')) {
-    return false;
+    return { ok: false };
   }
   try {
     const res = await fetch(`${getApiBase()}/api/notifications/dispatch`, {
@@ -203,10 +217,57 @@ export async function dispatchEventNotificationWebhook(
       },
       body: JSON.stringify(payload),
     });
-    return res.ok;
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data) return { ok: false };
+    return {
+      ok: Boolean(data.ok),
+      emailStatus: typeof data.emailStatus === 'string' ? data.emailStatus : undefined,
+      lineStatus: typeof data.lineStatus === 'string' ? data.lineStatus : undefined,
+      summaryLabel: typeof data.summaryLabel === 'string' ? data.summaryLabel : undefined,
+    };
   } catch {
-    return false;
+    return { ok: false };
   }
+}
+
+export async function dispatchClinicalAlertNotification(
+  token: string | null,
+  settings: {
+    webhookEnabled?: boolean;
+    webhookUrl?: string;
+    enableEmailNotifications?: boolean;
+    approverEmails?: string;
+    lineNotifyEnabled?: boolean;
+    lineWebhookUrl?: string;
+    lineGroupName?: string;
+    lineGroupTargetId?: string;
+    messageHeaderPrefix?: string;
+    messageFooterNote?: string;
+  },
+  alert: {
+    eventType: ClinicalAlertEventType;
+    title: string;
+    message: string;
+    referenceId?: string;
+    recipientEmails?: string[];
+  }
+): Promise<{ ok: boolean; emailStatus?: string; lineStatus?: string; summaryLabel?: string }> {
+  return dispatchEventNotificationWebhook(token, {
+    eventType: alert.eventType,
+    title: alert.title,
+    message: alert.message,
+    referenceId: alert.referenceId,
+    recipientEmails: alert.recipientEmails,
+    approverEmails: settings.approverEmails,
+    webhookUrl: settings.webhookEnabled ? settings.webhookUrl : undefined,
+    lineWebhookUrl: settings.lineNotifyEnabled ? settings.lineWebhookUrl : undefined,
+    lineGroupName: settings.lineGroupName,
+    lineGroupTargetId: settings.lineGroupTargetId,
+    sendEmail: settings.enableEmailNotifications !== false,
+    sendLine: settings.lineNotifyEnabled !== false,
+    customHeaderPrefix: settings.messageHeaderPrefix,
+    customFooterNote: settings.messageFooterNote,
+  });
 }
 
 export interface RoomBookingDispatchPayload {

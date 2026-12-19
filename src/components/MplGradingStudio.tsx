@@ -30,6 +30,7 @@ import { TQF_DOMAIN_LABELS } from '../data/tqf3Presets';
 import {
   exportGradeReportExcel,
   exportGradeReportPdf,
+  exportIndividualMco3TranscriptPdf,
 } from '../utils/officialReportExports';
 import { OfficialReportPreviewModal } from './OfficialReportPreviewModal';
 import { StudentAvatar } from './StudentAvatar';
@@ -94,6 +95,7 @@ export function MplGradingStudio({
   const [angoffHardRatio, setAngoffHardRatio] = useState(20);
   const [reportPreviewOpen, setReportPreviewOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [exportingMco3StudentId, setExportingMco3StudentId] = useState<string | null>(null);
   const [showTqf3Table, setShowTqf3Table] = useState(true);
 
   const config =
@@ -774,6 +776,7 @@ export function MplGradingStudio({
                 <th className="py-3 px-3 text-right tabular-nums">รวมสุทธิ</th>
                 <th className="py-3 px-3 text-center">เกรด MPL</th>
                 <th className="py-3 px-4">ผลการพิจารณา</th>
+                <th className="py-3 px-3 text-center whitespace-nowrap">เอกสาร มคอ.3</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 text-sm">
@@ -916,6 +919,32 @@ export function MplGradingStudio({
                           {res.reason}
                         </span>
                       )}
+                    </td>
+                    <td className="py-3.5 px-3 text-center">
+                      <button
+                        type="button"
+                        disabled={exportingMco3StudentId === sc.studentId}
+                        onClick={() => {
+                          setExportingMco3StudentId(sc.studentId);
+                          void exportIndividualMco3TranscriptPdf({
+                            studentScore: sc,
+                            config,
+                            generatedBy: currentUserName,
+                          })
+                            .then(() => {
+                              onNotify?.(
+                                `ออกใบรายงานผล มคอ.3 (${config.courseCode} · ${sc.studentId}) เรียบร้อยแล้ว`
+                              );
+                            })
+                            .finally(() => setExportingMco3StudentId(null));
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium med-soft-chip border hover:opacity-90 rounded-md cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+                      >
+                        <FileText className="w-3 h-3" aria-hidden="true" />
+                        <span>
+                          {exportingMco3StudentId === sc.studentId ? 'กำลังออก...' : 'PDF มคอ.3'}
+                        </span>
+                      </button>
                     </td>
                   </tr>
                 );

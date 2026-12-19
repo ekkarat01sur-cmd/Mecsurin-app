@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import {
   Camera,
   Check,
+  Crop,
   Download,
   FileSpreadsheet,
   Paperclip,
@@ -31,6 +32,7 @@ import {
 } from '../../utils/imageUtils';
 import { ResilientImage } from '../ResilientImage';
 import { StudentAvatar } from '../StudentAvatar';
+import { CropAspectPreset, PortraitCropperModal } from '../PortraitCropperModal';
 import { CsvImportModal } from './CsvImportModal';
 
 export type CrudFieldType =
@@ -143,6 +145,12 @@ export function AdminEntityCrudList<T>({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [csvModalOpen, setCsvModalOpen] = useState(false);
+  const [cropTarget, setCropTarget] = useState<{
+    fieldKey: string;
+    imageSrc: string;
+    aspect: CropAspectPreset;
+    label: string;
+  } | null>(null);
   const imageFileInputRef = useRef<HTMLInputElement | null>(null);
   const csvConfig = csvImportPreset ? CSV_ENTITY_CONFIGS[csvImportPreset] : undefined;
 
@@ -573,23 +581,38 @@ export function AdminEntityCrudList<T>({
                             type="file"
                             accept="image/png,image/jpeg,image/webp"
                             className="hidden"
-                            onChange={async (e) => {
+                            onChange={(e) => {
                               const file = e.target.files?.[0];
                               e.target.value = '';
                               if (!file) return;
-                              try {
-                                setFormError(null);
-                                const compressed = await compressAvatarFileToDataUrl(
-                                  file,
-                                  isCover ? 960 : 320,
-                                  0.84
-                                );
-                                setDraft((prev) => ({ ...prev, [field.key]: compressed }));
-                              } catch (err) {
-                                setFormError(
-                                  err instanceof Error ? err.message : 'ไม่สามารถอัปโหลดรูปภาพได้'
-                                );
+                              if (!file.type.startsWith('image/')) {
+                                setFormError('กรุณาเลือกไฟล์รูปภาพเท่านั้น (.jpg, .png, .webp)');
+                                return;
                               }
+                              setFormError(null);
+                              const reader = new FileReader();
+                              reader.onload = () => {
+                                setCropTarget({
+                                  fieldKey: field.key,
+                                  imageSrc: String(reader.result),
+                                  aspect: isCover ? '16:9' : '3:4',
+                                  label: field.label,
+                                });
+                              };
+                              reader.onerror = () => {
+                                void compressAvatarFileToDataUrl(file, isCover ? 960 : 320, 0.84)
+                                  .then((compressed) =>
+                                    setDraft((prev) => ({ ...prev, [field.key]: compressed }))
+                                  )
+                                  .catch((err) =>
+                                    setFormError(
+                                      err instanceof Error
+                                        ? err.message
+                                        : 'ไม่สามารถอัปโหลดรูปภาพได้'
+                                    )
+                                  );
+                              };
+                              reader.readAsDataURL(file);
                             }}
                           />
                           <button
@@ -598,8 +621,25 @@ export function AdminEntityCrudList<T>({
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium med-btn-primary rounded-md cursor-pointer"
                           >
                             <Upload className="w-3 h-3" aria-hidden="true" />
-                            <span>อัปโหลดรูป</span>
+                            <span>อัปโหลดและครอบภาพ</span>
                           </button>
+                          {currentUrl.trim() && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCropTarget({
+                                  fieldKey: field.key,
+                                  imageSrc: currentUrl,
+                                  aspect: isCover ? '16:9' : '3:4',
+                                  label: field.label,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] font-medium med-text-deep bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer"
+                            >
+                              <Crop className="w-3 h-3" aria-hidden="true" />
+                              <span>ปรับ/ครอบภาพ</span>
+                            </button>
+                          )}
                           {currentUrl.trim() && (
                             <button
                               type="button"
@@ -982,6 +1022,20 @@ export function AdminEntityCrudList<T>({
           onNotify={onNotify}
         />
       )}
+
+      <PortraitCropperModal
+        isOpen={Boolean(cropTarget)}
+        imageSrc={cropTarget?.imageSrc ?? null}
+        title={cropTarget ? `ปรับแต่งรูปภาพ: ${cropTarget.label}` : undefined}
+        defaultAspect={cropTarget?.aspect ?? '3:4'}
+        onCancel={() => setCropTarget(null)}
+        onApply={(croppedDataUrl) => {
+          if (cropTarget) {
+            setDraft((prev) => ({ ...prev, [cropTarget.fieldKey]: croppedDataUrl }));
+          }
+          setCropTarget(null);
+        }}
+      />
     </div>
   );
 }

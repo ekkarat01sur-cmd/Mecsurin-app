@@ -44,10 +44,23 @@ export interface BedsideQrPayload {
   supervisingStaff: string;
 }
 
+export interface EvaluationFormQrPayload {
+  system: 'SURIN_MEC';
+  type: 'EVALUATION_FORM';
+  courseCode: string;
+  formId: string;
+  yearLevel?: string;
+  group?: string;
+  ward?: string;
+  studentId?: string;
+  refCode?: string;
+}
+
 export type AnyClinicQrPayload =
   | WardQrPayload
   | ProcedureQrPayload
-  | BedsideQrPayload;
+  | BedsideQrPayload
+  | EvaluationFormQrPayload;
 
 export function generateUniqueQrCode(prefix: 'WARD' | 'PROC'): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -115,9 +128,45 @@ export function parseClinicQrData(rawText: string): AnyClinicQrPayload | null {
       const parsed = JSON.parse(trimmed) as Partial<
         Omit<WardQrPayload, 'type'> &
           Omit<ProcedureQrPayload, 'type'> &
-          Omit<BedsideQrPayload, 'type'> & { type: string }
+          Omit<BedsideQrPayload, 'type'> &
+          Omit<EvaluationFormQrPayload, 'type'> & { type: string }
       >;
       if (parsed.system !== 'SURIN_MEC') return null;
+
+      if (
+        parsed.type === 'EVALUATION_FORM' &&
+        typeof parsed.courseCode === 'string' &&
+        typeof parsed.formId === 'string' &&
+        parsed.courseCode.trim().length > 0 &&
+        parsed.formId.trim().length > 0
+      ) {
+        return {
+          system: 'SURIN_MEC',
+          type: 'EVALUATION_FORM',
+          courseCode: parsed.courseCode.trim(),
+          formId: parsed.formId.trim(),
+          yearLevel:
+            typeof parsed.yearLevel === 'string' && parsed.yearLevel.trim()
+              ? parsed.yearLevel.trim()
+              : undefined,
+          group:
+            typeof parsed.group === 'string' && parsed.group.trim()
+              ? parsed.group.trim()
+              : undefined,
+          ward:
+            typeof parsed.ward === 'string' && parsed.ward.trim()
+              ? parsed.ward.trim()
+              : undefined,
+          studentId:
+            typeof parsed.studentId === 'string' && parsed.studentId.trim()
+              ? parsed.studentId.trim()
+              : undefined,
+          refCode:
+            typeof parsed.refCode === 'string' && parsed.refCode.trim()
+              ? parsed.refCode.trim()
+              : undefined,
+        };
+      }
 
       if (
         parsed.type === 'PROCEDURE_CHECKIN' &&
@@ -290,6 +339,41 @@ export function parseClinicQrData(rawText: string): AnyClinicQrPayload | null {
         icd10: parts[9] || 'Z00.0',
         supervisingStaff: parts[10] || 'อาจารย์แพทย์ประจำหอผู้ป่วย',
       };
+    }
+  }
+
+  // Parse URL or query string generated on paper evaluation forms (?tab=assessment&subtab=forms&course=...&form=...)
+  if (
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith('?') ||
+    trimmed.includes('subtab=forms') ||
+    (trimmed.includes('course=') && trimmed.includes('form='))
+  ) {
+    try {
+      const searchStr = /^https?:\/\//i.test(trimmed)
+        ? new URL(trimmed).search
+        : trimmed.includes('?')
+          ? trimmed.slice(trimmed.indexOf('?'))
+          : `?${trimmed}`;
+      const params = new URLSearchParams(searchStr);
+      const course = params.get('course')?.trim();
+      const form = params.get('form')?.trim();
+      const subtab = params.get('subtab')?.trim();
+      if (course && form && (!subtab || subtab === 'forms')) {
+        return {
+          system: 'SURIN_MEC',
+          type: 'EVALUATION_FORM',
+          courseCode: course,
+          formId: form,
+          yearLevel: params.get('year')?.trim() || undefined,
+          group: params.get('group')?.trim() || undefined,
+          ward: params.get('ward')?.trim() || undefined,
+          studentId: params.get('studentId')?.trim() || undefined,
+          refCode: params.get('ref')?.trim() || undefined,
+        };
+      }
+    } catch {
+      // fall through
     }
   }
 

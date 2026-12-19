@@ -142,10 +142,12 @@ import {
 import {
   BedsideQrPayload,
   BedsideReflectionInput,
+  EvaluationFormQrPayload,
   ProcedureCheckInResult,
   ProcedureQrPayload,
   QrCheckInResult,
   WardQrPayload,
+  WardQrScannerModal,
 } from './components/WardQrScannerModal';
 import { FacultyQrGeneratorModal } from './components/FacultyQrGeneratorModal';
 import {
@@ -157,6 +159,7 @@ import { CsvImportPresetKey } from './utils/csvImportUtils';
 import { serializeFacultyStationQr } from './utils/qrPayloads';
 import { logoutAccount } from './utils/authClient';
 import {
+  dispatchClinicalAlertNotification,
   dispatchEventNotificationWebhook,
   dispatchRoomBookingNotification,
   fetchPublicServerPortalState,
@@ -170,6 +173,7 @@ import {
   runRoomBookingRemindersSweep,
   submitServerPdpaRequest,
 } from './utils/portalSyncClient';
+import type { StudentRiskSummary } from './components/EarlyWarningAdvisingPanel';
 import {
   addDaysIso,
   buildBatchRoomBookingReminderDigest,
@@ -195,7 +199,9 @@ import {
   verifyFirestoreConnection,
 } from './lib/firebase';
 import {
+  AcademicSyncSliceId,
   BOOTSTRAP_ADMIN_EMAIL,
+  fetchAcademicSlicesFromFirestore,
   fetchPdpaRequestsFirestore,
   fetchPublicPortalFromFirestore,
   fetchRoomBookingsFromFirestore,
@@ -203,10 +209,17 @@ import {
   isFirebaseBootstrapAdminSignedIn,
   sanitizePublicSlicesForFirestore,
   savePdpaConsentToFirestore,
+  STAFF_ACADEMIC_SYNC_SLICES,
+  STUDENT_READABLE_ACADEMIC_SLICES,
+  subscribeAcademicSliceFirestore,
+  subscribePublicPortalFirestore,
+  subscribeRoomBookingsFirestore,
+  syncAcademicSlicesToFirestore,
   syncPublicSlicesToFirestore,
   upsertLogbookEntryFirestore,
   upsertPdpaRequestFirestore,
   upsertRoomBookingFirestore,
+  upsertUserProfileFirestore,
 } from './utils/firestorePortalSync';
 import { PdpaConsentModal, PDPA_POLICY_VERSION } from './components/PdpaConsentModal';
 import { DocumentVerifyModal } from './components/DocumentVerifyModal';
@@ -444,6 +457,17 @@ export default function App() {
   const [csvImportPresetOpen, setCsvImportPresetOpen] = useState<CsvImportPresetKey | null>(null);
   const [qrGeneratorKind, setQrGeneratorKind] = useState<'ward' | 'procedure'>('ward');
   const [externalScanPayload, setExternalScanPayload] = useState<string | null>(null);
+  const [evalQrScannerOpen, setEvalQrScannerOpen] = useState(false);
+  const [assessmentDeepLink, setAssessmentDeepLink] = useState<{
+    subtab?: string;
+    course?: string;
+    form?: string;
+    year?: AcademicYearLevel;
+    group?: string;
+    ward?: string;
+    studentId?: string;
+    nonce: number;
+  } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [language, setLanguage] = useState<PortalLanguage>(() => {
     try {
@@ -696,6 +720,10 @@ export default function App() {
       notifyOnBookingCancel: true,
       notifyDayBeforeBooking: true,
       notifyOnBookingDay: true,
+      notifyOnLogbookReview: true,
+      notifyOnLeaveOrSwap: true,
+      notifyOnEarlyWarning: true,
+      notifyOnOsceExam: true,
       alertBeforeShiftHours: 4,
       messageHeaderPrefix: '',
       messageFooterNote: '',
@@ -1453,6 +1481,240 @@ export default function App() {
     rotationBlocks,
   ]);
 
+  const isApplyingRemoteSnapshotRef = useRef(false);
+
+  const applyPublicPortalSlices = (slices: Record<string, unknown>) => {
+    if (slices.siteBranding && typeof slices.siteBranding === 'object') {
+      setSiteBranding(sanitizeSiteBrandingConfig(slices.siteBranding));
+    }
+    if (slices.entryPromoPopup && typeof slices.entryPromoPopup === 'object') {
+      setEntryPromoPopup(sanitizeEntryPromoPopupConfig(slices.entryPromoPopup));
+    }
+    if (Array.isArray(slices.customExternalPages)) {
+      setCustomExternalPages(sanitizeCustomExternalPages(slices.customExternalPages));
+    }
+    if (Array.isArray(slices.customNavMenus)) {
+      setCustomNavMenus(sanitizeCustomNavMenus(slices.customNavMenus));
+    }
+    if (slices.orgProfile && typeof slices.orgProfile === 'object') {
+      setOrgProfile(
+        normalizeOrgProfile(slices.orgProfile as OrganizationProfileConfig, INITIAL_ORG_PROFILE)
+      );
+    }
+    if (Array.isArray(slices.historyMilestones) && slices.historyMilestones.length > 0) {
+      setHistoryMilestones(slices.historyMilestones as HistoryMilestone[]);
+    }
+    if (Array.isArray(slices.executives) && slices.executives.length > 0) {
+      setExecutives(slices.executives as ExecutiveLeaderRecord[]);
+    }
+    if (Array.isArray(slices.supportStaff) && slices.supportStaff.length > 0) {
+      setSupportStaff(slices.supportStaff as SupportStaffRecord[]);
+    }
+    if (Array.isArray(slices.announcements) && slices.announcements.length > 0) {
+      setAnnouncements(slices.announcements as Announcement[]);
+    }
+    if (Array.isArray(slices.publicDocuments) && slices.publicDocuments.length > 0) {
+      setPublicDocuments(slices.publicDocuments as PublicOfficialDocument[]);
+    }
+    if (Array.isArray(slices.activityEvents) && slices.activityEvents.length > 0) {
+      setActivityEvents(slices.activityEvents as ActivityCalendarEvent[]);
+    }
+    if (Array.isArray(slices.activityGallery) && slices.activityGallery.length > 0) {
+      setActivityGallery(slices.activityGallery as ActivityGalleryItem[]);
+    }
+    if (Array.isArray(slices.conferences) && slices.conferences.length > 0) {
+      setConferences(slices.conferences as ConferenceEvent[]);
+    }
+    if (Array.isArray(slices.departments) && slices.departments.length > 0) {
+      setDepartments(slices.departments as ClinicalDepartment[]);
+    }
+    if (Array.isArray(slices.rooms) && slices.rooms.length > 0) {
+      setRooms(normalizeLegacyRooms(slices.rooms as RoomResource[]));
+    }
+    if (Array.isArray(slices.roomEquipment) && slices.roomEquipment.length > 0) {
+      setRoomEquipment(slices.roomEquipment as RoomEquipmentItem[]);
+    }
+    if (Array.isArray(slices.cpgProtocols) && slices.cpgProtocols.length > 0) {
+      setCpgProtocols(slices.cpgProtocols as CpgProtocol[]);
+    }
+    if (Array.isArray(slices.researchProjects) && slices.researchProjects.length > 0) {
+      setResearchProjects(slices.researchProjects as ResearchProject[]);
+    }
+    if (Array.isArray(slices.referenceMaterials) && slices.referenceMaterials.length > 0) {
+      setReferenceMaterials(slices.referenceMaterials as ClinicalReferenceMaterial[]);
+    }
+  };
+
+  const applyAcademicSliceData = (sliceId: string, data: unknown) => {
+    if (!Array.isArray(data)) return;
+    isApplyingRemoteSnapshotRef.current = true;
+    try {
+      switch (sliceId as AcademicSyncSliceId) {
+        case 'dutyShifts':
+          if (data.length > 0) setShifts(data as DutyShift[]);
+          break;
+        case 'gradingConfigs':
+          if (data.length > 0) setGradingConfigs(data as CourseGradingConfig[]);
+          break;
+        case 'exams':
+          if (data.length > 0) setExams(data as OsceExam[]);
+          break;
+        case 'customQrStations':
+          if (data.length > 0) setCustomQrStations(data as FacultyGeneratedQrStation[]);
+          break;
+        case 'studentScores':
+          if (data.length > 0) setStudentScores(data as StudentCourseScore[]);
+          break;
+        case 'facultySubmissions':
+          if (data.length > 0) setFacultySubmissions(data as FacultyFormSubmission[]);
+          break;
+        case 'courseGradeSignOffs':
+          setGradeSignOffs(data as CourseGradeSignOff[]);
+          break;
+        case 'leaveRequests':
+          if (data.length > 0) setLeaveRequests(data as LeaveRequest[]);
+          break;
+        case 'advisingNotes':
+          if (data.length > 0) setAdvisingNotes(data as AcademicAdvisingNote[]);
+          break;
+        case 'preceptorFeedbacks':
+          if (data.length > 0) setPreceptorFeedbacks(data as PreceptorFeedback[]);
+          break;
+        case 'clinicalSkills':
+          if (data.length > 0) setClinicalSkills(data as ClinicalSkillMasteryItem[]);
+          break;
+        case 'epas':
+          if (data.length > 0) setEpas(data as EpaMilestone[]);
+          break;
+        case 'evaluations':
+          if (data.length > 0) setEvaluations(data as OsceEvaluationRecord[]);
+          break;
+        case 'cohortStudents':
+          if (data.length > 0) setCohortStudents(data as CohortStudentRecord[]);
+          break;
+        case 'quotas':
+          if (data.length > 0) setQuotas(data as ProcedureQuota[]);
+          break;
+      }
+    } finally {
+      window.setTimeout(() => {
+        isApplyingRemoteSnapshotRef.current = false;
+      }, 250);
+    }
+  };
+
+  useEffect(() => {
+    const unsubPublic = subscribePublicPortalFirestore((slices) => {
+      applyPublicPortalSlices(slices);
+    });
+    const unsubBookings = subscribeRoomBookingsFirestore((cloudBookings) => {
+      setRoomBookings((prev) => {
+        const cloudById = new Map(cloudBookings.map((b) => [b.id, b]));
+        const merged = prev.map((item) => cloudById.get(item.id) ?? item);
+        const existingIds = new Set(prev.map((item) => item.id));
+        const additions = cloudBookings.filter((b) => !existingIds.has(b.id));
+        return [...additions, ...merged];
+      });
+    });
+    return () => {
+      unsubPublic();
+      unsubBookings();
+    };
+  }, []);
+
+  useEffect(() => {
+    const fbUser = auth.currentUser;
+    if (!firebaseCloudEmail || !fbUser?.emailVerified) return;
+
+    let cancelled = false;
+    const effectiveRole: UserRole =
+      authUser?.role ?? (isFirebaseBootstrapAdminSignedIn() ? 'admin' : 'student');
+
+    void fetchAcademicSlicesFromFirestore(effectiveRole).then((slices) => {
+      if (cancelled) return;
+      for (const [sliceId, val] of Object.entries(slices)) {
+        applyAcademicSliceData(sliceId, val);
+      }
+    });
+
+    const isStaff =
+      effectiveRole === 'faculty' ||
+      effectiveRole === 'course_officer' ||
+      effectiveRole === 'admin';
+    const sliceIdsToWatch: readonly AcademicSyncSliceId[] = isStaff
+      ? STAFF_ACADEMIC_SYNC_SLICES
+      : STUDENT_READABLE_ACADEMIC_SLICES;
+
+    const unsubscribers = sliceIdsToWatch.map((sliceId) =>
+      subscribeAcademicSliceFirestore(sliceId, (payload) => {
+        if (!cancelled) {
+          applyAcademicSliceData(sliceId, payload);
+        }
+      })
+    );
+
+    return () => {
+      cancelled = true;
+      unsubscribers.forEach((unsub) => unsub());
+    };
+  }, [firebaseCloudEmail, authUser?.role]);
+
+  useEffect(() => {
+    const fbUser = auth.currentUser;
+    if (!firebaseHydrated || !firebaseCloudEmail || !fbUser?.emailVerified) return;
+    if (isApplyingRemoteSnapshotRef.current) return;
+    const isStaff =
+      authUser?.role === 'faculty' ||
+      authUser?.role === 'course_officer' ||
+      authUser?.role === 'admin' ||
+      isFirebaseBootstrapAdminSignedIn();
+    if (!isStaff) return;
+
+    const timer = window.setTimeout(() => {
+      void syncAcademicSlicesToFirestore(
+        {
+          dutyShifts: shifts,
+          gradingConfigs,
+          exams,
+          customQrStations,
+          studentScores,
+          facultySubmissions,
+          courseGradeSignOffs: gradeSignOffs,
+          leaveRequests,
+          advisingNotes,
+          preceptorFeedbacks,
+          clinicalSkills,
+          epas,
+          evaluations,
+          cohortStudents,
+          quotas,
+        },
+        authUser?.displayName ?? firebaseCloudEmail
+      );
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [
+    firebaseHydrated,
+    firebaseCloudEmail,
+    authUser?.role,
+    authUser?.displayName,
+    shifts,
+    gradingConfigs,
+    exams,
+    customQrStations,
+    studentScores,
+    facultySubmissions,
+    gradeSignOffs,
+    leaveRequests,
+    advisingNotes,
+    preceptorFeedbacks,
+    clinicalSkills,
+    epas,
+    evaluations,
+    cohortStudents,
+    quotas,
+  ]);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     window.setTimeout(() => {
@@ -1691,6 +1953,7 @@ export default function App() {
     setAuthModalOpen(false);
     recordUsageEvent('login', 'auth', 'เข้าสู่ระบบพอร์ทัลสำเร็จ', user);
     showToast(`เข้าสู่ระบบในนาม ${user.displayName} (@${user.username}) สำเร็จ`);
+    void upsertUserProfileFirestore(user);
 
     void fetchServerPortalState(token).then((syncRes) => {
       if (!syncRes.supported) {
@@ -2377,6 +2640,14 @@ export default function App() {
       )
     );
     void upsertLogbookEntryFirestore(newEntry);
+    if (notificationSettings.notifyOnLogbookReview !== false) {
+      void dispatchClinicalAlertNotification(authToken, notificationSettings, {
+        eventType: 'logbook_review',
+        title: `บันทึก E-Logbook ใหม่รอรับรอง: ${entry.procedure}`,
+        message: `${activeStudentName} (${activeStudentId}) · กลุ่มงาน${entry.department} · Dx: ${entry.diagnosis} · อาจารย์ผู้คุม: ${entry.preceptor}`,
+        referenceId: newEntry.id,
+      });
+    }
     setLogbookPrefill(null);
     setActiveTab('logbook');
     recordUsageEvent('logbook', 'logbook', `บันทึกเคส E-Logbook (${entry.procedure})`);
@@ -2401,12 +2672,12 @@ export default function App() {
       id,
       feedback || `ปรับสถานะเป็น ${status}`
     );
-    if (notificationSettings.webhookEnabled && notificationSettings.webhookUrl) {
-      void dispatchEventNotificationWebhook(authToken, {
-        webhookUrl: notificationSettings.webhookUrl,
+    if (notificationSettings.notifyOnLogbookReview !== false) {
+      void dispatchClinicalAlertNotification(authToken, notificationSettings, {
         eventType: 'logbook_review',
         title: status === 'approved' ? 'รับรองรายการ E-Logbook แล้ว' : 'ส่งกลับแก้ไข E-Logbook',
         message: `${currentActorName} ${status === 'approved' ? 'รับรอง' : 'ส่งกลับแก้ไข'}เคส ${targetEntry?.diagnosis ?? id}${feedback ? ` · ความเห็น: ${feedback}` : ''}`,
+        referenceId: id,
       });
     }
     showToast(
@@ -2517,6 +2788,14 @@ export default function App() {
       date: '24 พ.ย. 2569',
     };
     setEvaluations((prev) => [newRecord, ...prev]);
+    if (notificationSettings.notifyOnOsceExam !== false) {
+      void dispatchClinicalAlertNotification(authToken, notificationSettings, {
+        eventType: 'osce_alert',
+        title: `บันทึกผลประเมิน ${record.stationName} (${record.passed ? 'ผ่าน' : 'ไม่ผ่าน'})`,
+        message: `ผู้รับการประเมิน: ${record.studentName} · คะแนนรวม ${record.totalScore}/20 · ผู้ประเมิน: ${record.evaluatorName}`,
+        referenceId: newRecord.id,
+      });
+    }
     recordUsageEvent('assessment', 'assessment', `บันทึกผลประเมิน ${record.stationName}`);
     showToast('บันทึกผลคะแนนประเมิน OSCE / Mini-CEX เรียบร้อยแล้ว');
   };
@@ -2654,6 +2933,14 @@ export default function App() {
       courseCode,
       `รหัสรับรอง ${refCode}`
     );
+    if (notificationSettings.notifyOnOsceExam !== false) {
+      void dispatchClinicalAlertNotification(authToken, notificationSettings, {
+        eventType: 'osce_alert',
+        title: `ลงนามรับรองผลการศึกษา ${courseCode} ฉบับสมบูรณ์แล้ว`,
+        message: `รายวิชา ${cfg?.courseName ?? courseCode} ได้รับการลงนามรับรองโดย ${authUser.displayName} (รหัสรับรอง ${refCode})`,
+        referenceId: refCode,
+      });
+    }
     showToast(`ลงนามรับรองผลการศึกษา ${courseCode} เรียบร้อยแล้ว (${refCode})`);
   };
 
@@ -2850,6 +3137,14 @@ export default function App() {
       status: 'รออนุมัติ',
     };
     setLeaveRequests((prev) => [newReq, ...prev]);
+    if (notificationSettings.notifyOnLeaveOrSwap !== false) {
+      void dispatchClinicalAlertNotification(authToken, notificationSettings, {
+        eventType: 'shift_swap',
+        title: `คำขอ${req.leaveType}คลินิก: ${req.studentName}`,
+        message: `กลุ่มงาน${req.department} · วันที่ ${req.dateRange} (${req.daysCount} วัน) · เหตุผล: ${req.reason}`,
+        referenceId: newReq.id,
+      });
+    }
     showToast('ส่งใบลาปฏิบัติงานคลินิกให้อาจารย์พิจารณาแล้ว');
   };
 
@@ -2861,10 +3156,19 @@ export default function App() {
       showToast('จำกัดสิทธิ์: เฉพาะอาจารย์แพทย์ นักวิชาการ หรือแอดมินจึงจะพิจารณาใบลาได้');
       return;
     }
+    const targetLeave = leaveRequests.find((l) => l.id === leaveId);
     setLeaveRequests((prev) =>
       prev.map((l) => (l.id === leaveId ? { ...l, status } : l))
     );
     appendAuditEntry('roster', `พิจารณาใบลา: ${status}`, leaveId, `ปรับสถานะใบลาเป็น ${status}`);
+    if (notificationSettings.notifyOnLeaveOrSwap !== false) {
+      void dispatchClinicalAlertNotification(authToken, notificationSettings, {
+        eventType: 'shift_swap',
+        title: `พิจารณาใบลาคลินิก: ${status}`,
+        message: `${targetLeave?.studentName ?? leaveId} (${targetLeave?.leaveType ?? 'ใบลา'} · ${targetLeave?.dateRange ?? ''}) · พิจารณาโดย ${authUser.displayName}`,
+        referenceId: leaveId,
+      });
+    }
     showToast(
       status === 'อนุมัติแล้ว'
         ? 'อนุมัติใบลาปฏิบัติงานเรียบร้อยแล้ว'
@@ -4051,7 +4355,39 @@ export default function App() {
       `${entry.studentId} ${entry.studentName}`,
       `${entry.riskReasons.join(', ') || 'ติดตามทั่วไป'} · ${entry.status}`
     );
+    if (notificationSettings.notifyOnEarlyWarning !== false) {
+      void dispatchClinicalAlertNotification(authToken, notificationSettings, {
+        eventType: 'early_warning',
+        title: `บันทึกแผนติดตาม Early Warning: ${entry.studentName} (${entry.status})`,
+        message: `รหัส ${entry.studentId} · ประเด็น: ${entry.riskReasons.join(', ')} · แผนติดตาม: ${entry.actionPlan} · นัดติดตาม ${entry.followUpDate}`,
+        referenceId: entry.id,
+      });
+    }
     showToast(`บันทึกแผนการติดตาม ${entry.studentName} เรียบร้อยแล้ว`);
+  };
+
+  const handleSendEarlyWarningAlert = async (summary: StudentRiskSummary) => {
+    if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) {
+      showToast('จำกัดสิทธิ์: เฉพาะอาจารย์แพทย์ นักวิชาการ หรือแอดมินเท่านั้น');
+      return;
+    }
+    const res = await dispatchClinicalAlertNotification(authToken, notificationSettings, {
+      eventType: 'early_warning',
+      title: `สัญญาณเตือน Early Warning (${summary.severity === 'high' ? 'เร่งด่วน' : 'ติดตามใกล้ชิด'}): ${summary.studentName}`,
+      message: `รหัส ${summary.studentId} · ปี ${summary.yearLevel} (${summary.group}) · ประเด็นความเสี่ยง: ${summary.riskFlags.join(' | ')}`,
+      referenceId: `ew-${summary.studentId}`,
+    });
+    appendAuditEntry(
+      'grading',
+      'ส่งแจ้งเตือน Early Warning LINE/Email',
+      summary.studentId,
+      summary.riskFlags.join(', ')
+    );
+    if (res.ok) {
+      showToast(`ส่งแจ้งเตือน LINE / Email สำหรับ ${summary.studentName} แล้ว (${res.summaryLabel ?? 'สำเร็จ'})`);
+    } else {
+      showToast(`บันทึกแจ้งเตือนสำหรับ ${summary.studentName} แล้ว (เชื่อมต่อโหมดเตรียมข้อความ)`);
+    }
   };
 
   const handleUpdateAdvisingStatus = (
@@ -4882,6 +5218,26 @@ export default function App() {
                 externalScanPayload={externalScanPayload}
                 onClearExternalScanPayload={() => setExternalScanPayload(null)}
                 onOpenFacultyQrGenerator={handleOpenFacultyQrGenerator}
+                onOpenEvaluationFormQr={(payload: EvaluationFormQrPayload) => {
+                  const yr = payload.yearLevel;
+                  setAssessmentDeepLink({
+                    subtab: 'forms',
+                    course: payload.courseCode,
+                    form: payload.formId,
+                    year:
+                      yr === '4' || yr === '5' || yr === '6'
+                        ? (yr as AcademicYearLevel)
+                        : undefined,
+                    group: payload.group,
+                    ward: payload.ward,
+                    studentId: payload.studentId,
+                    nonce: Date.now(),
+                  });
+                  setActiveTab('assessment');
+                  showToast(
+                    `เปิดแบบประเมิน ${payload.courseCode} (${payload.formId}) จาก QR Code แล้ว`
+                  );
+                }}
                 onProcedureQrCheckIn={handleProcedureQrCheckIn}
                 bedsideCheckIns={scopedBedsideCheckIns}
                 onRecordBedsideCheckIn={handleBedsideQrCheckIn}
@@ -5010,6 +5366,9 @@ export default function App() {
                 advisingNotes={advisingNotes}
                 onAddAdvisingNote={handleAddAdvisingNote}
                 onUpdateAdvisingStatus={handleUpdateAdvisingStatus}
+                onSendEarlyWarningAlert={handleSendEarlyWarningAlert}
+                externalDeepLink={assessmentDeepLink}
+                onOpenPaperQrScanner={() => setEvalQrScannerOpen(true)}
                 onOpenVerifyCertificate={() => {
                   setVerifyModalCode(null);
                   setVerifyModalMode('issue');
@@ -5592,6 +5951,41 @@ export default function App() {
         siteShortName={siteBranding.siteShortName}
         onNotify={showToast}
       />
+
+      {isAuthenticated && (
+        <WardQrScannerModal
+          isOpen={evalQrScannerOpen}
+          onClose={() => setEvalQrScannerOpen(false)}
+          role={activeRole}
+          currentStudentName={activeStudentName}
+          shifts={shifts}
+          customQrStations={customQrStations}
+          onOpenEvaluationFormQr={(payload: EvaluationFormQrPayload) => {
+            const yr = payload.yearLevel;
+            setAssessmentDeepLink({
+              subtab: 'forms',
+              course: payload.courseCode,
+              form: payload.formId,
+              year:
+                yr === '4' || yr === '5' || yr === '6'
+                  ? (yr as AcademicYearLevel)
+                  : undefined,
+              group: payload.group,
+              ward: payload.ward,
+              studentId: payload.studentId,
+              nonce: Date.now(),
+            });
+            setActiveTab('assessment');
+            showToast(
+              `เปิดแบบประเมิน ${payload.courseCode} (${payload.formId}) จาก QR Code แล้ว`
+            );
+          }}
+          onRecordQrCheckIn={handleQrCheckIn}
+          onRecordBedsideCheckIn={handleBedsideQrCheckIn}
+          onRecordProcedureCheckIn={handleProcedureQrCheckIn}
+          onSaveBedsideReflection={handleSaveBedsideReflection}
+        />
+      )}
 
       <IdleAutoLockOverlay
         isLocked={isScreenLocked}

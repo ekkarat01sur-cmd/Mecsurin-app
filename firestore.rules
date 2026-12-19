@@ -12,6 +12,10 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
@@ -24,20 +28,19 @@ service cloud.firestore {
     }
 
     function isBootstrapAdmin() {
-      return isSignedIn()
-        && request.auth.token.email == 'ekkarat01.sur@gmail.com'
-        && request.auth.token.email_verified == true;
+      return isVerifiedEmail()
+        && request.auth.token.email == 'ekkarat01.sur@gmail.com';
     }
 
     // Admin check for single-document operations (never use in allow list)
     function isAdmin() {
       return isBootstrapAdmin()
-        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+        || (isVerifiedEmail() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
     function isStaffReviewer() {
       return isAdmin()
-        || (isSignedIn()
+        || (isVerifiedEmail()
           && exists(/databases/$(database)/documents/users/$(request.auth.uid))
           && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['faculty', 'course_officer', 'admin']);
     }
@@ -89,6 +92,33 @@ service cloud.firestore {
         && data.sectionId == sectionId
         && isValidString(data.sectionId, 1, 64)
         && data.sectionId.matches('^[a-zA-Z0-9_-]+$')
+        && isValidString(data.payloadJson, 2, 850000)
+        && isValidString(data.updatedByUid, 1, 128)
+        && isValidString(data.updatedByName, 1, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAcademicSyncSlice(data, sliceId) {
+      return data.keys().hasAll([
+          'sliceId',
+          'payloadJson',
+          'updatedByUid',
+          'updatedByName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sliceId',
+          'payloadJson',
+          'updatedByUid',
+          'updatedByName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.sliceId == sliceId
+        && isValidString(data.sliceId, 1, 64)
+        && data.sliceId.matches('^[a-zA-Z0-9_-]+$')
         && isValidString(data.payloadJson, 2, 850000)
         && isValidString(data.updatedByUid, 1, 128)
         && isValidString(data.updatedByName, 1, 120)
@@ -420,12 +450,34 @@ service cloud.firestore {
       allow delete: if isValidId(sectionId) && isAdmin();
     }
 
+    // Role-gated clinical & academic workspace slices
+    match /academicSync/{sliceId} {
+      allow list: if isBootstrapAdmin();
+      allow get: if isValidId(sliceId)
+        && (
+          isStaffReviewer()
+          || (isVerifiedEmail() && sliceId in ['dutyShifts', 'gradingConfigs', 'exams', 'customQrStations'])
+        );
+      allow create: if isValidId(sliceId)
+        && isStaffReviewer()
+        && isValidAcademicSyncSlice(incoming(), sliceId)
+        && incoming().updatedByUid == request.auth.uid
+        && isRecentCreation(incoming());
+      allow update: if isValidId(sliceId)
+        && isStaffReviewer()
+        && isValidAcademicSyncSlice(incoming(), sliceId)
+        && incoming().sliceId == existing().sliceId
+        && incoming().updatedByUid == request.auth.uid
+        && isValidUpdateTimestamp(incoming());
+      allow delete: if isValidId(sliceId) && isAdmin();
+    }
+
     // Room bookings (public availability visibility, authenticated creation, approval workflow)
     match /roomBookings/{bookingId} {
       allow list: if true;
       allow get: if isValidId(bookingId);
       allow create: if isValidId(bookingId)
-        && isSignedIn()
+        && isVerifiedEmail()
         && isValidRoomBooking(incoming(), bookingId)
         && incoming().authorUid == request.auth.uid
         && (incoming().status == 'รออนุมัติ' || (incoming().status == 'ยืนยันการจอง' && isStaffReviewer()))
@@ -472,7 +524,7 @@ service cloud.firestore {
         && isSignedIn()
         && (isOwner(existing().authorUid) || isStaffReviewer());
       allow create: if isValidId(entryId)
-        && isSignedIn()
+        && isVerifiedEmail()
         && isValidLogbookEntry(incoming(), entryId)
         && incoming().authorUid == request.auth.uid
         && (incoming().status == 'pending' || isStaffReviewer())
@@ -521,7 +573,7 @@ service cloud.firestore {
         && isSignedIn()
         && (isOwner(existing().authorUid) || isAdmin());
       allow create: if isValidId(consentId)
-        && isSignedIn()
+        && isVerifiedEmail()
         && isValidPdpaConsent(incoming(), consentId)
         && incoming().authorUid == request.auth.uid
         && isRecentCreation(incoming());
@@ -553,7 +605,7 @@ service cloud.firestore {
         && isSignedIn()
         && (isOwner(existing().authorUid) || isAdmin());
       allow create: if isValidId(requestId)
-        && isSignedIn()
+        && isVerifiedEmail()
         && isValidPdpaDataRequest(incoming(), requestId)
         && incoming().authorUid == request.auth.uid
         && incoming().status == 'รอดำเนินการ'
@@ -586,6 +638,7 @@ service cloud.firestore {
       allow list: if isBootstrapAdmin();
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow create: if isValidId(userId)
+        && isVerifiedEmail()
         && isValidUserProfile(incoming(), userId)
         && isRecentCreation(incoming())
         && (
@@ -614,6 +667,7 @@ service cloud.firestore {
         allow list: if isOwner(userId) || isBootstrapAdmin();
         allow get: if isValidId(docId) && (isOwner(userId) || isAdmin());
         allow create: if isValidId(docId)
+          && isVerifiedEmail()
           && (isOwner(userId) || isAdmin())
           && isValidUserPrivateContact(incoming(), userId)
           && isRecentCreation(incoming());

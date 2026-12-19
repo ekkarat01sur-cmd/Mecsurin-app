@@ -794,6 +794,10 @@ export interface NotificationChannelSettings {
   notifyOnBookingCancel?: boolean;
   notifyDayBeforeBooking?: boolean;
   notifyOnBookingDay?: boolean;
+  notifyOnLogbookReview?: boolean;
+  notifyOnLeaveOrSwap?: boolean;
+  notifyOnEarlyWarning?: boolean;
+  notifyOnOsceExam?: boolean;
   messageHeaderPrefix?: string;
   messageFooterNote?: string;
   alertBeforeShiftHours: number;

@@ -702,6 +702,34 @@ export function OverviewSection({
             </div>
           </section>
 
+          {/* Mobile-First Quick-Jump Strip (Compact 1-tap navigation on small screens) */}
+          <nav
+            aria-label="เมนูลัดบนมือถือ"
+            className="lg:hidden -mx-1 px-1 flex items-center gap-2 overflow-x-auto pb-1"
+          >
+            {(
+              [
+                { id: 'executives', label: `ผู้บริหาร (${executives.length})` },
+                { id: 'faculty', label: `อาจารย์แพทย์ (${preceptorCount})` },
+                { id: 'news', label: `ข่าวประกาศ (${announcements.length})` },
+                { id: 'rooms', label: `จองห้อง (${rooms.length})` },
+                { id: 'calendar', label: 'ปฏิทินกิจกรรม' },
+                { id: 'documents', label: 'เอกสารราชการ' },
+                { id: 'directory', label: 'รายชื่อบุคลากร' },
+                { id: 'contact', label: 'ติดต่อ ศศค.' },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectHomeSubSection(item.id)}
+                className="px-3.5 py-2 text-xs font-semibold bg-white border med-border-soft med-text-deep rounded-lg shadow-xs hover:bg-emerald-50/60 cursor-pointer whitespace-nowrap shrink-0 tabular-nums"
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
           {/* Categorized Menu Directory Hub */}
           <section className="clinical-surface rounded-2xl p-6 sm:p-7 space-y-5 animate-med-fade-up-delay-1">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b med-soft-divider">

@@ -1017,6 +1017,162 @@ async function startServer(): Promise<void> {
     });
   });
 
+  const FIREBASE_APPLET_PROJECT_ID = (() => {
+    try {
+      const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
+      if (fs.existsSync(cfgPath)) {
+        const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { projectId?: string };
+        if (parsed.projectId) return parsed.projectId;
+      }
+    } catch {
+      // Fallback to env
+    }
+    return process.env.FIREBASE_PROJECT_ID?.trim() || 'gen-lang-client-0875513815';
+  })();
+  const BOOTSTRAP_SSO_ADMIN_EMAIL = 'ekkarat01.sur@gmail.com';
+  let googleCertCache: { certs: Record<string, string>; expiresAt: number } | null = null;
+
+  async function fetchFirebasePublicCerts(): Promise<Record<string, string>> {
+    if (googleCertCache && Date.now() < googleCertCache.expiresAt) {
+      return googleCertCache.certs;
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const res = await fetch(
+        'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',
+        { signal: controller.signal }
+      );
+      if (!res.ok) throw new Error('Unable to load Google public certs');
+      const certs = (await res.json()) as Record<string, string>;
+      const cacheHeader = res.headers.get('cache-control') || '';
+      const maxAgeMatch = cacheHeader.match(/max-age=(\d+)/i);
+      const maxAgeSec = maxAgeMatch ? Math.min(21600, Number(maxAgeMatch[1])) : 3600;
+      googleCertCache = { certs, expiresAt: Date.now() + maxAgeSec * 1000 };
+      return certs;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async function verifyFirebaseIdTokenOnServer(idToken: string): Promise<{
+    uid: string;
+    email: string;
+    emailVerified: boolean;
+    name?: string;
+  } | null> {
+    const parts = idToken.split('.');
+    if (parts.length !== 3) return null;
+    const [headerB64, payloadB64, sigB64] = parts;
+    let header: { alg?: string; kid?: string };
+    let payload: {
+      aud?: string;
+      iss?: string;
+      sub?: string;
+      exp?: number;
+      iat?: number;
+      email?: string;
+      email_verified?: boolean;
+      name?: string;
+    };
+    try {
+      header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8'));
+      payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+    } catch {
+      return null;
+    }
+    if (header.alg !== 'RS256' || typeof header.kid !== 'string' || !header.kid) return null;
+    const certs = await fetchFirebasePublicCerts();
+    const certPem = certs[header.kid];
+    if (!certPem) return null;
+
+    const verifier = crypto.createVerify('RSA-SHA256');
+    verifier.update(`${headerB64}.${payloadB64}`);
+    verifier.end();
+    const sigBuf = Buffer.from(sigB64, 'base64url');
+    if (!verifier.verify(certPem, sigBuf)) return null;
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const expectedIss = `https://securetoken.google.com/${FIREBASE_APPLET_PROJECT_ID}`;
+    if (
+      payload.aud !== FIREBASE_APPLET_PROJECT_ID ||
+      payload.iss !== expectedIss ||
+      typeof payload.sub !== 'string' ||
+      !payload.sub ||
+      typeof payload.exp !== 'number' ||
+      payload.exp <= nowSec ||
+      typeof payload.iat !== 'number' ||
+      payload.iat > nowSec + 300 ||
+      typeof payload.email !== 'string' ||
+      !payload.email_verified
+    ) {
+      return null;
+    }
+    return {
+      uid: payload.sub,
+      email: payload.email.trim().toLowerCase(),
+      emailVerified: true,
+      name: typeof payload.name === 'string' ? payload.name.trim() : undefined,
+    };
+  }
+
+  app.post('/api/auth/google-sso', async (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as { idToken?: unknown };
+    const idToken = typeof body.idToken === 'string' ? body.idToken.trim() : '';
+    if (!idToken || idToken.length > 8192) {
+      res.status(400).json({ error: 'ไม่พบโทเค็นยืนยันตัวตน Google' });
+      return;
+    }
+
+    try {
+      const verified = await verifyFirebaseIdTokenOnServer(idToken);
+      if (!verified || !verified.emailVerified) {
+        res.status(401).json({ error: 'ไม่สามารถยืนยันสิทธิ์บัญชี Google หรืออีเมลยังไม่ได้ยืนยัน' });
+        return;
+      }
+
+      let matchedAccount = Array.from(accountStore.values()).find(
+        (acc) => acc.email && acc.email.trim().toLowerCase() === verified.email
+      );
+      if (!matchedAccount && verified.email === BOOTSTRAP_SSO_ADMIN_EMAIL) {
+        matchedAccount = accountStore.get('admin');
+      }
+
+      if (!matchedAccount) {
+        res.status(403).json({
+          error: `อีเมล ${verified.email} ยังไม่ถูกผูกกับบัญชีในระบบ ศศค. กรุณาติดต่อแอดมินเพื่อเพิ่มอีเมลนี้ในโปรไฟล์สมาชิก`,
+        });
+        return;
+      }
+
+      if (matchedAccount.status === 'ระงับชั่วคราว') {
+        res.status(403).json({
+          error: 'บัญชีสมาชิกนี้ถูกระงับการใช้งานชั่วคราว กรุณาติดต่อผู้ดูแลระบบ',
+        });
+        return;
+      }
+
+      const token = signToken(matchedAccount);
+      appendServerAuditLog({
+        actorName: matchedAccount.displayName,
+        actorUsername: matchedAccount.username,
+        actorRole: matchedAccount.role,
+        category: 'auth',
+        action: 'เข้าสู่ระบบด้วย Google Account (SSO)',
+        targetLabel: verified.email,
+        detail: `เชื่อมสิทธิ์บัญชี ${matchedAccount.username} (${matchedAccount.role}) ผ่าน Google SSO`,
+      });
+      savePersistedDb();
+
+      res.json({
+        token,
+        user: toPublicSummary(matchedAccount),
+      });
+    } catch {
+      res.status(502).json({ error: 'ไม่สามารถตรวจสอบความถูกต้องของบัญชี Google ได้ในขณะนี้' });
+    }
+  });
+
   app.post('/api/auth/logout', requireAuth, (req: AuthenticatedRequest, res: Response) => {
     if (req.bearerToken) {
       revokedTokens.add(req.bearerToken);
@@ -3258,50 +3414,290 @@ async function startServer(): Promise<void> {
     }
     const body = req.body as {
       webhookUrl?: unknown;
+      lineWebhookUrl?: unknown;
+      lineGroupName?: unknown;
+      lineGroupTargetId?: unknown;
+      approverEmails?: unknown;
+      recipientEmails?: unknown;
+      sendEmail?: unknown;
+      sendLine?: unknown;
+      customHeaderPrefix?: unknown;
+      customFooterNote?: unknown;
       eventType?: unknown;
       title?: unknown;
       message?: unknown;
+      referenceId?: unknown;
     };
-    const safeUrl = isSafeExternalWebhookUrl(body.webhookUrl);
-    if (!safeUrl) {
-      res.status(400).json({ error: 'Webhook URL ไม่ผ่านเงื่อนไขความปลอดภัย HTTPS' });
-      return;
-    }
-    const allowedEvents = new Set(['room_booking', 'shift_swap', 'logbook_review', 'osce_alert']);
+    const allowedEvents = new Set([
+      'room_booking',
+      'shift_swap',
+      'logbook_review',
+      'osce_alert',
+      'early_warning',
+    ]);
     const eventType =
       typeof body.eventType === 'string' && allowedEvents.has(body.eventType)
         ? body.eventType
         : 'osce_alert';
+    const eventLabelMap: Record<string, string> = {
+      room_booking: 'จองห้องประชุม/ห้องเรียน',
+      shift_swap: 'ใบลา/แลกเวรปฏิบัติงาน',
+      logbook_review: 'บันทึกและตรวจรับรอง E-Logbook',
+      osce_alert: 'ประกาศผลสอบ/OSCE',
+      early_warning: 'สัญญาณเตือน Early Warning',
+    };
+    const prefix =
+      typeof body.customHeaderPrefix === 'string' && body.customHeaderPrefix.trim()
+        ? body.customHeaderPrefix.replace(/[\r\n\0]+/g, ' ').trim().slice(0, 60)
+        : 'ศศค. รพ.สุรินทร์';
+    const footer =
+      typeof body.customFooterNote === 'string' && body.customFooterNote.trim()
+        ? body.customFooterNote.replace(/[\r\n\0]+/g, ' ').trim().slice(0, 180)
+        : '';
     const title =
       typeof body.title === 'string' && body.title.trim()
-        ? body.title.trim().slice(0, 140)
-        : 'แจ้งเตือนระบบ ศศค. โรงพยาบาลสุรินทร์';
-    const message =
+        ? body.title.replace(/[\r\n\0]+/g, ' ').trim().slice(0, 160)
+        : `แจ้งเตือนระบบ ${prefix}`;
+    const rawMessage =
       typeof body.message === 'string' && body.message.trim()
-        ? body.message.trim().slice(0, 400)
-        : '';
+        ? body.message.trim().slice(0, 1200)
+        : title;
+    const lineGroupName =
+      typeof body.lineGroupName === 'string' && body.lineGroupName.trim()
+        ? body.lineGroupName.replace(/[\r\n\0]+/g, ' ').trim().slice(0, 120)
+        : 'LINE กลุ่มแจ้งเตือนคลินิก ศศค.';
+    const referenceId =
+      typeof body.referenceId === 'string' && body.referenceId.trim()
+        ? body.referenceId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
+        : `${eventType}-${Date.now()}`;
 
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
-      const response = await fetch(safeUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          source: 'surin-mec-portal',
-          eventType,
-          title,
-          message,
-          actor: actor.displayName,
-          sentAt: new Date().toISOString(),
-        }),
-        signal: controller.signal,
-      });
-      clearTimeout(timeout);
-      res.json({ ok: response.ok, status: response.status });
-    } catch {
-      res.status(502).json({ error: 'ไม่สามารถเชื่อมต่อปลายทาง Webhook ได้' });
+    const fullLineText = [
+      `[${prefix} · ${eventLabelMap[eventType] ?? 'แจ้งเตือนคลินิก'}]`,
+      title,
+      rawMessage,
+      `ผู้ดำเนินการ: ${actor.displayName}`,
+      ...(footer ? [footer] : []),
+    ].join('\n');
+    const mailSubject = `[${prefix}] ${title}`;
+
+    const safeGeneralWebhook = isSafeExternalWebhookUrl(
+      body.webhookUrl || process.env.GOOGLE_APPS_SCRIPT_URL
+    );
+    const safeLineWebhook = isSafeExternalWebhookUrl(body.lineWebhookUrl);
+
+    const emailRx = /^[^\s@<>()[\]\\,;:\s@"]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const emailSet = new Set<string>();
+    if (Array.isArray(body.recipientEmails)) {
+      for (const item of body.recipientEmails) {
+        if (typeof item === 'string' && emailRx.test(item.trim())) {
+          emailSet.add(item.trim());
+        }
+      }
     }
+    if (typeof body.approverEmails === 'string') {
+      for (const item of body.approverEmails.split(',')) {
+        const em = item.trim();
+        if (emailRx.test(em)) emailSet.add(em);
+      }
+    }
+    const recipients = Array.from(emailSet).slice(0, 15);
+
+    const sendEmail = body.sendEmail !== false;
+    const sendLine = body.sendLine !== false;
+    let emailStatus: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped' = sendEmail
+      ? 'unconfigured'
+      : 'skipped';
+    let lineStatus: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped' = sendLine
+      ? 'unconfigured'
+      : 'skipped';
+
+    const resendKey = process.env.RESEND_API_KEY?.trim();
+    const fromEmail = process.env.NOTIFICATION_FROM_EMAIL?.trim() || 'onboarding@resend.dev';
+    if (sendEmail && resendKey && recipients.length > 0) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        const resendRes = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${resendKey}`,
+          },
+          body: JSON.stringify({
+            from: fromEmail,
+            to: recipients,
+            subject: mailSubject,
+            text: fullLineText,
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (resendRes.ok) emailStatus = 'sent';
+      } catch {
+        // Fallback to relay if configured
+      }
+    }
+
+    const lineToken = process.env.LINE_CHANNEL_ACCESS_TOKEN?.trim();
+    const requestedGroupTarget =
+      typeof body.lineGroupTargetId === 'string' ? body.lineGroupTargetId.trim() : '';
+    const validTarget = /^[CU][0-9a-fA-F]{16,64}$/.test(requestedGroupTarget)
+      ? requestedGroupTarget
+      : '';
+    const effectiveLineTargetId = validTarget || process.env.LINE_DEFAULT_TARGET_ID?.trim() || '';
+    if (sendLine && lineToken && effectiveLineTargetId) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        const lineRes = await fetch('https://api.line.me/v2/bot/message/push', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${lineToken}`,
+          },
+          body: JSON.stringify({
+            to: effectiveLineTargetId,
+            messages: [{ type: 'text', text: fullLineText.slice(0, 1900) }],
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (lineRes.ok) lineStatus = 'sent';
+      } catch {
+        // Fallback to webhook relay
+      }
+    }
+
+    if (sendLine && lineStatus !== 'sent' && safeLineWebhook) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        const hookRes = await fetch(safeLineWebhook, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            source: 'surin-mec-portal',
+            channel: 'line_group',
+            eventType,
+            lineGroupName,
+            lineGroupTargetId: validTarget || undefined,
+            title: mailSubject,
+            message: fullLineText,
+            actor: actor.displayName,
+            sentAt: new Date().toISOString(),
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (hookRes.ok) lineStatus = 'queued_relay';
+      } catch {
+        // Ignore transient webhook failure
+      }
+    }
+
+    if (
+      safeGeneralWebhook &&
+      ((sendEmail && emailStatus !== 'sent') || (sendLine && lineStatus === 'unconfigured'))
+    ) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        const relayRes = await fetch(safeGeneralWebhook, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'send_clinical_notification',
+            source: 'surin-mec-portal',
+            eventType,
+            lineGroupName,
+            lineGroupTargetId: validTarget || undefined,
+            title: mailSubject,
+            message: fullLineText,
+            recipientEmails: recipients,
+            sendEmail: sendEmail && emailStatus !== 'sent',
+            sendLine: sendLine && lineStatus === 'unconfigured',
+            actor: actor.displayName,
+            sentAt: new Date().toISOString(),
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (relayRes.ok) {
+          if (sendEmail && emailStatus !== 'sent' && recipients.length > 0) {
+            emailStatus = 'queued_relay';
+          }
+          if (sendLine && lineStatus === 'unconfigured') {
+            lineStatus = 'queued_relay';
+          }
+        }
+      } catch {
+        // Ignore transient relay error
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const nowLabel = formatBangkokNowLabel();
+    const detailLabel = eventLabelMap[eventType] ?? eventType;
+    if (sendEmail) {
+      notificationDeliveryStore = [
+        {
+          id: `deliv-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+          bookingId: referenceId,
+          channel: 'email' as const,
+          recipient: recipients.length > 0 ? recipients.join(', ') : 'ไม่ได้ระบุอีเมลผู้รับ',
+          subject: mailSubject,
+          message: fullLineText,
+          status: emailStatus === 'skipped' ? 'unconfigured' : emailStatus,
+          timestampIso: nowIso,
+          timestampLabel: nowLabel,
+          actorName: actor.displayName,
+          detail: detailLabel,
+        },
+        ...notificationDeliveryStore,
+      ].slice(0, 200);
+    }
+    if (sendLine) {
+      notificationDeliveryStore = [
+        {
+          id: `deliv-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+          bookingId: referenceId,
+          channel: 'line' as const,
+          recipient: effectiveLineTargetId
+            ? `${lineGroupName} (${effectiveLineTargetId.slice(0, 6)}...)`
+            : lineGroupName,
+          subject: mailSubject,
+          message: fullLineText,
+          status: lineStatus === 'skipped' ? 'unconfigured' : lineStatus,
+          timestampIso: nowIso,
+          timestampLabel: nowLabel,
+          actorName: actor.displayName,
+          detail: detailLabel,
+        },
+        ...notificationDeliveryStore,
+      ].slice(0, 200);
+    }
+
+    appendServerAuditLog({
+      actorName: actor.displayName,
+      actorUsername: actor.username,
+      actorRole: actor.role,
+      category: 'admin_crud',
+      action: `แจ้งเตือนคลินิก (${detailLabel})`,
+      targetLabel: referenceId,
+      detail: `Email: ${emailStatus} (${recipients.length} ผู้รับ) · LINE: ${lineStatus}`,
+    });
+    savePersistedDb();
+
+    res.json({
+      ok: true,
+      emailStatus,
+      lineStatus,
+      summaryLabel: `Email: ${emailStatus} · LINE: ${lineStatus}`,
+      formattedLineText: fullLineText,
+      mailtoSubject: mailSubject,
+      mailtoBody: fullLineText,
+      recipientEmails: recipients,
+    });
   });
 
   type RoomBookingStage =

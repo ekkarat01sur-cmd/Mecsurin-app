@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Plus,
+  Send,
   UserCheck,
 } from 'lucide-react';
 import {
@@ -32,9 +33,10 @@ interface EarlyWarningAdvisingPanelProps {
     note: Omit<AcademicAdvisingNote, 'id' | 'createdAtIso' | 'createdAtLabel'>
   ) => void;
   onUpdateAdvisingStatus?: (id: string, status: AcademicAdvisingNote['status']) => void;
+  onSendEarlyWarningAlert?: (summary: StudentRiskSummary) => Promise<void> | void;
 }
 
-interface StudentRiskSummary {
+export interface StudentRiskSummary {
   studentId: string;
   studentName: string;
   yearLevel: string;
@@ -55,6 +57,7 @@ export function EarlyWarningAdvisingPanel({
   advisingNotes,
   onAddAdvisingNote,
   onUpdateAdvisingStatus,
+  onSendEarlyWarningAlert,
 }: EarlyWarningAdvisingPanelProps) {
   const isStaff = role !== 'student';
   const [showAddForm, setShowAddForm] = useState(false);
@@ -338,18 +341,32 @@ export function EarlyWarningAdvisingPanel({
                       ))}
                     </ul>
                   </div>
-                  {isStaff && onAddAdvisingNote && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedStudentId(st.studentId);
-                        setShowAddForm(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-soft-chip border hover:opacity-90 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>เปิดบันทึกคำปรึกษา</span>
-                    </button>
+                  {isStaff && (onAddAdvisingNote || onSendEarlyWarningAlert) && (
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {onSendEarlyWarningAlert && (
+                        <button
+                          type="button"
+                          onClick={() => void onSendEarlyWarningAlert(st)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-800 bg-rose-50 border border-rose-200 hover:bg-rose-100 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>แจ้งเตือน LINE / Email</span>
+                        </button>
+                      )}
+                      {onAddAdvisingNote && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedStudentId(st.studentId);
+                            setShowAddForm(true);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-soft-chip border hover:opacity-90 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>เปิดบันทึกคำปรึกษา</span>
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               ))}

@@ -3,11 +3,14 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
+  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
   updateDoc,
   where,
+  type Unsubscribe,
 } from 'firebase/firestore';
 import {
   auth,
@@ -16,6 +19,7 @@ import {
   OperationType,
 } from '../lib/firebase';
 import {
+  AuthUserProfile,
   ClinicalPersonnelRecord,
   LogbookEntry,
   PdpaConsentRecord,
@@ -23,6 +27,7 @@ import {
   RoomBooking,
   RoomEquipmentItem,
   RotationScheduleBlock,
+  UserRole,
 } from '../types/medicalSchool';
 import { sanitizeCloudAttachmentUrl } from './attachmentUtils';
 import { compactLargeDataUrisForCloud } from './imageUtils';
@@ -574,4 +579,308 @@ export async function fetchPdpaRequestsFirestore(): Promise<PdpaDataRequest[]> {
     return [];
   }
 }
+
+export const STUDENT_READABLE_ACADEMIC_SLICES = [
+  'dutyShifts',
+  'gradingConfigs',
+  'exams',
+  'customQrStations',
+] as const;
+
+export const STAFF_ACADEMIC_SYNC_SLICES = [
+  'dutyShifts',
+  'gradingConfigs',
+  'exams',
+  'customQrStations',
+  'studentScores',
+  'facultySubmissions',
+  'courseGradeSignOffs',
+  'leaveRequests',
+  'advisingNotes',
+  'preceptorFeedbacks',
+  'clinicalSkills',
+  'epas',
+  'evaluations',
+  'cohortStudents',
+  'quotas',
+] as const;
+
+export type AcademicSyncSliceId = (typeof STAFF_ACADEMIC_SYNC_SLICES)[number];
+
+const lastAcademicSliceJsonCache = new Map<string, string>();
+
+export function parseRoomBookingDoc(data: Record<string, unknown>): RoomBooking | null {
+  if (typeof data.id !== 'string' || typeof data.roomId !== 'string') return null;
+  return {
+    id: data.id,
+    roomId: data.roomId,
+    dateIso: typeof data.dateIso === 'string' ? data.dateIso : '',
+    endDateIso: typeof data.endDateIso === 'string' ? data.endDateIso : undefined,
+    timeSlot: typeof data.timeSlot === 'string' ? data.timeSlot : '',
+    durationMode:
+      typeof data.durationMode === 'string'
+        ? (data.durationMode as RoomBooking['durationMode'])
+        : undefined,
+    coveredTimeSlots: Array.isArray(data.coveredTimeSlots)
+      ? (data.coveredTimeSlots as string[])
+      : undefined,
+    bookingDates: Array.isArray(data.bookingDates)
+      ? (data.bookingDates as string[])
+      : undefined,
+    recurrenceLabel:
+      typeof data.recurrenceLabel === 'string' ? data.recurrenceLabel : undefined,
+    title: typeof data.title === 'string' ? data.title : '',
+    bookingReason:
+      typeof data.bookingReason === 'string' ? data.bookingReason : undefined,
+    bookedBy: typeof data.bookedBy === 'string' ? data.bookedBy : '',
+    bookedByRole: (data.bookedByRole as RoomBooking['bookedByRole']) ?? 'student',
+    attendeesCount: Number(data.attendeesCount) || 1,
+    purpose: (data.purpose as RoomBooking['purpose']) ?? 'กลุ่มติว / Study Group',
+    status: (data.status as RoomBooking['status']) ?? 'รออนุมัติ',
+    approvedBy: typeof data.approvedBy === 'string' ? data.approvedBy : undefined,
+    rejectionNote: typeof data.rejectionNote === 'string' ? data.rejectionNote : undefined,
+    notificationLog:
+      typeof data.notificationLog === 'string' ? data.notificationLog : undefined,
+    requestedAtIso:
+      typeof data.requestedAtIso === 'string' ? data.requestedAtIso : undefined,
+    requestedDateIso:
+      typeof data.requestedDateIso === 'string' ? data.requestedDateIso : undefined,
+    reminderSentKeys: Array.isArray(data.reminderSentKeys)
+      ? (data.reminderSentKeys as string[])
+      : undefined,
+    lastReminderLabel:
+      typeof data.lastReminderLabel === 'string' ? data.lastReminderLabel : undefined,
+    requestedEquipment: Array.isArray(data.requestedEquipment)
+      ? (data.requestedEquipment as RoomBooking['requestedEquipment'])
+      : undefined,
+    checkedInAt: typeof data.checkedInAt === 'string' ? data.checkedInAt : undefined,
+    checkInMethod:
+      data.checkInMethod === 'qr_scan' || data.checkInMethod === 'manual'
+        ? data.checkInMethod
+        : undefined,
+    autoReleasedAt:
+      typeof data.autoReleasedAt === 'string' ? data.autoReleasedAt : undefined,
+    attachmentUrl:
+      typeof data.attachmentUrl === 'string' ? data.attachmentUrl : undefined,
+    attachmentName:
+      typeof data.attachmentName === 'string' ? data.attachmentName : undefined,
+  };
+}
+
+export async function upsertUserProfileFirestore(
+  profile: AuthUserProfile
+): Promise<boolean> {
+  const fbUser = auth.currentUser;
+  if (!fbUser || !fbUser.emailVerified) return false;
+  const uid = fbUser.uid.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  if (!uid) return false;
+
+  const docPath = `users/${uid}`;
+  const docRef = doc(db, 'users', uid);
+  const canAssignStaffRole = isFirebaseBootstrapAdminSignedIn();
+  const safeRole: UserRole = canAssignStaffRole ? profile.role : 'student';
+
+  try {
+    const existing = await getDoc(docRef);
+    if (!existing.exists()) {
+      await setDoc(docRef, {
+        uid,
+        username: profile.username.slice(0, 64) || 'member',
+        displayName: profile.displayName.slice(0, 120) || fbUser.displayName || 'Member',
+        role: safeRole,
+        ...(profile.department ? { department: profile.department.slice(0, 120) } : {}),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(docRef, {
+        displayName: profile.displayName.slice(0, 120) || fbUser.displayName || 'Member',
+        ...(profile.department ? { department: profile.department.slice(0, 120) } : {}),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, docPath);
+    return false;
+  }
+}
+
+export async function checkFirestoreStaffWriteCapability(): Promise<boolean> {
+  const fbUser = auth.currentUser;
+  if (!fbUser || !fbUser.emailVerified) return false;
+  if (isFirebaseBootstrapAdminSignedIn()) return true;
+  try {
+    const adminSnap = await getDoc(doc(db, 'admins', fbUser.uid));
+    if (adminSnap.exists()) return true;
+    const userSnap = await getDoc(doc(db, 'users', fbUser.uid));
+    const role = userSnap.data()?.role;
+    return role === 'faculty' || role === 'course_officer' || role === 'admin';
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchAcademicSlicesFromFirestore(
+  role: UserRole
+): Promise<Record<string, unknown>> {
+  const fbUser = auth.currentUser;
+  if (!fbUser || !fbUser.emailVerified) return {};
+
+  const isStaff =
+    role === 'faculty' ||
+    role === 'course_officer' ||
+    role === 'admin' ||
+    isFirebaseBootstrapAdminSignedIn();
+  const canReadStaffSlices = isStaff ? await checkFirestoreStaffWriteCapability() : false;
+
+  const allowedSliceIds: readonly string[] = canReadStaffSlices
+    ? STAFF_ACADEMIC_SYNC_SLICES
+    : STUDENT_READABLE_ACADEMIC_SLICES;
+
+  const result: Record<string, unknown> = {};
+  await Promise.all(
+    allowedSliceIds.map(async (sliceId) => {
+      const docPath = `academicSync/${sliceId}`;
+      try {
+        const snap = await getDoc(doc(db, 'academicSync', sliceId));
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (typeof data.payloadJson === 'string') {
+          lastAcademicSliceJsonCache.set(sliceId, data.payloadJson);
+          result[sliceId] = JSON.parse(data.payloadJson);
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.GET, docPath);
+      }
+    })
+  );
+  return result;
+}
+
+export async function syncAcademicSlicesToFirestore(
+  slices: Partial<Record<AcademicSyncSliceId, unknown>>,
+  updatedByName: string
+): Promise<{ ok: boolean; syncedCount: number }> {
+  const fbUser = auth.currentUser;
+  if (!fbUser || !fbUser.emailVerified) return { ok: false, syncedCount: 0 };
+
+  const canWrite = await checkFirestoreStaffWriteCapability();
+  if (!canWrite) return { ok: false, syncedCount: 0 };
+
+  let syncedCount = 0;
+  for (const [sliceId, val] of Object.entries(slices)) {
+    if (val === undefined || !/^[a-zA-Z0-9_-]{1,64}$/.test(sliceId)) continue;
+    const compacted = compactLargeDataUrisForCloud(val, 140_000);
+    const payloadJson = JSON.stringify(compacted);
+    if (payloadJson.length > MAX_PUBLIC_SECTION_JSON_CHARS) continue;
+    if (lastAcademicSliceJsonCache.get(sliceId) === payloadJson) continue;
+
+    const docPath = `academicSync/${sliceId}`;
+    const docRef = doc(db, 'academicSync', sliceId);
+    try {
+      const existing = await getDoc(docRef);
+      if (existing.exists()) {
+        await updateDoc(docRef, {
+          payloadJson,
+          updatedByUid: fbUser.uid,
+          updatedByName: updatedByName.slice(0, 120) || 'Staff',
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(docRef, {
+          sliceId,
+          payloadJson,
+          updatedByUid: fbUser.uid,
+          updatedByName: updatedByName.slice(0, 120) || 'Staff',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      lastAcademicSliceJsonCache.set(sliceId, payloadJson);
+      syncedCount += 1;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, docPath);
+    }
+  }
+  return { ok: syncedCount > 0, syncedCount };
+}
+
+export function subscribePublicPortalFirestore(
+  onUpdate: (slices: Record<string, unknown>) => void
+): Unsubscribe {
+  const q = query(collection(db, 'publicPortal'), limit(40));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      if (snapshot.metadata.hasPendingWrites) return;
+      const result: Record<string, unknown> = {};
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        if (typeof data.sectionId === 'string' && typeof data.payloadJson === 'string') {
+          try {
+            result[data.sectionId] = JSON.parse(data.payloadJson);
+          } catch {
+            // Skip malformed slice
+          }
+        }
+      });
+      if (Object.keys(result).length > 0) {
+        onUpdate(result);
+      }
+    },
+    (err) => {
+      handleFirestoreError(err, OperationType.LIST, 'publicPortal');
+    }
+  );
+}
+
+export function subscribeRoomBookingsFirestore(
+  onUpdate: (bookings: RoomBooking[]) => void
+): Unsubscribe {
+  const q = query(collection(db, 'roomBookings'), limit(200));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      if (snapshot.metadata.hasPendingWrites) return;
+      const list: RoomBooking[] = [];
+      snapshot.forEach((d) => {
+        const parsed = parseRoomBookingDoc(d.data() as Record<string, unknown>);
+        if (parsed) list.push(parsed);
+      });
+      if (list.length > 0) {
+        onUpdate(list);
+      }
+    },
+    (err) => {
+      handleFirestoreError(err, OperationType.LIST, 'roomBookings');
+    }
+  );
+}
+
+export function subscribeAcademicSliceFirestore(
+  sliceId: AcademicSyncSliceId,
+  onUpdate: (data: unknown) => void
+): Unsubscribe {
+  const docPath = `academicSync/${sliceId}`;
+  return onSnapshot(
+    doc(db, 'academicSync', sliceId),
+    (snap) => {
+      if (!snap.exists() || snap.metadata.hasPendingWrites) return;
+      const data = snap.data();
+      if (typeof data.payloadJson === 'string') {
+        lastAcademicSliceJsonCache.set(sliceId, data.payloadJson);
+        try {
+          onUpdate(JSON.parse(data.payloadJson));
+        } catch {
+          // Ignore malformed JSON
+        }
+      }
+    },
+    (err) => {
+      handleFirestoreError(err, OperationType.GET, docPath);
+    }
+  );
+}
+
 

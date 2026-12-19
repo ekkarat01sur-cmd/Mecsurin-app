@@ -27,6 +27,7 @@ import {
 import {
   AnyClinicQrPayload,
   BedsideQrPayload,
+  EvaluationFormQrPayload,
   ProcedureQrPayload,
   WardQrPayload,
   parseClinicQrData,
@@ -36,6 +37,7 @@ import {
 export type {
   AnyClinicQrPayload,
   BedsideQrPayload,
+  EvaluationFormQrPayload,
   ProcedureQrPayload,
   WardQrPayload,
 };
@@ -76,6 +78,7 @@ interface WardQrScannerModalProps {
   initialScanRawPayload?: string | null;
   onClearInitialScanPayload?: () => void;
   onOpenFacultyQrGenerator?: () => void;
+  onOpenEvaluationFormQr?: (payload: EvaluationFormQrPayload) => void;
   onRecordQrCheckIn: (payload: WardQrPayload) => QrCheckInResult | null;
   onRecordBedsideCheckIn: (payload: BedsideQrPayload) => BedsideCheckInRecord;
   onRecordProcedureCheckIn?: (payload: ProcedureQrPayload) => ProcedureCheckInResult | null;
@@ -259,6 +262,7 @@ export function WardQrScannerModal({
   initialScanRawPayload,
   onClearInitialScanPayload,
   onOpenFacultyQrGenerator,
+  onOpenEvaluationFormQr,
   onRecordQrCheckIn,
   onRecordBedsideCheckIn,
   onRecordProcedureCheckIn,
@@ -270,12 +274,15 @@ export function WardQrScannerModal({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [scanError, setScanError] = useState<string | null>(null);
+  const [manualQrInput, setManualQrInput] = useState('');
   const [lastResult, setLastResult] = useState<QrCheckInResult | null>(null);
   const [lastProcedureResult, setLastProcedureResult] =
     useState<ProcedureCheckInResult | null>(null);
   const [lastBedsideResult, setLastBedsideResult] = useState<BedsideCheckInRecord | null>(
     null
   );
+  const [lastEvalFormResult, setLastEvalFormResult] =
+    useState<EvaluationFormQrPayload | null>(null);
 
   // Quick Clinical Reflection / Case Note prompt state after scanning bedside QR
   const [reflectionRole, setReflectionRole] = useState<ProcedureRole>('Observe');
@@ -350,6 +357,15 @@ export function WardQrScannerModal({
 
       setScanError(null);
 
+      if (parsed.type === 'EVALUATION_FORM') {
+        setLastResult(null);
+        setLastBedsideResult(null);
+        setLastProcedureResult(null);
+        setLastEvalFormResult(parsed);
+        stopCamera();
+        return true;
+      }
+
       if (parsed.type === 'PROCEDURE_CHECKIN') {
         if (!onRecordProcedureCheckIn) {
           setScanError('ไม่พบตัวรับข้อมูลเช็กอินหัตถการในระบบ');
@@ -362,6 +378,7 @@ export function WardQrScannerModal({
         }
         setLastResult(null);
         setLastBedsideResult(null);
+        setLastEvalFormResult(null);
         setLastProcedureResult(procRes);
         stopCamera();
         return true;
@@ -371,6 +388,7 @@ export function WardQrScannerModal({
         const record = onRecordBedsideCheckIn(parsed);
         setLastResult(null);
         setLastProcedureResult(null);
+        setLastEvalFormResult(null);
         setLastBedsideResult(record);
         setReflectionRole(
           parsed.scanKind === 'ward_round' ? 'Observe' : 'Assist'
@@ -390,6 +408,7 @@ export function WardQrScannerModal({
       }
       setLastBedsideResult(null);
       setLastProcedureResult(null);
+      setLastEvalFormResult(null);
       setLastResult(res);
       stopCamera();
       return true;
@@ -885,6 +904,35 @@ export function WardQrScannerModal({
                     ))}
                   </div>
                 </div>
+                {/* Quick Paper Evaluation QR Paste / Test */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!manualQrInput.trim()) return;
+                    const ok = handleDecodedPayload(manualQrInput.trim());
+                    if (ok) setManualQrInput('');
+                  }}
+                  className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2"
+                >
+                  <label className="block text-[11px] font-semibold text-slate-700">
+                    วางลิงก์หรือรหัส QR แบบฟอร์มประเมินกระดาษ / จุดตรวจโดยตรง
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={manualQrInput}
+                      onChange={(e) => setManualQrInput(e.target.value)}
+                      placeholder="?tab=assessment&subtab=forms&course=SUR-PED-502&form=well_baby"
+                      className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3 py-1.5 text-xs font-medium med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      ถอดรหัส
+                    </button>
+                  </div>
+                </form>
               </div>
 
               {/* Right Column: Scan Result / Bedside Reflection Prompt / Instructions */}
@@ -899,7 +947,88 @@ export function WardQrScannerModal({
                   </div>
                 )}
 
-                {lastProcedureResult ? (
+                {lastEvalFormResult ? (
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-5 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="inline-flex items-center gap-2 text-emerald-900 font-semibold text-sm">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" aria-hidden="true" />
+                        <span>พบแบบฟอร์มประเมินจากเอกสารกระดาษ (QR Paper Form)</span>
+                      </div>
+                      {lastEvalFormResult.refCode && (
+                        <span className="font-mono text-xs font-semibold text-emerald-800 bg-white border border-emerald-200 px-2 py-0.5 rounded tabular-nums">
+                          {lastEvalFormResult.refCode}
+                        </span>
+                      )}
+                    </div>
+
+                    <dl className="space-y-2 text-xs border-t border-emerald-200/80 pt-3">
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-emerald-800">รหัสรายวิชา</dt>
+                        <dd className="font-mono font-semibold text-emerald-950">
+                          {lastEvalFormResult.courseCode}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <dt className="text-emerald-800">รหัสแบบประเมิน</dt>
+                        <dd className="font-mono font-semibold text-emerald-950">
+                          {lastEvalFormResult.formId}
+                        </dd>
+                      </div>
+                      {(lastEvalFormResult.yearLevel || lastEvalFormResult.group) && (
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-emerald-800">ชั้นปี / กลุ่ม</dt>
+                          <dd className="font-medium text-emerald-950 text-right tabular-nums">
+                            {lastEvalFormResult.yearLevel ? `ชั้นปีที่ ${lastEvalFormResult.yearLevel}` : '-'}{' '}
+                            {lastEvalFormResult.group ? `· ${lastEvalFormResult.group}` : ''}
+                          </dd>
+                        </div>
+                      )}
+                      {lastEvalFormResult.ward && (
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-emerald-800">Ward / Sub-rotation</dt>
+                          <dd className="font-medium text-emerald-950 text-right">
+                            {lastEvalFormResult.ward}
+                          </dd>
+                        </div>
+                      )}
+                      {lastEvalFormResult.studentId && (
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-emerald-800">รหัสนักศึกษาเป้าหมาย</dt>
+                          <dd className="font-mono font-bold text-emerald-950 tabular-nums">
+                            {lastEvalFormResult.studentId}
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+
+                    <div className="pt-2 flex flex-wrap items-center gap-2">
+                      {onOpenEvaluationFormQr && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onOpenEvaluationFormQr(lastEvalFormResult);
+                            stopCamera();
+                            onClose();
+                          }}
+                          className="px-3.5 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          เปิดหน้ากรอกคะแนนแบบฟอร์มนี้ →
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLastEvalFormResult(null);
+                          lastDecodedRawRef.current = '';
+                          void startCamera(facingMode);
+                        }}
+                        className="px-3 py-1.5 text-xs font-medium text-emerald-900 bg-white border border-emerald-300 rounded-lg hover:bg-emerald-100 cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        สแกนใบถัดไป
+                      </button>
+                    </div>
+                  </div>
+                ) : lastProcedureResult ? (
                   <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-5 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="inline-flex items-center gap-2 text-emerald-900 font-semibold text-sm">
