@@ -438,13 +438,15 @@ export function ClinicalPersonnelDirectoryPanel({
         <div className="med-hero-surface text-white rounded-xl p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-4 min-w-0">
-              <StudentAvatar
-                photoUrl={selectedPerson.photoUrl}
-                studentName={selectedPerson.fullName}
-                studentPhotos={studentPhotos}
-                size="lg"
-                className="border-white/25"
-              />
+              <div className="w-24 h-32 sm:w-28 sm:h-36 rounded-xl overflow-hidden border border-white/25 shrink-0">
+                <StudentAvatar
+                  photoUrl={selectedPerson.photoUrl}
+                  studentName={selectedPerson.fullName}
+                  studentPhotos={studentPhotos}
+                  size="fill"
+                  className="border-0 rounded-none"
+                />
+              </div>
               <div className="space-y-1 min-w-0">
                 <div className="text-xs font-medium med-text-accent-soft flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
                   <span>{CATEGORY_LABELS[selectedPerson.category]}</span>
@@ -550,7 +552,7 @@ export function ClinicalPersonnelDirectoryPanel({
                             studentId={s.studentId}
                             studentName={s.studentName}
                             studentPhotos={studentPhotos}
-                            size="xs"
+                            size="sm"
                           />
                           <span>{s.studentName}</span>
                         </div>
@@ -575,33 +577,36 @@ export function ClinicalPersonnelDirectoryPanel({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredStudents.map((s) => (
               <div
                 key={s.studentId}
-                className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 hover:border-slate-300 transition-colors"
+                className="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-slate-300 hover:shadow-md transition-all flex flex-col justify-between"
               >
-                <div className="flex items-start gap-3">
-                  <StudentAvatar
-                    photoUrl={s.photoUrl}
-                    studentId={s.studentId}
-                    studentName={s.studentName}
-                    studentPhotos={studentPhotos}
-                    size="md"
-                  />
-                  <div className="min-w-0 flex-1">
+                <div>
+                  <div className="w-full h-56 sm:h-60 bg-slate-100 overflow-hidden border-b border-slate-100">
+                    <StudentAvatar
+                      photoUrl={s.photoUrl}
+                      studentId={s.studentId}
+                      studentName={s.studentName}
+                      studentPhotos={studentPhotos}
+                      size="fill"
+                      className="border-0 rounded-none"
+                    />
+                  </div>
+                  <div className="p-4 space-y-1">
                     <div className="text-xs text-slate-500 font-mono tabular-nums">
                       {s.studentId} · {s.group}
                     </div>
-                    <div className="text-sm font-semibold text-slate-900 truncate">
+                    <div className="text-base font-bold text-slate-900 leading-snug">
                       {s.studentName}
                     </div>
-                    <div className="text-xs font-medium med-text-accent mt-0.5">
+                    <div className="text-xs font-medium med-text-accent">
                       {studentYearLabel(s.yearLevel)}
                     </div>
                   </div>
                 </div>
-                <div className="pt-2.5 border-t border-slate-100 text-xs text-slate-600 space-y-1">
+                <div className="px-4 py-3 bg-slate-50/70 border-t border-slate-100 text-xs text-slate-600 space-y-1">
                   <div>ที่ปรึกษา: {s.advisorName ?? 'นพ.เอกรัตน์ วัฒนสุรินทร์'}</div>
                   <div className="tabular-nums">ติดต่อ: {s.contactInfo ?? 'หอพักนักศึกษาแพทย์ ศศค.'}</div>
                   <div className="text-emerald-700 font-medium">
@@ -650,7 +655,7 @@ export function ClinicalPersonnelDirectoryPanel({
                           photoUrl={p.photoUrl}
                           studentName={p.fullName}
                           studentPhotos={studentPhotos}
-                          size="xs"
+                          size="sm"
                         />
                         <div className="min-w-0">
                           <div className="font-medium text-slate-900">{p.fullName}</div>
@@ -712,21 +717,24 @@ export function ClinicalPersonnelDirectoryPanel({
                     : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <div className="flex items-start gap-3">
-                  <StudentAvatar
-                    photoUrl={p.photoUrl}
-                    studentName={p.fullName}
-                    studentPhotos={studentPhotos}
-                    size="md"
-                  />
+                <div className="flex items-start gap-4">
+                  <div className="w-24 h-32 sm:w-28 sm:h-36 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                    <StudentAvatar
+                      photoUrl={p.photoUrl}
+                      studentName={p.fullName}
+                      studentPhotos={studentPhotos}
+                      size="fill"
+                      className="border-0 rounded-none"
+                    />
+                  </div>
                   <div className="space-y-1 min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500 tabular-nums">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs text-slate-500 tabular-nums">
                       <span className="font-medium med-text-accent">
                         {CATEGORY_LABELS[p.category]} · {p.yearLevel}
                       </span>
                       <span className="font-mono">{p.medicalLicenseNo}</span>
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-900 leading-snug">
+                    <h3 className="text-base font-bold text-slate-900 leading-snug">
                       {p.fullName}
                     </h3>
                     <div className="text-xs text-slate-600">

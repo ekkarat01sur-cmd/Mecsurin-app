@@ -887,7 +887,7 @@ export function WorkforceCohortDashboard({
                             studentId={item.studentId}
                             studentName={item.fullName}
                             studentPhotos={studentPhotos}
-                            size="xs"
+                            size="sm"
                           />
                           <div className="min-w-0">
                             <div className="font-medium text-slate-900">
@@ -981,7 +981,7 @@ export function WorkforceCohortDashboard({
                   studentId={selectedPerson.studentId}
                   studentName={selectedPerson.fullName}
                   studentPhotos={studentPhotos}
-                  size="lg"
+                  size="2xl"
                 />
                 <div>
                   <div className="text-xs font-semibold med-text-accent">

@@ -7,7 +7,7 @@ interface StudentAvatarProps {
   studentName: string;
   studentPhotos?: StudentPhotoMap;
   photoUrl?: string;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'fill';
   className?: string;
 }
 
@@ -15,8 +15,10 @@ const SIZE_CLASSES: Record<NonNullable<StudentAvatarProps['size']>, string> = {
   xs: 'w-7 h-7 text-[10px] rounded-md',
   sm: 'w-9 h-9 text-xs rounded-lg',
   md: 'w-11 h-11 text-sm rounded-lg',
-  lg: 'w-14 h-14 text-base rounded-xl',
-  xl: 'w-20 h-20 text-lg rounded-xl',
+  lg: 'w-16 h-16 text-base rounded-xl',
+  xl: 'w-24 h-24 text-xl rounded-2xl',
+  '2xl': 'w-28 h-28 sm:w-32 sm:h-32 text-2xl rounded-2xl',
+  fill: 'w-full h-full text-3xl',
 };
 
 const THAI_TITLE_PREFIX_REGEX =

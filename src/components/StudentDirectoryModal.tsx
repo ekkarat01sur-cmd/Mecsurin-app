@@ -55,6 +55,7 @@ export function StudentDirectoryModal({
   const [yearFilter, setYearFilter] = useState<'all' | AcademicYearLevel>('all');
   const [groupFilter, setGroupFilter] = useState<'ทั้งหมด' | 'กลุ่ม A' | 'กลุ่ม B' | 'กลุ่ม C'>('ทั้งหมด');
   const [activeUploadStudent, setActiveUploadStudent] = useState<CohortStudent | null>(null);
+  const [previewStudent, setPreviewStudent] = useState<CohortStudent | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -230,7 +231,7 @@ export function StudentDirectoryModal({
                   studentId={activeUploadStudent.studentId}
                   studentName={activeUploadStudent.studentName}
                   studentPhotos={studentPhotos}
-                  size="lg"
+                  size="2xl"
                 />
                 <div>
                   <div className="text-xs font-medium med-text-primary">
@@ -327,25 +328,37 @@ export function StudentDirectoryModal({
                 return (
                   <div
                     key={student.studentId}
-                    className="border border-slate-200 rounded-xl p-4 bg-white hover:border-slate-300 transition-colors flex flex-col justify-between gap-3"
+                    className="border border-slate-200 rounded-2xl overflow-hidden bg-white hover:border-slate-300 hover:shadow-md transition-all flex flex-col justify-between group"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-start gap-3.5">
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewStudent(student)}
+                        aria-label={`ดูรูปถ่ายขนาดใหญ่ ${student.studentName}`}
+                        className="block w-full h-56 sm:h-60 bg-slate-100 overflow-hidden border-b border-slate-100 cursor-pointer"
+                      >
                         <StudentAvatar
                           studentId={student.studentId}
                           studentName={student.studentName}
                           studentPhotos={studentPhotos}
-                          size="lg"
+                          size="fill"
+                          className="border-0 rounded-none transition-transform duration-300 group-hover:scale-[1.02]"
                         />
-                        <div className="min-w-0 flex-1">
-                          <div className="font-mono text-xs text-slate-500 tabular-nums">
-                            {student.studentId}
+                      </button>
+
+                      <div className="p-4 space-y-3">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 tabular-nums">
+                            <span className="font-mono font-semibold med-text-primary">
+                              {student.studentId}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>ชั้นปีที่ {student.yearLevel}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{student.group}</span>
                           </div>
-                          <div className="text-sm font-semibold text-slate-900 truncate">
+                          <div className="text-base font-bold text-slate-900 mt-0.5 leading-snug">
                             {student.studentName}
-                          </div>
-                          <div className="text-xs text-slate-600 mt-0.5">
-                            ชั้นปีที่ {student.yearLevel} · {student.group}
                           </div>
                           <div className="text-[11px] mt-1 font-medium">
                             {hasPhoto ? (
@@ -355,52 +368,52 @@ export function StudentDirectoryModal({
                             )}
                           </div>
                         </div>
-                      </div>
 
-                      {/* Earned Clinical Milestone Seals */}
-                      <div className="pt-2 border-t border-slate-100">
-                        <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1.5">
-                          <span>เหรียญความสำเร็จทางคลินิก</span>
-                          <span className="font-mono font-semibold text-slate-700 tabular-nums">
-                            {studentEarnedBadges.length} รายการ
-                          </span>
+                        {/* Earned Clinical Milestone Seals */}
+                        <div className="pt-2.5 border-t border-slate-100">
+                          <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1.5">
+                            <span>เหรียญความสำเร็จทางคลินิก</span>
+                            <span className="font-mono font-semibold text-slate-700 tabular-nums">
+                              {studentEarnedBadges.length} รายการ
+                            </span>
+                          </div>
+                          {studentEarnedBadges.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {studentEarnedBadges.map((badge) => (
+                                <span
+                                  key={badge.id}
+                                  title={`${badge.title} — ${badge.criteriaText}`}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-medium ${
+                                    badge.tier === 'gold'
+                                      ? 'bg-amber-50 border-amber-200 text-amber-900'
+                                      : badge.tier === 'teal'
+                                        ? 'med-soft-chip'
+                                        : 'med-bg-soft med-border-soft med-text-deep'
+                                  }`}
+                                >
+                                  <BadgeGlyph iconKey={badge.iconKey} className="w-3 h-3 shrink-0" />
+                                  <span>{badge.shortTitle}</span>
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="text-[11px] text-slate-400">
+                              อยู่ระหว่างสะสมเกณฑ์ความสำเร็จทางคลินิก
+                            </div>
+                          )}
                         </div>
-                        {studentEarnedBadges.length > 0 ? (
-                          <div className="flex flex-wrap gap-1.5">
-                            {studentEarnedBadges.map((badge) => (
-                              <span
-                                key={badge.id}
-                                title={`${badge.title} — ${badge.criteriaText}`}
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-medium ${
-                                  badge.tier === 'gold'
-                                    ? 'bg-amber-50 border-amber-200 text-amber-900'
-                                    : badge.tier === 'teal'
-                                      ? 'med-soft-chip'
-                                      : 'med-bg-soft med-border-soft med-text-deep'
-                                }`}
-                              >
-                                <BadgeGlyph iconKey={badge.iconKey} className="w-3 h-3 shrink-0" />
-                                <span>{badge.shortTitle}</span>
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="text-[11px] text-slate-400">
-                            อยู่ระหว่างสะสมเกณฑ์ความสำเร็จทางคลินิก
-                          </div>
-                        )}
                       </div>
                     </div>
 
                     {isAdmin && (
-                      <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <div className="px-4 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => {
                             setActiveUploadStudent(student);
                             setUploadError(null);
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-text-deep med-bg-soft border med-border-soft rounded-lg med-hover-soft cursor-pointer whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium med-text-deep bg-white border med-border-soft rounded-lg med-hover-soft cursor-pointer whitespace-nowrap shrink-0"
                         >
                           <Camera className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{hasPhoto ? 'เปลี่ยนรูปถ่าย' : 'อัปโหลดรูปถ่าย'}</span>
@@ -426,6 +439,53 @@ export function StudentDirectoryModal({
           )}
         </div>
       </div>
+
+      {/* Enlarged Student Photo Preview Modal */}
+      {previewStudent && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center luxe-modal-backdrop p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`ภาพถ่ายประจำตัว ${previewStudent.studentName}`}
+          onClick={() => setPreviewStudent(null)}
+        >
+          <div
+            className="bg-white border med-border-soft rounded-2xl w-full max-w-md overflow-hidden shadow-2xl animate-med-fade-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 med-modal-header flex items-center justify-between gap-3">
+              <div className="text-xs font-semibold med-text-accent-soft tabular-nums">
+                รหัสนักศึกษา {previewStudent.studentId} · ชั้นปีที่ {previewStudent.yearLevel}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewStudent(null)}
+                aria-label="ปิดตัวอย่างรูปถ่าย"
+                className="p-1 text-white/80 hover:text-white rounded cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="w-full h-80 sm:h-96 bg-slate-100 overflow-hidden border-b border-slate-100">
+              <StudentAvatar
+                studentId={previewStudent.studentId}
+                studentName={previewStudent.studentName}
+                studentPhotos={studentPhotos}
+                size="fill"
+                className="border-0 rounded-none"
+              />
+            </div>
+            <div className="p-5 space-y-1">
+              <h3 className="font-serif text-xl font-bold med-text-deep">
+                {previewStudent.studentName}
+              </h3>
+              <p className="text-xs text-slate-600 tabular-nums">
+                รหัส {previewStudent.studentId} · ชั้นปีที่ {previewStudent.yearLevel} · {previewStudent.group}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -340,7 +340,7 @@ export function AssessmentSection({
                 studentId={currentStudentId}
                 studentName={resolvedStudentName}
                 studentPhotos={studentPhotos}
-                size="lg"
+                size="xl"
               />
               <div>
                 <div className="text-xs font-medium med-text-primary">

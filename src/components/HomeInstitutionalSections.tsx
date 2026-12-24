@@ -29,7 +29,6 @@ import {
   UserRole,
 } from '../types/medicalSchool';
 import { ResilientImage } from './ResilientImage';
-import { StudentAvatar } from './StudentAvatar';
 
 interface HomeInstitutionalSectionsProps {
   role: UserRole;
@@ -128,6 +127,7 @@ export function HomeInstitutionalSections({
   onOpenAdminSection,
 }: HomeInstitutionalSectionsProps) {
   const [selectedExecutive, setSelectedExecutive] = useState<ExecutiveLeaderRecord | null>(null);
+  const [selectedStaff, setSelectedStaff] = useState<SupportStaffRecord | null>(null);
   const [execSearch, setExecSearch] = useState('');
   const [execTierFilter, setExecTierFilter] = useState<'all' | 'top' | 'deputy' | 'department_head'>('all');
   const [staffDivisionFilter, setStaffDivisionFilter] = useState<'ทั้งหมด' | SupportStaffDivision>('ทั้งหมด');
@@ -858,53 +858,72 @@ export function HomeInstitutionalSections({
               ไม่พบข้อมูลเจ้าหน้าที่ในฝ่ายหรือคำค้นหาที่เลือก
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredStaff.map((staff) => (
                 <article
                   key={staff.id}
-                  className="rounded-xl border med-border-soft bg-white p-4 space-y-3 flex flex-col justify-between"
+                  className="rounded-2xl border med-border-soft bg-white overflow-hidden flex flex-col justify-between transition-shadow hover:shadow-md group"
                 >
-                  <div className="space-y-3">
-                    <div className="flex items-start gap-3">
-                      <StudentAvatar
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedStaff(staff)}
+                      aria-label={`ดูรายละเอียดเจ้าหน้าที่ ${staff.fullName}`}
+                      className="block w-full h-64 sm:h-72 bg-slate-100 overflow-hidden border-b border-slate-100 cursor-pointer"
+                    >
+                      <ExecutivePortraitFrame
                         photoUrl={staff.photoUrl}
-                        studentName={staff.fullName}
-                        size="md"
+                        fullName={staff.fullName}
+                        className="w-full h-full transition-transform duration-300 group-hover:scale-[1.02]"
                       />
-                      <div className="min-w-0">
-                        <div className="text-[11px] font-mono med-text-accent tabular-nums">
-                          {staff.staffCode} · {staff.status}
-                        </div>
-                        <h3 className="text-sm font-bold med-text-deep leading-snug">
-                          {staff.fullName}
-                        </h3>
-                        <div className="text-xs font-medium text-slate-700 mt-0.5">
-                          {staff.positionTitle}
-                        </div>
-                      </div>
-                    </div>
+                    </button>
 
-                    <div className="text-xs med-text-primary font-semibold">
-                      {staff.division}
+                    <div className="p-5 space-y-2">
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500 tabular-nums">
+                        <span className="font-mono font-semibold med-text-accent">
+                          {staff.staffCode}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{staff.status}</span>
+                      </div>
+                      <h3 className="font-serif text-lg sm:text-xl font-bold med-text-deep leading-snug">
+                        {staff.fullName}
+                      </h3>
+                      <div className="text-xs sm:text-sm font-semibold text-slate-800">
+                        {staff.positionTitle}
+                      </div>
+                      <div className="text-xs med-text-primary font-semibold pt-0.5">
+                        {staff.division}
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-3 pt-1">
+                        {staff.responsibility}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      {staff.responsibility}
-                    </p>
                   </div>
 
-                  <div className="pt-2.5 border-t border-slate-100 space-y-1 text-[11px] text-slate-500">
-                    {staff.phone && (
-                      <div className="flex items-center gap-1.5 tabular-nums">
-                        <Phone className="w-3 h-3 med-text-accent shrink-0" aria-hidden="true" />
-                        <span>{staff.phone}</span>
-                      </div>
-                    )}
-                    {staff.email && (
-                      <div className="flex items-center gap-1.5 truncate">
-                        <Mail className="w-3 h-3 med-text-accent shrink-0" aria-hidden="true" />
-                        <span className="truncate">{staff.email}</span>
-                      </div>
-                    )}
+                  <div className="px-5 py-3.5 bg-slate-50/70 border-t border-slate-200/80 flex items-center justify-between gap-3 text-xs">
+                    <div className="space-y-0.5 text-slate-600 min-w-0">
+                      {staff.phone && (
+                        <div className="flex items-center gap-1.5 tabular-nums">
+                          <Phone className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
+                          <span className="truncate">{staff.phone}</span>
+                        </div>
+                      )}
+                      {staff.email && (
+                        <div className="flex items-center gap-1.5 truncate">
+                          <Mail className="w-3.5 h-3.5 med-text-accent shrink-0" aria-hidden="true" />
+                          <span className="truncate">{staff.email}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedStaff(staff)}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold med-text-deep bg-white border med-border-soft med-hover-soft cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      รายละเอียด
+                    </button>
                   </div>
                 </article>
               ))}
@@ -1024,6 +1043,123 @@ export function HomeInstitutionalSections({
                     type="button"
                     disabled={!nextExec}
                     onClick={() => nextExec && setSelectedExecutive(nextExec)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border med-border-soft text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    <span>ท่านถัดไป</span>
+                    <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+      {/* Support Staff Detail Modal (Large Editorial Portrait + Prev/Next Navigation) */}
+      {selectedStaff && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="รายละเอียดเจ้าหน้าที่ศูนย์แพทยฯ"
+          onClick={() => setSelectedStaff(null)}
+        >
+          {(() => {
+            const currentIdx = filteredStaff.findIndex((s) => s.id === selectedStaff.id);
+            const prevStaff = currentIdx > 0 ? filteredStaff[currentIdx - 1] : null;
+            const nextStaff =
+              currentIdx >= 0 && currentIdx < filteredStaff.length - 1
+                ? filteredStaff[currentIdx + 1]
+                : null;
+            return (
+              <div
+                className="bg-white border med-border-soft rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl animate-med-fade-up"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="px-6 py-4 med-modal-header flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <UserCheck className="w-4 h-4 med-text-accent-soft" aria-hidden="true" />
+                    <span>ทำเนียบเจ้าหน้าที่ · {selectedStaff.division}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedStaff(null)}
+                    className="p-1 text-white/75 hover:text-white rounded cursor-pointer"
+                    aria-label="ปิดหน้าต่าง"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="p-6 sm:p-8 flex flex-col sm:flex-row gap-6 items-start">
+                  <ExecutivePortraitFrame
+                    photoUrl={selectedStaff.photoUrl}
+                    fullName={selectedStaff.fullName}
+                    className="w-full sm:w-52 h-80 sm:h-72 rounded-xl border border-slate-200 shrink-0"
+                  />
+
+                  <div className="flex-1 space-y-4 min-w-0">
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-mono font-semibold med-text-accent tabular-nums">
+                        {selectedStaff.staffCode} · {selectedStaff.status}
+                      </div>
+                      <h3 className="font-serif text-2xl font-bold med-text-deep leading-snug">
+                        {selectedStaff.fullName}
+                      </h3>
+                      <div className="text-sm sm:text-base font-semibold text-slate-800">
+                        {selectedStaff.positionTitle}
+                      </div>
+                      <div className="text-xs sm:text-sm med-text-primary font-medium">
+                        {selectedStaff.division}
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-slate-200 space-y-2.5 text-xs sm:text-sm text-slate-700">
+                      <div>
+                        <div className="text-xs font-semibold med-text-deep">หน้าที่ความรับผิดชอบ</div>
+                        <p className="mt-0.5 leading-relaxed text-slate-600">
+                          {selectedStaff.responsibility}
+                        </p>
+                      </div>
+                      {(selectedStaff.phone || selectedStaff.email) && (
+                        <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-x-6 gap-y-2 text-xs sm:text-sm">
+                          {selectedStaff.phone && (
+                            <div className="inline-flex items-center gap-1.5 tabular-nums text-slate-700">
+                              <Phone className="w-4 h-4 med-text-primary shrink-0" aria-hidden="true" />
+                              <span>{selectedStaff.phone}</span>
+                            </div>
+                          )}
+                          {selectedStaff.email && (
+                            <a
+                              href={`mailto:${selectedStaff.email}`}
+                              className="inline-flex items-center gap-1.5 med-text-primary hover:underline"
+                            >
+                              <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <span>{selectedStaff.email}</span>
+                            </a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 text-xs">
+                  <button
+                    type="button"
+                    disabled={!prevStaff}
+                    onClick={() => prevStaff && setSelectedStaff(prevStaff)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border med-border-soft text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>ท่านก่อนหน้า</span>
+                  </button>
+                  <span className="text-slate-500 tabular-nums">
+                    {currentIdx + 1} / {filteredStaff.length}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!nextStaff}
+                    onClick={() => nextStaff && setSelectedStaff(nextStaff)}
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border med-border-soft text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
                   >
                     <span>ท่านถัดไป</span>
