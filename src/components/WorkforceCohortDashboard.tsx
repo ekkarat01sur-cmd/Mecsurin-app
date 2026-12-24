@@ -981,7 +981,7 @@ export function WorkforceCohortDashboard({
                   studentId={selectedPerson.studentId}
                   studentName={selectedPerson.fullName}
                   studentPhotos={studentPhotos}
-                  size="2xl"
+                  size="xl"
                 />
                 <div>
                   <div className="text-xs font-semibold med-text-accent">

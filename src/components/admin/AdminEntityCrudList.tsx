@@ -561,7 +561,7 @@ export function AdminEntityCrudList<T>({
                             <StudentAvatar
                               photoUrl={currentUrl}
                               studentName={previewName}
-                              size="xl"
+                              size="lg"
                             />
                           )}
                           <div className="text-[11px] text-slate-600">
@@ -939,7 +939,7 @@ export function AdminEntityCrudList<T>({
                       <StudentAvatar
                         photoUrl={getAvatarUrl(item)}
                         studentName={getAvatarName ? getAvatarName(item) : getTitle(item)}
-                        size="md"
+                        size="sm"
                       />
                     )}
                     <div className="min-w-0 space-y-0.5">

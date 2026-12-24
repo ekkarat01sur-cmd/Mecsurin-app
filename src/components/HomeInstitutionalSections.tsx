@@ -858,27 +858,27 @@ export function HomeInstitutionalSections({
               ไม่พบข้อมูลเจ้าหน้าที่ในฝ่ายหรือคำค้นหาที่เลือก
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {filteredStaff.map((staff) => (
                 <article
                   key={staff.id}
-                  className="rounded-2xl border med-border-soft bg-white overflow-hidden flex flex-col justify-between transition-shadow hover:shadow-md group"
+                  className="rounded-xl border med-border-soft bg-white p-4 flex flex-col justify-between gap-3.5 transition-all hover:border-slate-300 hover:shadow-sm group"
                 >
-                  <div>
+                  <div className="flex items-start gap-3.5">
                     <button
                       type="button"
                       onClick={() => setSelectedStaff(staff)}
                       aria-label={`ดูรายละเอียดเจ้าหน้าที่ ${staff.fullName}`}
-                      className="block w-full h-64 sm:h-72 bg-slate-100 overflow-hidden border-b border-slate-100 cursor-pointer"
+                      className="w-[84px] h-[104px] sm:w-[92px] sm:h-[112px] rounded-xl bg-slate-100 overflow-hidden border border-slate-200 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--portal-primary)]"
                     >
                       <ExecutivePortraitFrame
                         photoUrl={staff.photoUrl}
                         fullName={staff.fullName}
-                        className="w-full h-full transition-transform duration-300 group-hover:scale-[1.02]"
+                        className="w-full h-full transition-transform duration-200 group-hover:scale-[1.03]"
                       />
                     </button>
 
-                    <div className="p-5 space-y-2">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500 tabular-nums">
                         <span className="font-mono font-semibold med-text-accent">
                           {staff.staffCode}
@@ -886,22 +886,22 @@ export function HomeInstitutionalSections({
                         <span aria-hidden="true">·</span>
                         <span>{staff.status}</span>
                       </div>
-                      <h3 className="font-serif text-lg sm:text-xl font-bold med-text-deep leading-snug">
+                      <h3 className="font-serif text-base font-bold med-text-deep leading-snug">
                         {staff.fullName}
                       </h3>
-                      <div className="text-xs sm:text-sm font-semibold text-slate-800">
+                      <div className="text-xs font-semibold text-slate-800 leading-snug">
                         {staff.positionTitle}
                       </div>
-                      <div className="text-xs med-text-primary font-semibold pt-0.5">
+                      <div className="text-[11px] med-text-primary font-medium">
                         {staff.division}
                       </div>
-                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-3 pt-1">
+                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-2 pt-0.5">
                         {staff.responsibility}
                       </p>
                     </div>
                   </div>
 
-                  <div className="px-5 py-3.5 bg-slate-50/70 border-t border-slate-200/80 flex items-center justify-between gap-3 text-xs">
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs">
                     <div className="space-y-0.5 text-slate-600 min-w-0">
                       {staff.phone && (
                         <div className="flex items-center gap-1.5 tabular-nums">
@@ -920,7 +920,7 @@ export function HomeInstitutionalSections({
                     <button
                       type="button"
                       onClick={() => setSelectedStaff(staff)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold med-text-deep bg-white border med-border-soft med-hover-soft cursor-pointer whitespace-nowrap shrink-0"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold med-text-deep bg-slate-50 border med-border-soft med-hover-soft cursor-pointer whitespace-nowrap shrink-0"
                     >
                       รายละเอียด
                     </button>
@@ -1094,7 +1094,7 @@ export function HomeInstitutionalSections({
                   <ExecutivePortraitFrame
                     photoUrl={selectedStaff.photoUrl}
                     fullName={selectedStaff.fullName}
-                    className="w-full sm:w-52 h-80 sm:h-72 rounded-xl border border-slate-200 shrink-0"
+                    className="w-36 h-44 sm:w-40 sm:h-52 mx-auto sm:mx-0 rounded-xl border border-slate-200 shrink-0"
                   />
 
                   <div className="flex-1 space-y-4 min-w-0">

@@ -881,7 +881,7 @@ export function OverviewSection({
                     studentId={currentStudentId}
                     studentName={currentStudentName}
                     studentPhotos={studentPhotos}
-                    size="2xl"
+                    size="xl"
                   />
                   <div className="space-y-1">
                     <div className="text-xs font-semibold med-text-accent">
@@ -945,7 +945,7 @@ export function OverviewSection({
                         studentId={st.studentId}
                         studentName={st.studentName}
                         studentPhotos={studentPhotos}
-                        size="md"
+                        size="sm"
                         className="ring-2 ring-white"
                       />
                     ))}
