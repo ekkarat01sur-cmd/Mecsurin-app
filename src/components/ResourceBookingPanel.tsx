@@ -63,14 +63,17 @@ import {
   findBookingConflicts,
   findPendingBookingReminders,
   formatBookingDateSpan,
+  formatMinutesDurationThai,
   formatThaiDateShort,
   getBangkokTodayIso,
   getBookingCoveredDates,
   getBookingCoveredSlots,
   getEquipmentAvailability,
   isBookingNoShowOverdue,
+  isValidTimeHHmm,
   resolveCoveredTimeSlots,
   ROOM_BOOKING_STAGE_LABELS,
+  timeHHmmToMinutes,
 } from '../utils/roomBookingUtils';
 import { ResilientImage } from './ResilientImage';
 import { RoomDetailBookingView } from './RoomDetailBookingView';
@@ -85,6 +88,7 @@ export interface RoomBookingReviewOptions {
   note?: string;
   sendEmail?: boolean;
   sendLine?: boolean;
+  sendTelegram?: boolean;
 }
 
 interface ResourceBookingPanelProps {
@@ -182,8 +186,10 @@ export function ResourceBookingPanel({
   const [draftEndDateIso, setDraftEndDateIso] = useState<string>('2026-11-26');
   const [draftMultiPattern, setDraftMultiPattern] = useState<'consecutive' | 'weekly'>('consecutive');
   const [draftMultiDailyScope, setDraftMultiDailyScope] = useState<
-    'full_day' | 'half_morning' | 'half_afternoon' | 'single_slot'
+    'full_day' | 'half_morning' | 'half_afternoon' | 'single_slot' | 'custom_time'
   >('full_day');
+  const [draftCustomStartTime, setDraftCustomStartTime] = useState<string>('09:00');
+  const [draftCustomEndTime, setDraftCustomEndTime] = useState<string>('11:00');
   const [draftWeeklyCount, setDraftWeeklyCount] = useState<number>(4);
   const [draftSelectedSlots, setDraftSelectedSlots] = useState<string[]>([
     timeSlots[0] ?? '08:00 - 10:00',
@@ -194,6 +200,7 @@ export function ResourceBookingPanel({
   const [draftAttendees, setDraftAttendees] = useState<number>(6);
   const [draftRequesterEmail, setDraftRequesterEmail] = useState<string>(defaultUserEmail);
   const [draftRequesterLineId, setDraftRequesterLineId] = useState<string>('');
+  const [draftRequesterTelegramChatId, setDraftRequesterTelegramChatId] = useState<string>('');
   const [draftEquipmentQty, setDraftEquipmentQty] = useState<Record<string, number>>({});
   const [draftAttachmentUrl, setDraftAttachmentUrl] = useState<string>('');
   const [draftAttachmentName, setDraftAttachmentName] = useState<string>('');
@@ -215,6 +222,7 @@ export function ResourceBookingPanel({
   const [reviewNote, setReviewNote] = useState<string>('');
   const [reviewSendEmail, setReviewSendEmail] = useState<boolean>(true);
   const [reviewSendLine, setReviewSendLine] = useState<boolean>(true);
+  const [reviewSendTelegram, setReviewSendTelegram] = useState<boolean>(true);
   const [reviewSubmitting, setReviewSubmitting] = useState<boolean>(false);
   const [dispatchOutcome, setDispatchOutcome] = useState<RoomBookingDispatchResult | null>(null);
   const [copiedLineFlag, setCopiedLineFlag] = useState<boolean>(false);
@@ -237,6 +245,7 @@ export function ResourceBookingPanel({
 
   const canManageAllBookings =
     isAuthenticated && (role === 'faculty' || role === 'course_officer' || role === 'admin');
+  const canAdminApprove = isAuthenticated && role === 'admin';
 
   const formatPublicBooker = (name?: string) => {
     if (!name) return isAuthenticated ? 'ไม่ระบุผู้จอง' : 'สมาชิก ศศค. (สงวนนาม PDPA)';
@@ -390,22 +399,60 @@ export function ResourceBookingPanel({
     draftWeeklyCount,
   ]);
 
+  const effectiveDraftMode =
+    draftDurationMode === 'multi_day' ? draftMultiDailyScope : draftDurationMode;
+  const isCustomTimeDraft = effectiveDraftMode === 'custom_time';
+  const customTimeInvalid =
+    isCustomTimeDraft &&
+    (!isValidTimeHHmm(draftCustomStartTime) ||
+      !isValidTimeHHmm(draftCustomEndTime) ||
+      timeHHmmToMinutes(draftCustomEndTime) <= timeHHmmToMinutes(draftCustomStartTime));
+  const customTimeDurationLabel =
+    isCustomTimeDraft && !customTimeInvalid
+      ? formatMinutesDurationThai(draftCustomStartTime, draftCustomEndTime)
+      : '';
+
   const computedDraftSlots = useMemo(() => {
-    const effectiveMode =
-      draftDurationMode === 'multi_day' ? draftMultiDailyScope : draftDurationMode;
-    return resolveCoveredTimeSlots(effectiveMode, draftSelectedSlots, timeSlots);
-  }, [draftDurationMode, draftMultiDailyScope, draftSelectedSlots, timeSlots]);
+    return resolveCoveredTimeSlots(
+      effectiveDraftMode,
+      draftSelectedSlots,
+      timeSlots,
+      isCustomTimeDraft ? draftCustomStartTime : undefined,
+      isCustomTimeDraft ? draftCustomEndTime : undefined
+    );
+  }, [
+    effectiveDraftMode,
+    draftSelectedSlots,
+    timeSlots,
+    isCustomTimeDraft,
+    draftCustomStartTime,
+    draftCustomEndTime,
+  ]);
 
   const draftConflicts = useMemo(() => {
     if (!bookingModalOpen || !draftRoomId || computedDraftDates.length === 0) return [];
+    if (customTimeInvalid) return [];
     return findBookingConflicts({
       roomId: draftRoomId,
       dates: computedDraftDates,
       slots: computedDraftSlots,
       existingBookings: bookings,
       allSlots: timeSlots,
+      customStartTime: isCustomTimeDraft ? draftCustomStartTime : undefined,
+      customEndTime: isCustomTimeDraft ? draftCustomEndTime : undefined,
     });
-  }, [bookingModalOpen, draftRoomId, computedDraftDates, computedDraftSlots, bookings, timeSlots]);
+  }, [
+    bookingModalOpen,
+    draftRoomId,
+    computedDraftDates,
+    computedDraftSlots,
+    bookings,
+    timeSlots,
+    customTimeInvalid,
+    isCustomTimeDraft,
+    draftCustomStartTime,
+    draftCustomEndTime,
+  ]);
 
   useEffect(() => {
     if (!qrModalRoom) {
@@ -454,6 +501,8 @@ export function ResourceBookingPanel({
     setDraftEndDateIso(addDaysIso(dateIso, 2));
     setDraftMultiPattern('consecutive');
     setDraftMultiDailyScope('full_day');
+    setDraftCustomStartTime('09:00');
+    setDraftCustomEndTime('11:00');
     setDraftWeeklyCount(4);
     setDraftSelectedSlots([timeSlot || timeSlots[0] || '08:00 - 10:00']);
     setDraftTitle('');
@@ -518,6 +567,17 @@ export function ResourceBookingPanel({
       return;
     }
 
+    const cleanTelegram = draftRequesterTelegramChatId.trim();
+    if (cleanTelegram && !/^(?:@[a-zA-Z0-9_]{5,32}|-?\d{5,20})$/.test(cleanTelegram)) {
+      setBookingError('รูปแบบ Telegram Chat ID ไม่ถูกต้อง (ระบุเป็นตัวเลข เช่น 123456789 หรือ @username)');
+      return;
+    }
+
+    if (customTimeInvalid) {
+      setBookingError('กรุณาระบุเวลาเริ่มต้นและเวลาสิ้นสุดให้ถูกต้อง (เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น)');
+      return;
+    }
+
     if (draftConflicts.length > 0) {
       const firstHit = draftConflicts[0];
       setBookingError(
@@ -553,9 +613,12 @@ export function ResourceBookingPanel({
       return;
     }
 
-    const effectiveDailyMode =
-      draftDurationMode === 'multi_day' ? draftMultiDailyScope : draftDurationMode;
-    const displayTimeLabel = buildTimeSlotDisplayLabel(effectiveDailyMode, computedDraftSlots);
+    const displayTimeLabel = buildTimeSlotDisplayLabel(
+      effectiveDraftMode,
+      computedDraftSlots,
+      isCustomTimeDraft ? draftCustomStartTime : undefined,
+      isCustomTimeDraft ? draftCustomEndTime : undefined
+    );
     const endDateIso = computedDraftDates[computedDraftDates.length - 1] ?? draftDateIso;
     const recurrenceLabel =
       draftDurationMode === 'multi_day'
@@ -569,6 +632,8 @@ export function ResourceBookingPanel({
       dateIso: draftDateIso,
       endDateIso,
       timeSlot: displayTimeLabel,
+      customStartTime: isCustomTimeDraft ? draftCustomStartTime : undefined,
+      customEndTime: isCustomTimeDraft ? draftCustomEndTime : undefined,
       coveredTimeSlots: computedDraftSlots,
       durationMode: draftDurationMode,
       bookingDates: computedDraftDates,
@@ -579,6 +644,7 @@ export function ResourceBookingPanel({
       purpose: draftPurpose,
       requesterEmail: cleanEmail || undefined,
       requesterLineId: draftRequesterLineId.trim() || undefined,
+      requesterTelegramChatId: cleanTelegram || undefined,
       requestedEquipment: requestedEquipment.length > 0 ? requestedEquipment : undefined,
       attachmentUrl: safeAttachUrl || undefined,
       attachmentName:
@@ -608,6 +674,9 @@ export function ResourceBookingPanel({
     );
     setReviewSendEmail(true);
     setReviewSendLine(true);
+    setReviewSendTelegram(
+      Boolean(notificationSettings?.telegramNotifyEnabled || booking.requesterTelegramChatId)
+    );
     setDispatchOutcome(null);
     setCopiedLineFlag(false);
   };
@@ -620,6 +689,7 @@ export function ResourceBookingPanel({
       note: reviewNote.trim() || undefined,
       sendEmail: reviewSendEmail,
       sendLine: reviewSendLine,
+      sendTelegram: reviewSendTelegram,
     });
     setReviewSubmitting(false);
     if (result) {
@@ -642,7 +712,8 @@ export function ResourceBookingPanel({
   const selectedModalRoom = rooms.find((r) => r.id === draftRoomId);
   const channelsReadyCount =
     (notificationSettings?.enableEmailNotifications !== false ? 1 : 0) +
-    (notificationSettings?.lineNotifyEnabled !== false || notificationSettings?.webhookEnabled ? 1 : 0);
+    (notificationSettings?.lineNotifyEnabled !== false || notificationSettings?.webhookEnabled ? 1 : 0) +
+    (notificationSettings?.telegramNotifyEnabled ? 1 : 0);
 
   const todayBangkokIso = getBangkokTodayIso();
   const tomorrowBangkokIso = addDaysIso(todayBangkokIso, 1);
@@ -814,7 +885,7 @@ export function ResourceBookingPanel({
                     ·
                   </span>
                   <span className="text-slate-500">
-                    ช่องทางแจ้งผล: Email & LINE ({channelsReadyCount > 0 ? 'เปิดใช้งาน' : 'พร้อมร่างข้อความ'})
+                    แจ้งผลอนุมัติ: Email · LINE · Telegram ({channelsReadyCount > 0 ? 'เปิดใช้งาน' : 'พร้อมร่างข้อความ'})
                   </span>
                 </>
               )}
@@ -1445,7 +1516,7 @@ export function ResourceBookingPanel({
                                     : `${booking.attendeesCount} คน`}
                                 </span>
                                 <div className="flex items-center gap-1.5">
-                                  {canManageAllBookings &&
+                                  {canAdminApprove &&
                                     booking.status === 'รออนุมัติ' &&
                                     onReviewBooking && (
                                       <button
@@ -1677,7 +1748,7 @@ export function ResourceBookingPanel({
                     isActiveOrPending &&
                     (canManageAllBookings || booking.bookedBy === currentUserName);
                   const canReview =
-                    canManageAllBookings &&
+                    canAdminApprove &&
                     booking.status === 'รออนุมัติ' &&
                     Boolean(onReviewBooking);
                   const canViewContactDetails =
@@ -1731,6 +1802,12 @@ export function ResourceBookingPanel({
                             <span className="inline-flex items-center gap-1 text-slate-500">
                               <MessageSquare className="w-3 h-3" aria-hidden="true" />
                               LINE: {booking.requesterLineId}
+                            </span>
+                          )}
+                          {canViewContactDetails && booking.requesterTelegramChatId && (
+                            <span className="inline-flex items-center gap-1 text-slate-500">
+                              <Send className="w-3 h-3" aria-hidden="true" />
+                              Telegram: {booking.requesterTelegramChatId}
                             </span>
                           )}
                           {booking.approvedBy && (
@@ -1956,7 +2033,7 @@ export function ResourceBookingPanel({
                           )}
 
                         {!canReview &&
-                          canManageAllBookings &&
+                          canAdminApprove &&
                           onReviewBooking &&
                           (booking.status === 'ยืนยันการจอง' || booking.status === 'ไม่อนุมัติ') && (
                             <button
@@ -1970,7 +2047,7 @@ export function ResourceBookingPanel({
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium med-soft-chip border hover:brightness-95 rounded-md cursor-pointer whitespace-nowrap shrink-0"
                             >
                               <Send className="w-3 h-3" aria-hidden="true" />
-                              <span>ส่งแจ้งเตือนซ้ำ Email/LINE กลุ่ม</span>
+                              <span>ส่งแจ้งเตือนซ้ำ Email/LINE/Telegram</span>
                             </button>
                           )}
 
@@ -2250,10 +2327,11 @@ export function ResourceBookingPanel({
                 <div className="text-xs font-semibold med-text-deep">
                   1. เลือกรูปแบบระยะเวลาการจอง
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
                   {(
                     [
                       { id: 'single_slot', label: 'รายช่วงเวลา' },
+                      { id: 'custom_time', label: 'ระบุเวลาเอง' },
                       { id: 'half_morning', label: 'ครึ่งวันเช้า' },
                       { id: 'half_afternoon', label: 'ครึ่งวันบ่าย' },
                       { id: 'full_day', label: 'ทั้งวัน' },
@@ -2300,7 +2378,12 @@ export function ResourceBookingPanel({
                         สรุปช่วงเวลาที่ครอบคลุม
                       </label>
                       <div className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg font-medium med-text-primary tabular-nums">
-                        {buildTimeSlotDisplayLabel(draftDurationMode, computedDraftSlots)}
+                        {buildTimeSlotDisplayLabel(
+                          effectiveDraftMode,
+                          computedDraftSlots,
+                          isCustomTimeDraft ? draftCustomStartTime : undefined,
+                          isCustomTimeDraft ? draftCustomEndTime : undefined
+                        )}
                       </div>
                     </div>
                   </div>
@@ -2395,6 +2478,7 @@ export function ResourceBookingPanel({
                                 | 'half_morning'
                                 | 'half_afternoon'
                                 | 'single_slot'
+                                | 'custom_time'
                             )
                           }
                           className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
@@ -2403,7 +2487,56 @@ export function ResourceBookingPanel({
                           <option value="half_morning">ครึ่งวันเช้า (08:00 - 12:00)</option>
                           <option value="half_afternoon">ครึ่งวันบ่าย (13:00 - 17:00)</option>
                           <option value="single_slot">เลือกช่วงเวลาเอง</option>
+                          <option value="custom_time">ระบุเวลาเริ่ม–สิ้นสุดเอง</option>
                         </select>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Custom Start/End Time Inputs */}
+                {isCustomTimeDraft && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 rounded-lg bg-white border border-slate-200 p-3">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                        เวลาเริ่มต้น
+                      </label>
+                      <input
+                        type="time"
+                        value={draftCustomStartTime}
+                        onChange={(e) => {
+                          setDraftCustomStartTime(e.target.value);
+                          setBookingError('');
+                        }}
+                        className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                        เวลาสิ้นสุด
+                      </label>
+                      <input
+                        type="time"
+                        value={draftCustomEndTime}
+                        onChange={(e) => {
+                          setDraftCustomEndTime(e.target.value);
+                          setBookingError('');
+                        }}
+                        className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg tabular-nums"
+                      />
+                    </div>
+                    <div className="flex flex-col justify-end">
+                      <div className="text-[11px] text-slate-500 mb-1">ระยะเวลาใช้งาน</div>
+                      <div
+                        className={`px-3 py-2 text-xs rounded-lg border font-medium tabular-nums ${
+                          customTimeInvalid
+                            ? 'bg-rose-50 border-rose-200 text-rose-700'
+                            : 'bg-slate-50 border-slate-200 med-text-primary'
+                        }`}
+                      >
+                        {customTimeInvalid
+                          ? 'เวลาสิ้นสุดต้องมากกว่าเวลาเริ่ม'
+                          : `${draftCustomStartTime}–${draftCustomEndTime} น. (${customTimeDurationLabel})`}
                       </div>
                     </div>
                   </div>
@@ -2705,44 +2838,53 @@ export function ResourceBookingPanel({
                 )}
               </div>
 
-              {/* 6. Notification Preferences (Email + LINE Group 3-Stage) */}
+              {/* 6. Notification Preferences (Notify Requester After Admin Approval) */}
               <div className="rounded-xl med-soft-panel p-4 space-y-3">
                 <div className="text-xs font-semibold med-text-deep">
-                  ช่องทางแจ้งเตือน 3 ระยะ (วันที่ขอจอง · ก่อนถึงวันจอง 1 วัน · ในวันที่จอง) ผ่าน Email & LINE กลุ่ม
+                  ช่องทางแจ้งผลหลังแอดมินอนุมัติ (Email · LINE · Telegram)
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                      อีเมลสำหรับรับผลการอนุมัติและแจ้งเตือนล่วงหน้า
+                      อีเมลรับผลการอนุมัติ
                     </label>
                     <input
                       type="email"
                       value={draftRequesterEmail}
                       onChange={(e) => setDraftRequesterEmail(e.target.value)}
-                      placeholder="เช่น doctor.name@surinhospital.go.th"
+                      placeholder="name@surinhospital.go.th"
                       className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                      LINE ID / ชื่อผู้ประสานงานทาง LINE
+                      LINE ID / ชื่อติดต่อทาง LINE
                     </label>
                     <input
                       type="text"
                       value={draftRequesterLineId}
                       onChange={(e) => setDraftRequesterLineId(e.target.value)}
-                      placeholder="เช่น @med_surin หรือชื่อไลน์ผู้ติดต่อ"
+                      placeholder="@med_surin หรือชื่อไลน์"
+                      className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                      Telegram Chat ID / @username
+                    </label>
+                    <input
+                      type="text"
+                      value={draftRequesterTelegramChatId}
+                      onChange={(e) => setDraftRequesterTelegramChatId(e.target.value)}
+                      placeholder="เช่น 123456789 หรือ @username"
                       className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
                     />
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-500">
                   ผู้ขอจอง: <strong className="text-slate-700">{currentUserName}</strong> ·
-                  ระบบจะส่งเข้า{' '}
-                  <strong className="med-text-primary">
-                    {notificationSettings?.lineGroupName || 'LINE กลุ่มประสานงานห้องประชุม ศศค.'}
-                  </strong>{' '}
-                  และอีเมลในวันที่ขอจอง ก่อนถึงวันจอง 1 วัน และในวันที่จอง (สงวนข้อมูลติดต่อ PDPA)
+                  คำขอจะเข้าสู่สถานะรออนุมัติก่อน และระบบจะแจ้งเตือนผู้ขอผ่าน Email / LINE / Telegram
+                  ทันทีหลังแอดมินพิจารณาอนุมัติแล้ว (สงวนข้อมูลติดต่อ PDPA)
                 </p>
               </div>
 
@@ -2764,7 +2906,7 @@ export function ResourceBookingPanel({
                   type="submit"
                   className="px-5 py-2 text-xs font-semibold med-btn-primary rounded-lg cursor-pointer"
                 >
-                  {role === 'student' ? 'ส่งคำขอจองเพื่อรอการอนุมัติ' : 'ยืนยันการจองห้องทันที'}
+                  ส่งคำขอจองเพื่อรอแอดมินอนุมัติ
                 </button>
               </div>
             </form>
@@ -2772,7 +2914,7 @@ export function ResourceBookingPanel({
         </div>
       )}
 
-      {/* Approval & Email/LINE Dispatch Modal */}
+      {/* Approval & Email/LINE/Telegram Dispatch Modal */}
       {reviewTarget && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center luxe-modal-backdrop p-4"
@@ -2784,7 +2926,7 @@ export function ResourceBookingPanel({
             <div className="px-5 py-4 med-modal-header flex items-center justify-between gap-3">
               <div>
                 <h3 id="review-booking-modal-title" className="font-serif text-base font-bold">
-                  พิจารณาคำขอจองห้องและส่งแจ้งเตือน Email / LINE
+                  แอดมินอนุมัติคำขอจองและแจ้งเตือนผู้จอง
                 </h3>
                 <p className="text-[11px] med-text-accent-soft mt-0.5 truncate">
                   {reviewTarget.booking.title}
@@ -2820,11 +2962,16 @@ export function ResourceBookingPanel({
                       <strong>เหตุผลในการจอง:</strong> {reviewTarget.booking.bookingReason}
                     </div>
                   )}
-                  {(reviewTarget.booking.requesterEmail || reviewTarget.booking.requesterLineId) && (
+                  {(reviewTarget.booking.requesterEmail ||
+                    reviewTarget.booking.requesterLineId ||
+                    reviewTarget.booking.requesterTelegramChatId) && (
                     <div className="text-[11px] med-text-primary pt-1">
-                      ช่องทางติดต่อผู้ขอ: {reviewTarget.booking.requesterEmail || '-'}{' '}
+                      ช่องทางติดต่อผู้ขอ: {reviewTarget.booking.requesterEmail || '-'}
                       {reviewTarget.booking.requesterLineId
-                        ? `· LINE: ${reviewTarget.booking.requesterLineId}`
+                        ? ` · LINE: ${reviewTarget.booking.requesterLineId}`
+                        : ''}
+                      {reviewTarget.booking.requesterTelegramChatId
+                        ? ` · Telegram: ${reviewTarget.booking.requesterTelegramChatId}`
                         : ''}
                     </div>
                   )}
@@ -2875,7 +3022,7 @@ export function ResourceBookingPanel({
 
                 <div className="rounded-xl med-soft-panel p-3.5 space-y-2">
                   <div className="font-semibold med-text-deep">
-                    ส่งแจ้งเตือนอัตโนมัติหลังบันทึกผล
+                    เลือกช่องทางแจ้งเตือนผู้จองหลังบันทึกผลอนุมัติ
                   </div>
                   <label className="flex items-center gap-2 cursor-pointer text-slate-700">
                     <input
@@ -2894,6 +3041,21 @@ export function ResourceBookingPanel({
                       className="h-4 w-4 med-accent-input"
                     />
                     <span>ส่งแจ้งเตือนทาง LINE ({reviewTarget.booking.requesterLineId || 'LINE กลุ่มประสานงาน/Relay'})</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={reviewSendTelegram}
+                      onChange={(e) => setReviewSendTelegram(e.target.checked)}
+                      className="h-4 w-4 med-accent-input"
+                    />
+                    <span>
+                      ส่งแจ้งเตือนทาง Telegram (
+                      {reviewTarget.booking.requesterTelegramChatId ||
+                        notificationSettings?.telegramChatId ||
+                        'กลุ่ม/แชท Telegram ที่ตั้งค่าไว้'}
+                      )
+                    </span>
                   </label>
                 </div>
 
@@ -2914,7 +3076,7 @@ export function ResourceBookingPanel({
                     <span>
                       {reviewSubmitting
                         ? 'กำลังบันทึกและส่งแจ้งเตือน...'
-                        : 'บันทึกผลและส่งแจ้งเตือน Email / LINE'}
+                        : 'บันทึกผลและส่งแจ้งเตือนผู้จอง'}
                     </span>
                   </button>
                 </div>
@@ -2927,7 +3089,7 @@ export function ResourceBookingPanel({
                     <span>บันทึกผลการพิจารณาเรียบร้อยแล้ว · {dispatchOutcome.summaryLabel}</span>
                   </div>
                   <p className="text-[11px] text-emerald-800">
-                    คุณสามารถคัดลอกข้อความด้านล่างเพื่อส่งซ้ำเข้ากลุ่ม LINE หรือเปิดโปรแกรมอีเมลได้ทันที
+                    คุณสามารถคัดลอกข้อความด้านล่าง เปิด Telegram หรือเปิดโปรแกรมอีเมลเพื่อส่งต่อให้ผู้จองได้ทันที
                   </p>
                 </div>
 
@@ -2947,8 +3109,20 @@ export function ResourceBookingPanel({
                       ) : (
                         <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                       )}
-                      <span>{copiedLineFlag ? 'คัดลอกข้อความ LINE แล้ว' : 'คัดลอกข้อความส่ง LINE'}</span>
+                      <span>{copiedLineFlag ? 'คัดลอกข้อความแล้ว' : 'คัดลอกส่ง LINE / ข้อความ'}</span>
                     </button>
+
+                    <a
+                      href={`https://t.me/share/url?url=${encodeURIComponent(
+                        window.location.origin
+                      )}&text=${encodeURIComponent(dispatchOutcome.formattedLineText)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 rounded-lg"
+                    >
+                      <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>ส่งต่อทาง Telegram</span>
+                    </a>
 
                     <a
                       href={`mailto:${encodeURIComponent(

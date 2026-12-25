@@ -715,6 +715,9 @@ export default function App() {
       lineWebhookUrl: '',
       lineGroupName: 'LINE กลุ่มประสานงานห้องประชุม ศศค.',
       lineGroupTargetId: '',
+      telegramNotifyEnabled: false,
+      telegramChatId: '',
+      telegramWebhookUrl: '',
       notifyOnBookingRequest: true,
       notifyOnBookingApproval: true,
       notifyOnBookingCancel: true,
@@ -3293,6 +3296,8 @@ export default function App() {
       slots: candidateSlots,
       existingBookings: roomBookings,
       allSlots: ROOM_TIME_SLOTS,
+      customStartTime: booking.customStartTime,
+      customEndTime: booking.customEndTime,
     });
     if (conflicts.length > 0) {
       const sample = conflicts[0];
@@ -3301,13 +3306,14 @@ export default function App() {
       );
       return false;
     }
-    const initialStatus: RoomBooking['status'] =
-      activeRole === 'student' ? 'รออนุมัติ' : 'ยืนยันการจอง';
+    // Always enter pending approval so admin reviews & approves before notifying the requester
+    const initialStatus: RoomBooking['status'] = 'รออนุมัติ';
     const todayBkk = getBangkokTodayIso();
     const wantRequestStageNotify =
       notificationSettings.notifyOnBookingRequest !== false &&
       (notificationSettings.enableEmailNotifications !== false ||
         notificationSettings.lineNotifyEnabled !== false ||
+        notificationSettings.telegramNotifyEnabled === true ||
         notificationSettings.webhookEnabled);
 
     const newBooking: RoomBooking = {
@@ -3316,9 +3322,10 @@ export default function App() {
       bookedBy: currentActorName,
       bookedByRole: activeRole,
       status: initialStatus,
-      approvedBy: initialStatus === 'ยืนยันการจอง' ? currentActorName : undefined,
+      approvedBy: undefined,
       requesterEmail: booking.requesterEmail?.trim() || authUser.email?.trim() || undefined,
       requesterLineId: booking.requesterLineId?.trim() || undefined,
+      requesterTelegramChatId: booking.requesterTelegramChatId?.trim() || undefined,
       requestedAtIso: new Date().toISOString(),
       requestedDateIso: todayBkk,
       reminderSentKeys: wantRequestStageNotify ? [`request_day:${todayBkk}`] : [],
@@ -3333,6 +3340,8 @@ export default function App() {
       ? DURATION_MODE_LABELS[newBooking.durationMode]
       : 'รายช่วงเวลา';
 
+    // On request_day, only alert admin/approvers — do NOT pass requester contacts yet.
+    // The requester is notified only after the admin approves or rejects the booking.
     if (wantRequestStageNotify) {
       void dispatchRoomBookingNotification(authToken, {
         bookingId: newBooking.id,
@@ -3349,20 +3358,21 @@ export default function App() {
         actorName: currentActorName,
         notificationStage: 'request_day',
         targetDateIso: todayBkk,
-        requesterEmail: newBooking.requesterEmail,
-        requesterLineId: newBooking.requesterLineId,
         approverEmails: notificationSettings.approverEmails,
         webhookUrl: notificationSettings.webhookEnabled ? notificationSettings.webhookUrl : undefined,
         lineWebhookUrl: notificationSettings.lineWebhookUrl,
         lineGroupName: notificationSettings.lineGroupName,
         lineGroupTargetId: notificationSettings.lineGroupTargetId,
+        telegramChatId: notificationSettings.telegramChatId,
+        telegramWebhookUrl: notificationSettings.telegramWebhookUrl,
         sendEmail: notificationSettings.enableEmailNotifications !== false,
         sendLine: notificationSettings.lineNotifyEnabled !== false,
+        sendTelegram: notificationSettings.telegramNotifyEnabled === true,
         customHeaderPrefix: notificationSettings.messageHeaderPrefix,
         customFooterNote: notificationSettings.messageFooterNote,
       }).then((res) => {
         if (res.summaryLabel) {
-          const logLabel = `วันที่ขอจอง (${formatThaiDateShort(todayBkk)}) · ${res.summaryLabel}`;
+          const logLabel = `ส่งคำขอรอแอดมินอนุมัติ (${formatThaiDateShort(todayBkk)}) · ${res.summaryLabel}`;
           setRoomBookings((prev) =>
             prev.map((b) =>
               b.id === newBooking.id
@@ -3388,9 +3398,7 @@ export default function App() {
     }
 
     showToast(
-      initialStatus === 'รออนุมัติ'
-        ? `ส่งคำขอจอง ${roomName} (${dateSpan} · ${booking.timeSlot}) และแจ้งเตือนวันที่ขอจองแล้ว รออาจารย์/เจ้าหน้าที่อนุมัติ`
-        : `จอง ${roomName} (${dateSpan} · ${booking.timeSlot}) และแจ้งเตือนวันที่ขอจองเรียบร้อยแล้ว`
+      `ส่งคำขอจอง ${roomName} (${dateSpan} · ${booking.timeSlot}) เรียบร้อยแล้ว รอแอดมินอนุมัติและแจ้งเตือนผลกลับ`
     );
     return true;
   };
@@ -3400,8 +3408,8 @@ export default function App() {
     decision: 'ยืนยันการจอง' | 'ไม่อนุมัติ',
     options?: RoomBookingReviewOptions
   ): Promise<RoomBookingDispatchResult | void> => {
-    if (!authUser || !hasRoleAccess(authUser.role, true, STAFF_QR_ROLES)) {
-      showToast('จำกัดสิทธิ์: เฉพาะอาจารย์แพทย์ นักวิชาการ หรือแอดมินจึงจะอนุมัติการจองห้องได้');
+    if (!authUser || authUser.role !== 'admin') {
+      showToast('จำกัดสิทธิ์: เฉพาะแอดมินจึงจะอนุมัติหรือไม่อนุมัติการจองห้องประชุมได้');
       return;
     }
     const targetBooking = roomBookings.find((b) => b.id === bookingId);
@@ -3454,9 +3462,14 @@ export default function App() {
         ? options.sendLine
         : notificationSettings.notifyOnBookingApproval !== false &&
           notificationSettings.lineNotifyEnabled !== false;
+    const wantTelegram =
+      options?.sendTelegram !== undefined
+        ? options.sendTelegram
+        : notificationSettings.notifyOnBookingApproval !== false &&
+          notificationSettings.telegramNotifyEnabled === true;
 
     let dispatchResult: RoomBookingDispatchResult | undefined;
-    if (targetBooking && (wantEmail || wantLine)) {
+    if (targetBooking && (wantEmail || wantLine || wantTelegram)) {
       const dateSpan = formatBookingDateSpan(targetBooking);
       const durationLabel = targetBooking.durationMode
         ? DURATION_MODE_LABELS[targetBooking.durationMode]
@@ -3478,13 +3491,17 @@ export default function App() {
         note: cleanRejection,
         requesterEmail: targetBooking.requesterEmail,
         requesterLineId: targetBooking.requesterLineId,
+        requesterTelegramChatId: targetBooking.requesterTelegramChatId,
         approverEmails: notificationSettings.approverEmails,
         webhookUrl: notificationSettings.webhookEnabled ? notificationSettings.webhookUrl : undefined,
         lineWebhookUrl: notificationSettings.lineWebhookUrl,
         lineGroupName: notificationSettings.lineGroupName,
         lineGroupTargetId: notificationSettings.lineGroupTargetId,
+        telegramChatId: notificationSettings.telegramChatId,
+        telegramWebhookUrl: notificationSettings.telegramWebhookUrl,
         sendEmail: wantEmail,
         sendLine: wantLine,
+        sendTelegram: wantTelegram,
         customHeaderPrefix: notificationSettings.messageHeaderPrefix,
         customFooterNote: notificationSettings.messageFooterNote,
       });
@@ -3546,6 +3563,7 @@ export default function App() {
       notificationSettings.notifyOnBookingCancel !== false &&
       (notificationSettings.enableEmailNotifications !== false ||
         notificationSettings.lineNotifyEnabled !== false ||
+        notificationSettings.telegramNotifyEnabled === true ||
         notificationSettings.webhookEnabled);
 
     if (targetBooking && wantCancelNotify) {
@@ -3572,13 +3590,17 @@ export default function App() {
         note: `ยกเลิกโดย ${currentActorName}`,
         requesterEmail: targetBooking.requesterEmail,
         requesterLineId: targetBooking.requesterLineId,
+        requesterTelegramChatId: targetBooking.requesterTelegramChatId,
         approverEmails: notificationSettings.approverEmails,
         webhookUrl: notificationSettings.webhookEnabled ? notificationSettings.webhookUrl : undefined,
         lineWebhookUrl: notificationSettings.lineWebhookUrl,
         lineGroupName: notificationSettings.lineGroupName,
         lineGroupTargetId: notificationSettings.lineGroupTargetId,
+        telegramChatId: notificationSettings.telegramChatId,
+        telegramWebhookUrl: notificationSettings.telegramWebhookUrl,
         sendEmail: notificationSettings.enableEmailNotifications !== false,
         sendLine: notificationSettings.lineNotifyEnabled !== false,
+        sendTelegram: notificationSettings.telegramNotifyEnabled === true,
         customHeaderPrefix: notificationSettings.messageHeaderPrefix,
         customFooterNote: notificationSettings.messageFooterNote,
       });
@@ -3729,13 +3751,17 @@ export default function App() {
       targetDateIso,
       requesterEmail: targetBooking.requesterEmail,
       requesterLineId: targetBooking.requesterLineId,
+      requesterTelegramChatId: targetBooking.requesterTelegramChatId,
       approverEmails: notificationSettings.approverEmails,
       webhookUrl: notificationSettings.webhookEnabled ? notificationSettings.webhookUrl : undefined,
       lineWebhookUrl: notificationSettings.lineWebhookUrl,
       lineGroupName: notificationSettings.lineGroupName,
       lineGroupTargetId: notificationSettings.lineGroupTargetId,
+      telegramChatId: notificationSettings.telegramChatId,
+      telegramWebhookUrl: notificationSettings.telegramWebhookUrl,
       sendEmail: notificationSettings.enableEmailNotifications !== false,
       sendLine: notificationSettings.lineNotifyEnabled !== false,
+      sendTelegram: notificationSettings.telegramNotifyEnabled === true,
       customHeaderPrefix: notificationSettings.messageHeaderPrefix,
       customFooterNote: notificationSettings.messageFooterNote,
     });
@@ -3776,6 +3802,7 @@ export default function App() {
     const includeBookingDay = notificationSettings.notifyOnBookingDay !== false;
     const sendEmail = notificationSettings.enableEmailNotifications !== false;
     const sendLine = notificationSettings.lineNotifyEnabled !== false;
+    const sendTelegram = notificationSettings.telegramNotifyEnabled === true;
 
     const serverSweep = await runRoomBookingRemindersSweep(authToken, {
       includeDayBefore,
@@ -3786,8 +3813,11 @@ export default function App() {
       lineWebhookUrl: notificationSettings.lineWebhookUrl,
       lineGroupName: notificationSettings.lineGroupName,
       lineGroupTargetId: notificationSettings.lineGroupTargetId,
+      telegramChatId: notificationSettings.telegramChatId,
+      telegramWebhookUrl: notificationSettings.telegramWebhookUrl,
       sendEmail,
       sendLine,
+      sendTelegram,
     });
 
     if (serverSweep) {
@@ -3843,13 +3873,17 @@ export default function App() {
         targetDateIso: item.targetDateIso,
         requesterEmail: item.booking.requesterEmail,
         requesterLineId: item.booking.requesterLineId,
+        requesterTelegramChatId: item.booking.requesterTelegramChatId,
         approverEmails: notificationSettings.approverEmails,
         webhookUrl: notificationSettings.webhookEnabled ? notificationSettings.webhookUrl : undefined,
         lineWebhookUrl: notificationSettings.lineWebhookUrl,
         lineGroupName: notificationSettings.lineGroupName,
         lineGroupTargetId: notificationSettings.lineGroupTargetId,
+        telegramChatId: notificationSettings.telegramChatId,
+        telegramWebhookUrl: notificationSettings.telegramWebhookUrl,
         sendEmail,
         sendLine,
+        sendTelegram,
         customHeaderPrefix: notificationSettings.messageHeaderPrefix,
         customFooterNote: notificationSettings.messageFooterNote,
       });

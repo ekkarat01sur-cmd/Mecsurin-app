@@ -193,10 +193,13 @@ export async function dispatchEventNotificationWebhook(
     lineWebhookUrl?: string;
     lineGroupName?: string;
     lineGroupTargetId?: string;
+    telegramChatId?: string;
+    telegramWebhookUrl?: string;
     approverEmails?: string;
     recipientEmails?: string[];
     sendEmail?: boolean;
     sendLine?: boolean;
+    sendTelegram?: boolean;
     customHeaderPrefix?: string;
     customFooterNote?: string;
     eventType: ClinicalAlertEventType;
@@ -204,7 +207,13 @@ export async function dispatchEventNotificationWebhook(
     message: string;
     referenceId?: string;
   }
-): Promise<{ ok: boolean; emailStatus?: string; lineStatus?: string; summaryLabel?: string }> {
+): Promise<{
+  ok: boolean;
+  emailStatus?: string;
+  lineStatus?: string;
+  telegramStatus?: string;
+  summaryLabel?: string;
+}> {
   if (!token || token.startsWith('local.') || token.startsWith('static.')) {
     return { ok: false };
   }
@@ -223,6 +232,7 @@ export async function dispatchEventNotificationWebhook(
       ok: Boolean(data.ok),
       emailStatus: typeof data.emailStatus === 'string' ? data.emailStatus : undefined,
       lineStatus: typeof data.lineStatus === 'string' ? data.lineStatus : undefined,
+      telegramStatus: typeof data.telegramStatus === 'string' ? data.telegramStatus : undefined,
       summaryLabel: typeof data.summaryLabel === 'string' ? data.summaryLabel : undefined,
     };
   } catch {
@@ -241,6 +251,9 @@ export async function dispatchClinicalAlertNotification(
     lineWebhookUrl?: string;
     lineGroupName?: string;
     lineGroupTargetId?: string;
+    telegramNotifyEnabled?: boolean;
+    telegramChatId?: string;
+    telegramWebhookUrl?: string;
     messageHeaderPrefix?: string;
     messageFooterNote?: string;
   },
@@ -251,7 +264,13 @@ export async function dispatchClinicalAlertNotification(
     referenceId?: string;
     recipientEmails?: string[];
   }
-): Promise<{ ok: boolean; emailStatus?: string; lineStatus?: string; summaryLabel?: string }> {
+): Promise<{
+  ok: boolean;
+  emailStatus?: string;
+  lineStatus?: string;
+  telegramStatus?: string;
+  summaryLabel?: string;
+}> {
   return dispatchEventNotificationWebhook(token, {
     eventType: alert.eventType,
     title: alert.title,
@@ -263,8 +282,11 @@ export async function dispatchClinicalAlertNotification(
     lineWebhookUrl: settings.lineNotifyEnabled ? settings.lineWebhookUrl : undefined,
     lineGroupName: settings.lineGroupName,
     lineGroupTargetId: settings.lineGroupTargetId,
+    telegramChatId: settings.telegramNotifyEnabled ? settings.telegramChatId : undefined,
+    telegramWebhookUrl: settings.telegramNotifyEnabled ? settings.telegramWebhookUrl : undefined,
     sendEmail: settings.enableEmailNotifications !== false,
     sendLine: settings.lineNotifyEnabled !== false,
+    sendTelegram: Boolean(settings.telegramNotifyEnabled),
     customHeaderPrefix: settings.messageHeaderPrefix,
     customFooterNote: settings.messageFooterNote,
   });
@@ -288,13 +310,17 @@ export interface RoomBookingDispatchPayload {
   note?: string;
   requesterEmail?: string;
   requesterLineId?: string;
+  requesterTelegramChatId?: string;
   approverEmails?: string;
   webhookUrl?: string;
   lineWebhookUrl?: string;
   lineGroupName?: string;
   lineGroupTargetId?: string;
+  telegramChatId?: string;
+  telegramWebhookUrl?: string;
   sendEmail: boolean;
   sendLine: boolean;
+  sendTelegram?: boolean;
   customHeaderPrefix?: string;
   customFooterNote?: string;
 }
@@ -302,6 +328,7 @@ export interface RoomBookingDispatchPayload {
 export interface RoomBookingDispatchResult {
   emailStatus: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped';
   lineStatus: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped';
+  telegramStatus?: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped';
   summaryLabel: string;
   formattedLineText: string;
   mailtoSubject: string;
@@ -367,7 +394,8 @@ export async function dispatchRoomBookingNotification(
     return {
       emailStatus: payload.sendEmail ? 'unconfigured' : 'skipped',
       lineStatus: payload.sendLine ? 'unconfigured' : 'skipped',
-      summaryLabel: `${stageFormatted.stageTitle} (พร้อมข้อความส่ง Email / LINE กลุ่ม)`,
+      telegramStatus: payload.sendTelegram ? 'unconfigured' : 'skipped',
+      summaryLabel: `${stageFormatted.stageTitle} (พร้อมข้อความส่ง Email / LINE / Telegram)`,
       formattedLineText: localBody,
       mailtoSubject: localSubject,
       mailtoBody: localBody,
@@ -390,9 +418,10 @@ export async function dispatchRoomBookingNotification(
       return {
         emailStatus: payload.sendEmail ? 'unconfigured' : 'skipped',
         lineStatus: payload.sendLine ? 'unconfigured' : 'skipped',
+        telegramStatus: payload.sendTelegram ? 'unconfigured' : 'skipped',
         summaryLabel:
           (data && typeof data.error === 'string' && data.error) ||
-          `${stageFormatted.stageTitle} (เตรียมข้อความแจ้งเตือน Email/LINE กลุ่มสำเร็จ)`,
+          `${stageFormatted.stageTitle} (เตรียมข้อความแจ้งเตือน Email / LINE / Telegram สำเร็จ)`,
         formattedLineText: localBody,
         mailtoSubject: localSubject,
         mailtoBody: localBody,
@@ -405,6 +434,9 @@ export async function dispatchRoomBookingNotification(
         (data.emailStatus as RoomBookingDispatchResult['emailStatus']) ?? 'unconfigured',
       lineStatus:
         (data.lineStatus as RoomBookingDispatchResult['lineStatus']) ?? 'unconfigured',
+      telegramStatus:
+        (data.telegramStatus as RoomBookingDispatchResult['telegramStatus']) ??
+        (payload.sendTelegram ? 'unconfigured' : 'skipped'),
       summaryLabel:
         typeof data.summaryLabel === 'string'
           ? data.summaryLabel
@@ -424,7 +456,8 @@ export async function dispatchRoomBookingNotification(
     return {
       emailStatus: payload.sendEmail ? 'unconfigured' : 'skipped',
       lineStatus: payload.sendLine ? 'unconfigured' : 'skipped',
-      summaryLabel: `${stageFormatted.stageTitle} (พร้อมร่าง Email/LINE กลุ่มสำรอง)`,
+      telegramStatus: payload.sendTelegram ? 'unconfigured' : 'skipped',
+      summaryLabel: `${stageFormatted.stageTitle} (พร้อมร่าง Email / LINE / Telegram สำรอง)`,
       formattedLineText: localBody,
       mailtoSubject: localSubject,
       mailtoBody: localBody,
@@ -445,8 +478,11 @@ export async function runRoomBookingRemindersSweep(
     lineWebhookUrl?: string;
     lineGroupName?: string;
     lineGroupTargetId?: string;
+    telegramChatId?: string;
+    telegramWebhookUrl?: string;
     sendEmail?: boolean;
     sendLine?: boolean;
+    sendTelegram?: boolean;
   }
 ): Promise<RoomBookingReminderSweepResult | null> {
   if (!token || token.startsWith('local.') || token.startsWith('static.')) {
@@ -493,6 +529,8 @@ export interface NotificationChannelServerStatus {
   hasNotificationFromEmail: boolean;
   hasLineChannelAccessToken: boolean;
   hasLineDefaultTargetId: boolean;
+  hasTelegramBotToken: boolean;
+  hasTelegramDefaultChatId: boolean;
   hasDefaultAppsScriptUrl: boolean;
 }
 
@@ -513,6 +551,8 @@ export async function fetchNotificationChannelStatus(
       hasNotificationFromEmail: Boolean(data.hasNotificationFromEmail),
       hasLineChannelAccessToken: Boolean(data.hasLineChannelAccessToken),
       hasLineDefaultTargetId: Boolean(data.hasLineDefaultTargetId),
+      hasTelegramBotToken: Boolean(data.hasTelegramBotToken),
+      hasTelegramDefaultChatId: Boolean(data.hasTelegramDefaultChatId),
       hasDefaultAppsScriptUrl: Boolean(data.hasDefaultAppsScriptUrl),
     };
   } catch {
@@ -529,8 +569,11 @@ export async function sendTestRoomBookingNotification(
     lineWebhookUrl?: string;
     lineGroupName?: string;
     lineGroupTargetId?: string;
+    telegramChatId?: string;
+    telegramWebhookUrl?: string;
     sendEmail: boolean;
     sendLine: boolean;
+    sendTelegram?: boolean;
     customHeaderPrefix?: string;
     customFooterNote?: string;
   }
@@ -554,6 +597,9 @@ export async function sendTestRoomBookingNotification(
         (data.emailStatus as RoomBookingDispatchResult['emailStatus']) ?? 'unconfigured',
       lineStatus:
         (data.lineStatus as RoomBookingDispatchResult['lineStatus']) ?? 'unconfigured',
+      telegramStatus:
+        (data.telegramStatus as RoomBookingDispatchResult['telegramStatus']) ??
+        (params.sendTelegram ? 'unconfigured' : 'skipped'),
       summaryLabel:
         typeof data.summaryLabel === 'string'
           ? data.summaryLabel

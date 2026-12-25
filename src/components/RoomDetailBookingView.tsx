@@ -18,6 +18,7 @@ import {
   Paperclip,
   Plus,
   QrCode,
+  Send,
   ShieldAlert,
   Sparkles,
   Upload,
@@ -45,11 +46,14 @@ import {
   expandWeeklyDates,
   findBookingConflicts,
   formatBookingDateSpan,
+  formatMinutesDurationThai,
   formatThaiDateShort,
   getBookingCoveredDates,
   getBookingCoveredSlots,
   getEquipmentAvailability,
+  isValidTimeHHmm,
   resolveCoveredTimeSlots,
+  timeHHmmToMinutes,
 } from '../utils/roomBookingUtils';
 import { ResilientImage } from './ResilientImage';
 import type { NewRoomBookingInput } from './ResourceBookingPanel';
@@ -121,8 +125,10 @@ export function RoomDetailBookingView({
   const [draftEndDateIso, setDraftEndDateIso] = useState<string>(addDaysIso(selectedDate, 2));
   const [draftMultiPattern, setDraftMultiPattern] = useState<'consecutive' | 'weekly'>('consecutive');
   const [draftMultiDailyScope, setDraftMultiDailyScope] = useState<
-    'full_day' | 'half_morning' | 'half_afternoon' | 'single_slot'
+    'full_day' | 'half_morning' | 'half_afternoon' | 'single_slot' | 'custom_time'
   >('full_day');
+  const [draftCustomStartTime, setDraftCustomStartTime] = useState<string>('09:00');
+  const [draftCustomEndTime, setDraftCustomEndTime] = useState<string>('11:00');
   const [draftWeeklyCount, setDraftWeeklyCount] = useState<number>(4);
   const [draftSelectedSlots, setDraftSelectedSlots] = useState<string[]>([
     initialPresetSlot || timeSlots[0] || '08:00 - 10:00',
@@ -135,6 +141,7 @@ export function RoomDetailBookingView({
   const [draftAttendees, setDraftAttendees] = useState<number>(Math.min(8, room.capacity));
   const [draftRequesterEmail, setDraftRequesterEmail] = useState<string>(defaultUserEmail);
   const [draftRequesterLineId, setDraftRequesterLineId] = useState<string>('');
+  const [draftRequesterTelegramChatId, setDraftRequesterTelegramChatId] = useState<string>('');
   const [draftEquipmentQty, setDraftEquipmentQty] = useState<Record<string, number>>({});
   const [draftAttachmentUrl, setDraftAttachmentUrl] = useState<string>('');
   const [draftAttachmentName, setDraftAttachmentName] = useState<string>('');
@@ -199,22 +206,59 @@ export function RoomDetailBookingView({
     return expandConsecutiveDates(draftDateIso, draftEndDateIso, 180);
   }, [draftDurationMode, draftDateIso, draftEndDateIso, draftMultiPattern, draftWeeklyCount]);
 
+  const effectiveDraftMode =
+    draftDurationMode === 'multi_day' ? draftMultiDailyScope : draftDurationMode;
+  const isCustomTimeDraft = effectiveDraftMode === 'custom_time';
+  const customTimeInvalid =
+    isCustomTimeDraft &&
+    (!isValidTimeHHmm(draftCustomStartTime) ||
+      !isValidTimeHHmm(draftCustomEndTime) ||
+      timeHHmmToMinutes(draftCustomEndTime) <= timeHHmmToMinutes(draftCustomStartTime));
+  const customTimeDurationLabel =
+    isCustomTimeDraft && !customTimeInvalid
+      ? formatMinutesDurationThai(draftCustomStartTime, draftCustomEndTime)
+      : '';
+
   const computedDraftSlots = useMemo(() => {
-    const effectiveMode =
-      draftDurationMode === 'multi_day' ? draftMultiDailyScope : draftDurationMode;
-    return resolveCoveredTimeSlots(effectiveMode, draftSelectedSlots, timeSlots);
-  }, [draftDurationMode, draftMultiDailyScope, draftSelectedSlots, timeSlots]);
+    return resolveCoveredTimeSlots(
+      effectiveDraftMode,
+      draftSelectedSlots,
+      timeSlots,
+      isCustomTimeDraft ? draftCustomStartTime : undefined,
+      isCustomTimeDraft ? draftCustomEndTime : undefined
+    );
+  }, [
+    effectiveDraftMode,
+    draftSelectedSlots,
+    timeSlots,
+    isCustomTimeDraft,
+    draftCustomStartTime,
+    draftCustomEndTime,
+  ]);
 
   const draftConflicts = useMemo(() => {
     if (computedDraftDates.length === 0 || computedDraftSlots.length === 0) return [];
+    if (customTimeInvalid) return [];
     return findBookingConflicts({
       roomId: room.id,
       dates: computedDraftDates,
       slots: computedDraftSlots,
       existingBookings: bookings,
       allSlots: timeSlots,
+      customStartTime: isCustomTimeDraft ? draftCustomStartTime : undefined,
+      customEndTime: isCustomTimeDraft ? draftCustomEndTime : undefined,
     });
-  }, [room.id, computedDraftDates, computedDraftSlots, bookings, timeSlots]);
+  }, [
+    room.id,
+    computedDraftDates,
+    computedDraftSlots,
+    bookings,
+    timeSlots,
+    customTimeInvalid,
+    isCustomTimeDraft,
+    draftCustomStartTime,
+    draftCustomEndTime,
+  ]);
 
   const draftEquipmentAvailability = useMemo(() => {
     if (equipmentCatalog.length === 0) return [];
@@ -291,6 +335,17 @@ export function RoomDetailBookingView({
       return;
     }
 
+    const cleanTelegram = draftRequesterTelegramChatId.trim();
+    if (cleanTelegram && !/^(?:@[a-zA-Z0-9_]{5,32}|-?\d{5,20})$/.test(cleanTelegram)) {
+      setBookingError('รูปแบบ Telegram Chat ID ไม่ถูกต้อง (ระบุเป็นตัวเลข เช่น 123456789 หรือ @username)');
+      return;
+    }
+
+    if (customTimeInvalid) {
+      setBookingError('กรุณาระบุเวลาเริ่มต้นและเวลาสิ้นสุดให้ถูกต้อง (เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น)');
+      return;
+    }
+
     if (draftConflicts.length > 0) {
       const firstHit = draftConflicts[0];
       setBookingError(
@@ -326,9 +381,12 @@ export function RoomDetailBookingView({
       return;
     }
 
-    const effectiveDailyMode =
-      draftDurationMode === 'multi_day' ? draftMultiDailyScope : draftDurationMode;
-    const displayTimeLabel = buildTimeSlotDisplayLabel(effectiveDailyMode, computedDraftSlots);
+    const displayTimeLabel = buildTimeSlotDisplayLabel(
+      effectiveDraftMode,
+      computedDraftSlots,
+      isCustomTimeDraft ? draftCustomStartTime : undefined,
+      isCustomTimeDraft ? draftCustomEndTime : undefined
+    );
     const endDateIso = computedDraftDates[computedDraftDates.length - 1] ?? draftDateIso;
     const recurrenceLabel =
       draftDurationMode === 'multi_day'
@@ -342,6 +400,8 @@ export function RoomDetailBookingView({
       dateIso: draftDateIso,
       endDateIso,
       timeSlot: displayTimeLabel,
+      customStartTime: isCustomTimeDraft ? draftCustomStartTime : undefined,
+      customEndTime: isCustomTimeDraft ? draftCustomEndTime : undefined,
       coveredTimeSlots: computedDraftSlots,
       durationMode: draftDurationMode,
       bookingDates: computedDraftDates,
@@ -352,6 +412,7 @@ export function RoomDetailBookingView({
       purpose: draftPurpose,
       requesterEmail: cleanEmail || undefined,
       requesterLineId: draftRequesterLineId.trim() || undefined,
+      requesterTelegramChatId: cleanTelegram || undefined,
       requestedEquipment: requestedEquipment.length > 0 ? requestedEquipment : undefined,
       attachmentUrl: safeAttachUrl || undefined,
       attachmentName:
@@ -369,7 +430,7 @@ export function RoomDetailBookingView({
         id: `preview-${Date.now()}`,
         bookedBy: currentUserName,
         bookedByRole: role,
-        status: role === 'student' ? 'รออนุมัติ' : 'ยืนยันการจอง',
+        status: 'รออนุมัติ',
       });
       setDraftTitle('');
       setDraftBookingReason('');
@@ -848,6 +909,7 @@ export function RoomDetailBookingView({
                 {(
                   [
                     { id: 'single_slot', label: 'รายช่วงเวลา' },
+                    { id: 'custom_time', label: 'ระบุเวลาเอง' },
                     { id: 'half_morning', label: 'ครึ่งวันเช้า' },
                     { id: 'half_afternoon', label: 'ครึ่งวันบ่าย' },
                     { id: 'full_day', label: 'ทั้งวัน' },
@@ -893,7 +955,12 @@ export function RoomDetailBookingView({
                       ช่วงเวลาที่เลือก
                     </label>
                     <div className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg font-medium med-text-primary tabular-nums truncate">
-                      {buildTimeSlotDisplayLabel(draftDurationMode, computedDraftSlots)}
+                      {buildTimeSlotDisplayLabel(
+                        effectiveDraftMode,
+                        computedDraftSlots,
+                        isCustomTimeDraft ? draftCustomStartTime : undefined,
+                        isCustomTimeDraft ? draftCustomEndTime : undefined
+                      )}
                     </div>
                   </div>
                 </div>
@@ -989,6 +1056,7 @@ export function RoomDetailBookingView({
                             | 'half_morning'
                             | 'half_afternoon'
                             | 'single_slot'
+                            | 'custom_time'
                         )
                       }
                       className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
@@ -997,7 +1065,54 @@ export function RoomDetailBookingView({
                       <option value="half_morning">ครึ่งวันเช้า (08:00 - 12:00)</option>
                       <option value="half_afternoon">ครึ่งวันบ่าย (13:00 - 17:00)</option>
                       <option value="single_slot">เลือกเฉพาะบางช่วงเวลา</option>
+                      <option value="custom_time">ระบุเวลาเริ่ม–สิ้นสุดเอง</option>
                     </select>
+                  </div>
+                </div>
+              )}
+
+              {isCustomTimeDraft && (
+                <div className="grid grid-cols-2 gap-2.5 pt-1 rounded-lg bg-white border border-slate-200 p-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                      เวลาเริ่มต้น
+                    </label>
+                    <input
+                      type="time"
+                      value={draftCustomStartTime}
+                      onChange={(e) => {
+                        setDraftCustomStartTime(e.target.value);
+                        setBookingError('');
+                      }}
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                      เวลาสิ้นสุด
+                    </label>
+                    <input
+                      type="time"
+                      value={draftCustomEndTime}
+                      onChange={(e) => {
+                        setDraftCustomEndTime(e.target.value);
+                        setBookingError('');
+                      }}
+                      className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg tabular-nums"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <div
+                      className={`px-2.5 py-1.5 text-[11px] rounded-lg border font-medium tabular-nums ${
+                        customTimeInvalid
+                          ? 'bg-rose-50 border-rose-200 text-rose-700'
+                          : 'bg-slate-50 border-slate-200 med-text-primary'
+                      }`}
+                    >
+                      {customTimeInvalid
+                        ? 'เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น'
+                        : `รวมระยะเวลา: ${draftCustomStartTime}–${draftCustomEndTime} น. (${customTimeDurationLabel})`}
+                    </div>
                   </div>
                 </div>
               )}
@@ -1293,7 +1408,7 @@ export function RoomDetailBookingView({
 
             <div className="rounded-xl med-soft-panel p-3 space-y-2">
               <div className="text-[11px] font-semibold med-text-deep">
-                แจ้งเตือน Email & LINE กลุ่ม 3 ระยะอัตโนมัติ
+                ช่องทางแจ้งผลหลังแอดมินอนุมัติ (Email · LINE · Telegram)
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="relative">
@@ -1305,7 +1420,7 @@ export function RoomDetailBookingView({
                     type="email"
                     value={draftRequesterEmail}
                     onChange={(e) => setDraftRequesterEmail(e.target.value)}
-                    placeholder="อีเมลรับผลแจ้งเตือน"
+                    placeholder="อีเมลรับผลอนุมัติ"
                     className="w-full pl-7 pr-2.5 py-1.5 text-[11px] bg-white border border-slate-300 rounded-lg"
                   />
                 </div>
@@ -1322,12 +1437,22 @@ export function RoomDetailBookingView({
                     className="w-full pl-7 pr-2.5 py-1.5 text-[11px] bg-white border border-slate-300 rounded-lg"
                   />
                 </div>
+                <div className="relative sm:col-span-2">
+                  <Send
+                    className="w-3 h-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="text"
+                    value={draftRequesterTelegramChatId}
+                    onChange={(e) => setDraftRequesterTelegramChatId(e.target.value)}
+                    placeholder="Telegram Chat ID หรือ @username (ไม่บังคับ)"
+                    className="w-full pl-7 pr-2.5 py-1.5 text-[11px] bg-white border border-slate-300 rounded-lg"
+                  />
+                </div>
               </div>
               <p className="text-[10px] text-slate-500">
-                กลุ่มปลายทาง:{' '}
-                <strong className="med-text-primary">
-                  {notificationSettings?.lineGroupName || 'LINE กลุ่มประสานงานห้องประชุม ศศค.'}
-                </strong>
+                คำขอจะรอแอดมินอนุมัติก่อน แล้วระบบจะแจ้งเตือนผู้ขอผ่านช่องทางที่กรอกหลังอนุมัติแล้ว
               </p>
             </div>
 
@@ -1339,7 +1464,7 @@ export function RoomDetailBookingView({
 
             <button
               type="submit"
-              disabled={isMaintenance || (isAuthenticated && draftConflicts.length > 0)}
+              disabled={isMaintenance || (isAuthenticated && (draftConflicts.length > 0 || customTimeInvalid))}
               className="w-full py-2.5 px-4 text-xs sm:text-sm font-semibold med-btn-primary disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2"
             >
               <Calendar className="w-4 h-4" aria-hidden="true" />
@@ -1348,9 +1473,7 @@ export function RoomDetailBookingView({
                   ? 'เข้าสู่ระบบเพื่อจองห้องนี้'
                   : draftConflicts.length > 0
                     ? 'พบช่วงเวลาทับซ้อน — โปรดเลือกวัน/เวลาใหม่'
-                    : role === 'student'
-                      ? 'ส่งคำขอจองห้องนี้เพื่อรอการอนุมัติ'
-                      : 'ยืนยันการจองห้องนี้ทันที'}
+                    : 'ส่งคำขอจองห้องนี้ (รอแอดมินอนุมัติ)'}
               </span>
             </button>
           </form>

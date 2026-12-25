@@ -61,6 +61,27 @@ const APPS_SCRIPT_TEMPLATE = `function doPost(e) {
       });
     }
 
+    // 3) ส่งเข้า Telegram ผ่าน Bot API (ใส่ Token ใน Script Properties ชื่อ TELEGRAM_BOT_TOKEN)
+    var tgToken = PropertiesService.getScriptProperties().getProperty("TELEGRAM_BOT_TOKEN");
+    var tgChatId = data.telegramChatId || PropertiesService.getScriptProperties().getProperty("TELEGRAM_CHAT_ID");
+    var tgTargets = Array.isArray(data.telegramChatIds) && data.telegramChatIds.length > 0
+      ? data.telegramChatIds
+      : (tgChatId ? [tgChatId] : []);
+    if (data.sendTelegram === true && tgToken && tgTargets.length > 0 && body) {
+      tgTargets.forEach(function (cid) {
+        UrlFetchApp.fetch("https://api.telegram.org/bot" + tgToken + "/sendMessage", {
+          method: "post",
+          contentType: "application/json",
+          payload: JSON.stringify({
+            chat_id: cid,
+            text: body.slice(0, 3900),
+            disable_web_page_preview: true,
+          }),
+          muteHttpExceptions: true,
+        });
+      });
+    }
+
     return ContentService.createTextOutput(JSON.stringify({ ok: true }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
@@ -147,13 +168,15 @@ export function AdminNotificationSettingsPanel({
         (draft.lineGroupName ?? '').trim() || 'LINE กลุ่มประสานงานห้องประชุม ศศค.',
       lineGroupTargetId: (draft.lineGroupTargetId ?? '').trim(),
       lineWebhookUrl: (draft.lineWebhookUrl ?? '').trim(),
+      telegramChatId: (draft.telegramChatId ?? '').trim(),
+      telegramWebhookUrl: (draft.telegramWebhookUrl ?? '').trim(),
       webhookUrl: (draft.webhookUrl ?? '').trim(),
       messageHeaderPrefix: (draft.messageHeaderPrefix ?? '').trim(),
       messageFooterNote: (draft.messageFooterNote ?? '').trim(),
       webhookEnabled: Boolean(draft.webhookEnabled && (draft.webhookUrl ?? '').trim()),
     };
     onSaveSettings(cleaned);
-    onNotify('บันทึกการตั้งค่าแจ้งเตือน LINE และ Email เรียบร้อยแล้ว');
+    onNotify('บันทึกการตั้งค่าแจ้งเตือน Email, LINE และ Telegram เรียบร้อยแล้ว');
   };
 
   const handleSendTest = async () => {
@@ -165,6 +188,8 @@ export function AdminNotificationSettingsPanel({
         (draft.lineGroupName ?? '').trim() || 'LINE กลุ่มประสานงานห้องประชุม ศศค.',
       lineGroupTargetId: (draft.lineGroupTargetId ?? '').trim(),
       lineWebhookUrl: (draft.lineWebhookUrl ?? '').trim(),
+      telegramChatId: (draft.telegramChatId ?? '').trim(),
+      telegramWebhookUrl: (draft.telegramWebhookUrl ?? '').trim(),
       webhookUrl: (draft.webhookUrl ?? '').trim(),
       messageHeaderPrefix: (draft.messageHeaderPrefix ?? '').trim(),
       messageFooterNote: (draft.messageFooterNote ?? '').trim(),
@@ -177,8 +202,11 @@ export function AdminNotificationSettingsPanel({
       lineWebhookUrl: (draft.lineWebhookUrl ?? '').trim() || undefined,
       lineGroupName: (draft.lineGroupName ?? '').trim() || undefined,
       lineGroupTargetId: (draft.lineGroupTargetId ?? '').trim() || undefined,
+      telegramChatId: (draft.telegramChatId ?? '').trim() || undefined,
+      telegramWebhookUrl: (draft.telegramWebhookUrl ?? '').trim() || undefined,
       sendEmail: draft.enableEmailNotifications !== false,
       sendLine: draft.lineNotifyEnabled !== false,
+      sendTelegram: Boolean(draft.telegramNotifyEnabled),
       customHeaderPrefix: (draft.messageHeaderPrefix ?? '').trim() || undefined,
       customFooterNote: (draft.messageFooterNote ?? '').trim() || undefined,
     });
@@ -249,7 +277,7 @@ export function AdminNotificationSettingsPanel({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-0.5">
             <div className="text-[11px] text-slate-500">Email API (Resend)</div>
             <div
@@ -277,6 +305,19 @@ export function AdminNotificationSettingsPanel({
           </div>
 
           <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-0.5">
+            <div className="text-[11px] text-slate-500">Telegram Bot API</div>
+            <div
+              className={`font-semibold ${
+                serverStatus?.hasTelegramBotToken ? 'text-emerald-700' : 'text-amber-700'
+              }`}
+            >
+              {serverStatus?.hasTelegramBotToken
+                ? `เชื่อมต่อ Bot แล้ว${serverStatus.hasTelegramDefaultChatId ? ' · มี Chat ID เริ่มต้น' : ''}`
+                : 'ยังไม่ได้ตั้งค่า Token (ใช้ Webhook/Relay ได้)'}
+            </div>
+          </div>
+
+          <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-0.5">
             <div className="text-[11px] text-slate-500">Google Apps Script / Relay</div>
             <div
               className={`font-semibold ${
@@ -299,7 +340,7 @@ export function AdminNotificationSettingsPanel({
       <div className="bg-white border med-border-soft rounded-xl p-4 sm:p-5 space-y-3">
         <div>
           <h4 className="text-sm font-semibold med-text-deep">
-            1. เลือกเหตุการณ์การจองห้องประชุมที่ต้องการส่งแจ้งเตือน (LINE + Email)
+            1. เลือกเหตุการณ์การจองห้องประชุมที่ต้องการส่งแจ้งเตือน (Email · LINE · Telegram)
           </h4>
           <p className="text-[11px] text-slate-500 mt-0.5">
             แอดมินเปิดหรือปิดการส่งแจ้งเตือนแยกแต่ละเหตุการณ์ได้ตลอดเวลา การเปลี่ยนผลทันทีสำหรับทุกคนในระบบ
@@ -630,6 +671,61 @@ export function AdminNotificationSettingsPanel({
             />
           </div>
         </div>
+
+        {/* Telegram Bot Config */}
+        <div className="bg-white border med-border-soft rounded-xl p-4 sm:p-5 space-y-3 lg:col-span-2">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+            <div className="flex items-center gap-2 font-semibold med-text-deep text-sm">
+              <Send className="w-4 h-4 med-text-primary" aria-hidden="true" />
+              <span>3ข. ช่องทาง Telegram (แจ้งเตือนผู้จองหลังแอดมินอนุมัติ / กลุ่มประสานงาน)</span>
+            </div>
+            <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-800">
+              <input
+                type="checkbox"
+                checked={Boolean(draft.telegramNotifyEnabled)}
+                onChange={(e) =>
+                  setDraft({ ...draft, telegramNotifyEnabled: e.target.checked })
+                }
+                className="w-4 h-4 med-accent-input"
+              />
+              <span>เปิดส่ง Telegram</span>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">
+                Telegram Chat ID เริ่มต้น (ตัวเลขกลุ่ม/บุคคล หรือ @channel)
+              </label>
+              <input
+                type="text"
+                value={draft.telegramChatId ?? ''}
+                onChange={(e) => setDraft({ ...draft, telegramChatId: e.target.value })}
+                placeholder="เช่น -1001234567890 หรือ 123456789 หรือ @username"
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg font-mono text-[11px] focus:outline-none focus:border-[var(--portal-primary)]"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">
+                ระบบจะส่งถึงทั้ง Telegram Chat ID ที่ผู้จองกรอกไว้ในแบบฟอร์ม (หลังแอดมินอนุมัติ) และกลุ่ม/แชทเริ่มต้นนี้
+              </p>
+            </div>
+
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">
+                Telegram Webhook URL เฉพาะทาง (HTTPS ทางเลือก หากไม่ใช้ Token บนเซิร์ฟเวอร์)
+              </label>
+              <input
+                type="url"
+                value={draft.telegramWebhookUrl ?? ''}
+                onChange={(e) => setDraft({ ...draft, telegramWebhookUrl: e.target.value })}
+                placeholder="https://your-telegram-relay.example.com/send"
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg font-mono text-[11px] focus:outline-none focus:border-[var(--portal-primary)]"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">
+                ตั้งค่า <code className="text-slate-700">TELEGRAM_BOT_TOKEN</code> ในตัวแปรแวดล้อมของเซิร์ฟเวอร์เพื่อส่งผ่าน Telegram Bot API โดยตรง (ไม่เก็บ Token ในฝั่งหน้าเว็บ)
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 4. Live Preview & Test Dispatch */}
@@ -637,7 +733,7 @@ export function AdminNotificationSettingsPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="text-sm font-semibold med-text-deep">
-              4. ตัวอย่างข้อความและปุ่มทดสอบส่งจริง (LINE + Email)
+              4. ตัวอย่างข้อความและปุ่มทดสอบส่งจริง (Email · LINE · Telegram)
             </h4>
             <p className="text-[11px] text-slate-500 mt-0.5">
               สลับดูข้อความที่จะส่งในแต่ละเหตุการณ์ แล้วกดทดสอบส่งเพื่อตรวจรับข้อความจริงได้เลย
@@ -701,7 +797,7 @@ export function AdminNotificationSettingsPanel({
             <span>
               {showAppsScriptGuide
                 ? 'ซ่อนโค้ด Google Apps Script'
-                : 'ดูโค้ด Google Apps Script สำเร็จรูป (ส่ง Gmail + LINE)'}
+                : 'ดูโค้ด Google Apps Script สำเร็จรูป (Gmail + LINE + Telegram)'}
             </span>
           </button>
 
@@ -733,7 +829,7 @@ export function AdminNotificationSettingsPanel({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
               <Webhook className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>โค้ด Google Apps Script (ส่ง Gmail + LINE Messaging API ในลิงก์เดียว)</span>
+              <span>โค้ด Google Apps Script (ส่ง Gmail + LINE + Telegram ในลิงก์เดียว)</span>
             </div>
             <button
               type="button"
@@ -748,8 +844,10 @@ export function AdminNotificationSettingsPanel({
             <li>เปิด script.google.com สร้างโปรเจกต์ใหม่แล้ววางโค้ดด้านล่าง</li>
             <li>
               ไปที่ Project Settings → Script Properties เพิ่ม{' '}
-              <code className="text-amber-300">LINE_TOKEN</code> และ{' '}
-              <code className="text-amber-300">LINE_GROUP_ID</code> (หากต้องการส่ง LINE ผ่านสคริปต์นี้)
+              <code className="text-amber-300">LINE_TOKEN</code> /{' '}
+              <code className="text-amber-300">LINE_GROUP_ID</code> หรือ{' '}
+              <code className="text-amber-300">TELEGRAM_BOT_TOKEN</code> /{' '}
+              <code className="text-amber-300">TELEGRAM_CHAT_ID</code>
             </li>
             <li>กด Deploy → New deployment → Web app (Execute as: Me, Who has access: Anyone)</li>
             <li>นำลิงก์ <code className="text-amber-300">/exec</code> มาวางในช่อง Webhook URL ด้านบนแล้วกดเปิดใช้งาน</li>

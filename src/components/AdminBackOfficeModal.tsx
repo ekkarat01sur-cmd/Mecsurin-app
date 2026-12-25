@@ -4006,11 +4006,12 @@ export function AdminBackOfficeModal({
             {isSectionVisible('notificationSettings') && notificationSettings && onSaveNotificationSettings && (
               <AdminAccordionSection
                 sectionId="notificationSettings"
-                title="ตั้งค่าแจ้งเตือนจอง / ยืนยัน / ยกเลิกห้องประชุม (LINE & Email)"
-                subtitle="กำหนดเหตุการณ์แจ้งเตือน 3 สถานะ ช่องทางส่ง Email และกลุ่ม LINE ข้อความหัว/ท้าย และปุ่มทดสอบส่งจริง"
+                title="ตั้งค่าแจ้งเตือนจอง / ยืนยัน / ยกเลิกห้องประชุม (Email · LINE · Telegram)"
+                subtitle="กำหนดเหตุการณ์แจ้งเตือน ช่องทางส่ง Email, LINE และ Telegram ข้อความหัว/ท้าย และปุ่มทดสอบส่งจริง"
                 countText={[
                   notificationSettings.enableEmailNotifications !== false ? 'Email' : null,
                   notificationSettings.lineNotifyEnabled !== false ? 'LINE' : null,
+                  notificationSettings.telegramNotifyEnabled ? 'Telegram' : null,
                 ]
                   .filter(Boolean)
                   .join(' · ') || 'ปิดอยู่'}

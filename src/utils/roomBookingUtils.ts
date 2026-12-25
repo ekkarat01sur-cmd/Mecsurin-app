@@ -23,11 +23,61 @@ export const THAI_MONTHS_SHORT = [
 
 export const DURATION_MODE_LABELS: Record<RoomBookingDurationMode, string> = {
   single_slot: 'รายช่วงเวลา',
+  custom_time: 'ระบุเวลาเอง',
   half_morning: 'ครึ่งวันเช้า (08:00-12:00)',
   half_afternoon: 'ครึ่งวันบ่าย (13:00-17:00)',
   full_day: 'ทั้งวัน (08:00-20:00)',
   multi_day: 'หลายวัน / ระยะยาว',
 };
+
+export function isValidTimeHHmm(val?: string): val is string {
+  return Boolean(val && /^([01]\d|2[0-3]):[0-5]\d$/.test(val.trim()));
+}
+
+export function timeHHmmToMinutes(val: string): number {
+  const [h, m] = val.trim().split(':').map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return 0;
+  return h * 60 + m;
+}
+
+export function formatMinutesDurationThai(startTime: string, endTime: string): string {
+  if (!isValidTimeHHmm(startTime) || !isValidTimeHHmm(endTime)) return '';
+  const diff = timeHHmmToMinutes(endTime) - timeHHmmToMinutes(startTime);
+  if (diff <= 0) return '';
+  const hrs = Math.floor(diff / 60);
+  const mins = diff % 60;
+  if (hrs > 0 && mins > 0) return `${hrs} ชม. ${mins} นาที`;
+  if (hrs > 0) return `${hrs} ชม.`;
+  return `${mins} นาที`;
+}
+
+function parseSingleSlotBounds(slot: string): { start: number; end: number } | null {
+  const matches = Array.from(slot.matchAll(/(\d{1,2}):(\d{2})/g));
+  if (matches.length < 2) return null;
+  const start = Number(matches[0][1]) * 60 + Number(matches[0][2]);
+  const end = Number(matches[matches.length - 1][1]) * 60 + Number(matches[matches.length - 1][2]);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+  return { start, end };
+}
+
+export function mapCustomTimeRangeToCoveredSlots(
+  startTime: string,
+  endTime: string,
+  allSlots: string[]
+): string[] {
+  if (!isValidTimeHHmm(startTime) || !isValidTimeHHmm(endTime)) {
+    return allSlots.slice(0, 1);
+  }
+  const startMin = timeHHmmToMinutes(startTime);
+  const endMin = timeHHmmToMinutes(endTime);
+  if (endMin <= startMin) return [];
+  const overlapping = allSlots.filter((slot) => {
+    const b = parseSingleSlotBounds(slot);
+    if (!b) return false;
+    return startMin < b.end && endMin > b.start;
+  });
+  return overlapping.length > 0 ? overlapping : [`${startTime} - ${endTime}`];
+}
 
 export function formatThaiDateShort(isoDate?: string): string {
   if (!isoDate || typeof isoDate !== 'string') return 'ไม่ระบุวันที่';
@@ -79,8 +129,17 @@ export function expandWeeklyDates(startIso: string, weeksCount: number): string[
 export function resolveCoveredTimeSlots(
   durationMode: RoomBookingDurationMode,
   selectedSlots: string[],
-  allSlots: string[]
+  allSlots: string[],
+  customStartTime?: string,
+  customEndTime?: string
 ): string[] {
+  if (durationMode === 'custom_time') {
+    return mapCustomTimeRangeToCoveredSlots(
+      customStartTime ?? '',
+      customEndTime ?? '',
+      allSlots
+    );
+  }
   if (durationMode === 'half_morning') {
     const morning = allSlots.filter(
       (s) => s.startsWith('08:') || s.startsWith('10:') || s.startsWith('09:') || s.startsWith('11:')
@@ -101,8 +160,19 @@ export function resolveCoveredTimeSlots(
 
 export function buildTimeSlotDisplayLabel(
   durationMode: RoomBookingDurationMode,
-  coveredSlots: string[]
+  coveredSlots: string[],
+  customStartTime?: string,
+  customEndTime?: string
 ): string {
+  if (durationMode === 'custom_time') {
+    if (isValidTimeHHmm(customStartTime) && isValidTimeHHmm(customEndTime)) {
+      const dur = formatMinutesDurationThai(customStartTime, customEndTime);
+      return dur
+        ? `${customStartTime} - ${customEndTime} น. (${dur})`
+        : `${customStartTime} - ${customEndTime} น.`;
+    }
+    return 'ระบุเวลาเริ่มต้น–สิ้นสุด';
+  }
   if (durationMode === 'half_morning') return '08:00 - 12:00 (ครึ่งวันเช้า)';
   if (durationMode === 'half_afternoon') return '13:00 - 17:00 (ครึ่งวันบ่าย)';
   if (durationMode === 'full_day') return '08:00 - 20:00 (ทั้งวัน)';
@@ -159,6 +229,8 @@ export function findBookingConflicts(params: {
   existingBookings: RoomBooking[];
   allSlots: string[];
   excludeBookingId?: string;
+  customStartTime?: string;
+  customEndTime?: string;
 }): BookingConflictHit[] {
   const active = params.existingBookings.filter(
     (b) =>
@@ -168,13 +240,59 @@ export function findBookingConflicts(params: {
   );
   const targetDateSet = new Set(params.dates);
   const targetSlotSet = new Set(params.slots);
+  const hasCandidateCustom =
+    isValidTimeHHmm(params.customStartTime) &&
+    isValidTimeHHmm(params.customEndTime) &&
+    timeHHmmToMinutes(params.customEndTime) > timeHHmmToMinutes(params.customStartTime);
+  const candRange = hasCandidateCustom
+    ? {
+        start: timeHHmmToMinutes(params.customStartTime!),
+        end: timeHHmmToMinutes(params.customEndTime!),
+      }
+    : null;
   const hits: BookingConflictHit[] = [];
 
   for (const existing of active) {
     const existingDates = getBookingCoveredDates(existing);
-    const existingSlots = getBookingCoveredSlots(existing, params.allSlots);
+    const existingHasCustom =
+      isValidTimeHHmm(existing.customStartTime) &&
+      isValidTimeHHmm(existing.customEndTime) &&
+      timeHHmmToMinutes(existing.customEndTime) > timeHHmmToMinutes(existing.customStartTime);
+
     for (const d of existingDates) {
       if (!targetDateSet.has(d)) continue;
+
+      if (candRange || existingHasCustom) {
+        const exRange = existingHasCustom
+          ? {
+              start: timeHHmmToMinutes(existing.customStartTime!),
+              end: timeHHmmToMinutes(existing.customEndTime!),
+            }
+          : (() => {
+              const exSlots = getBookingCoveredSlots(existing, params.allSlots);
+              const parsed = parseSlotStartEndMinutes(existing.timeSlot, exSlots);
+              return { start: parsed.startMinutes, end: parsed.endMinutes };
+            })();
+        const candidateRanges = candRange
+          ? [candRange]
+          : params.slots
+              .map((s) => parseSingleSlotBounds(s))
+              .filter((b): b is { start: number; end: number } => Boolean(b));
+
+        const overlappingRange = candidateRanges.find(
+          (r) => r.start < exRange.end && r.end > exRange.start
+        );
+        if (overlappingRange) {
+          hits.push({
+            dateIso: d,
+            slot: existing.timeSlot,
+            booking: existing,
+          });
+        }
+        continue;
+      }
+
+      const existingSlots = getBookingCoveredSlots(existing, params.allSlots);
       for (const s of existingSlots) {
         if (targetSlotSet.has(s)) {
           hits.push({ dateIso: d, slot: s, booking: existing });
@@ -306,10 +424,14 @@ export function parseSlotStartEndMinutes(
   timeSlot: string,
   coveredSlots?: string[]
 ): { startMinutes: number; endMinutes: number } {
+  // Prefer explicit timeSlot if it clearly contains HH:mm - HH:mm
+  const directMatches = Array.from(timeSlot.matchAll(/(\d{1,2}):(\d{2})/g));
   const source =
-    Array.isArray(coveredSlots) && coveredSlots.length > 0
-      ? `${coveredSlots[0]} | ${coveredSlots[coveredSlots.length - 1]}`
-      : timeSlot;
+    directMatches.length >= 2
+      ? timeSlot
+      : Array.isArray(coveredSlots) && coveredSlots.length > 0
+        ? `${coveredSlots[0]} | ${coveredSlots[coveredSlots.length - 1]}`
+        : timeSlot;
   const matches = Array.from(source.matchAll(/(\d{1,2}):(\d{2})/g));
   if (matches.length >= 2) {
     const first = matches[0];

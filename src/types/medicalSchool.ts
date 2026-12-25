@@ -468,6 +468,7 @@ export interface RoomResource {
 
 export type RoomBookingDurationMode =
   | 'single_slot'
+  | 'custom_time'
   | 'half_morning'
   | 'half_afternoon'
   | 'full_day'
@@ -500,6 +501,8 @@ export interface RoomBooking {
   dateIso: string;
   endDateIso?: string;
   timeSlot: string;
+  customStartTime?: string;
+  customEndTime?: string;
   coveredTimeSlots?: string[];
   durationMode?: RoomBookingDurationMode;
   bookingDates?: string[];
@@ -513,6 +516,7 @@ export interface RoomBooking {
   status: 'รออนุมัติ' | 'ยืนยันการจอง' | 'ไม่อนุมัติ' | 'ยกเลิกแล้ว';
   requesterEmail?: string;
   requesterLineId?: string;
+  requesterTelegramChatId?: string;
   approvedBy?: string;
   rejectionNote?: string;
   notificationLog?: string;
@@ -789,6 +793,9 @@ export interface NotificationChannelSettings {
   lineWebhookUrl?: string;
   lineGroupName?: string;
   lineGroupTargetId?: string;
+  telegramNotifyEnabled?: boolean;
+  telegramChatId?: string;
+  telegramWebhookUrl?: string;
   notifyOnBookingRequest?: boolean;
   notifyOnBookingApproval?: boolean;
   notifyOnBookingCancel?: boolean;
@@ -1114,7 +1121,7 @@ export interface AcademicAdvisingNote {
 export interface NotificationDeliveryRecord {
   id: string;
   bookingId?: string;
-  channel: 'email' | 'line' | 'webhook';
+  channel: 'email' | 'line' | 'telegram' | 'webhook';
   recipient: string;
   subject: string;
   message: string;

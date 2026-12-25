@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, Mail, MessageSquare, RefreshCw, Webhook } from 'lucide-react';
+import { Bell, Mail, MessageSquare, RefreshCw, Send, Webhook } from 'lucide-react';
 import { NotificationDeliveryRecord } from '../../types/medicalSchool';
 import { fetchNotificationDeliveries } from '../../utils/portalSyncClient';
 
@@ -34,7 +34,7 @@ export function AdminNotificationLogPanel({
 }: AdminNotificationLogPanelProps) {
   const [deliveries, setDeliveries] = useState<NotificationDeliveryRecord[]>([]);
   const [loading, setLoading] = useState(false);
-  const [channelFilter, setChannelFilter] = useState<'all' | 'email' | 'line' | 'webhook'>('all');
+  const [channelFilter, setChannelFilter] = useState<'all' | 'email' | 'line' | 'telegram' | 'webhook'>('all');
 
   const loadDeliveries = async () => {
     if (!authToken) return;
@@ -63,10 +63,10 @@ export function AdminNotificationLogPanel({
           <Bell className="w-5 h-5 med-text-primary shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <h4 className="text-sm font-semibold med-text-deep">
-              ประวัติการส่งแจ้งเตือน Email และ LINE Notify (Notification Delivery Log)
+              ประวัติการส่งแจ้งเตือน Email, LINE และ Telegram (Notification Delivery Log)
             </h4>
             <p className="text-xs text-slate-500 mt-0.5">
-              ติดตามสถานะการส่งการอนุมัติจองห้องเรียน/ห้องประชุม และ Webhook ภายนอกจากเซิร์ฟเวอร์
+              ติดตามสถานะการส่งการอนุมัติจองห้องประชุมทาง Email, LINE, Telegram และ Webhook จากเซิร์ฟเวอร์
             </p>
           </div>
         </div>
@@ -88,6 +88,7 @@ export function AdminNotificationLogPanel({
             { id: 'all', label: `ทั้งหมด (${deliveries.length})` },
             { id: 'email', label: 'Email' },
             { id: 'line', label: 'LINE' },
+            { id: 'telegram', label: 'Telegram' },
             { id: 'webhook', label: 'Webhook' },
           ] as const
         ).map((tab) => (
@@ -124,6 +125,8 @@ export function AdminNotificationLogPanel({
                         <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                       ) : item.channel === 'line' ? (
                         <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : item.channel === 'telegram' ? (
+                        <Send className="w-3.5 h-3.5" aria-hidden="true" />
                       ) : (
                         <Webhook className="w-3.5 h-3.5" aria-hidden="true" />
                       )}

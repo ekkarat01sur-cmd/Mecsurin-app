@@ -747,7 +747,7 @@ interface ServerPdpaDataRequest {
 interface ServerNotificationDelivery {
   id: string;
   bookingId?: string;
-  channel: 'email' | 'line' | 'webhook';
+  channel: 'email' | 'line' | 'telegram' | 'webhook';
   recipient: string;
   subject: string;
   message: string;
@@ -2806,6 +2806,10 @@ async function startServer(): Promise<void> {
             endDateIso:
               typeof booking.endDateIso === 'string' ? booking.endDateIso : undefined,
             timeSlot: typeof booking.timeSlot === 'string' ? booking.timeSlot : '',
+            customStartTime:
+              typeof booking.customStartTime === 'string' ? booking.customStartTime : undefined,
+            customEndTime:
+              typeof booking.customEndTime === 'string' ? booking.customEndTime : undefined,
             durationMode:
               typeof booking.durationMode === 'string' ? booking.durationMode : undefined,
             coveredTimeSlots: Array.isArray(booking.coveredTimeSlots)
@@ -3417,10 +3421,13 @@ async function startServer(): Promise<void> {
       lineWebhookUrl?: unknown;
       lineGroupName?: unknown;
       lineGroupTargetId?: unknown;
+      telegramChatId?: unknown;
+      telegramWebhookUrl?: unknown;
       approverEmails?: unknown;
       recipientEmails?: unknown;
       sendEmail?: unknown;
       sendLine?: unknown;
+      sendTelegram?: unknown;
       customHeaderPrefix?: unknown;
       customFooterNote?: unknown;
       eventType?: unknown;
@@ -3484,6 +3491,7 @@ async function startServer(): Promise<void> {
       body.webhookUrl || process.env.GOOGLE_APPS_SCRIPT_URL
     );
     const safeLineWebhook = isSafeExternalWebhookUrl(body.lineWebhookUrl);
+    const safeTelegramWebhook = isSafeExternalWebhookUrl(body.telegramWebhookUrl);
 
     const emailRx = /^[^\s@<>()[\]\\,;:\s@"]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     const emailSet = new Set<string>();
@@ -3504,10 +3512,14 @@ async function startServer(): Promise<void> {
 
     const sendEmail = body.sendEmail !== false;
     const sendLine = body.sendLine !== false;
+    const sendTelegram = body.sendTelegram === true;
     let emailStatus: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped' = sendEmail
       ? 'unconfigured'
       : 'skipped';
     let lineStatus: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped' = sendLine
+      ? 'unconfigured'
+      : 'skipped';
+    let telegramStatus: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped' = sendTelegram
       ? 'unconfigured'
       : 'skipped';
 
@@ -3595,9 +3607,69 @@ async function startServer(): Promise<void> {
       }
     }
 
+    const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN?.trim() || '';
+    const requestedTelegramChat =
+      typeof body.telegramChatId === 'string' ? body.telegramChatId.trim() : '';
+    const validTelegramChat = /^(?:@[a-zA-Z0-9_]{5,32}|-?\d{5,20})$/.test(requestedTelegramChat)
+      ? requestedTelegramChat
+      : '';
+    const effectiveTelegramChatId =
+      validTelegramChat || process.env.TELEGRAM_DEFAULT_CHAT_ID?.trim() || '';
+    if (sendTelegram && telegramBotToken && effectiveTelegramChatId) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        const tgRes = await fetch(
+          `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: effectiveTelegramChatId,
+              text: fullLineText.slice(0, 3900),
+              disable_web_page_preview: true,
+            }),
+            signal: controller.signal,
+          }
+        );
+        clearTimeout(timeout);
+        if (tgRes.ok) telegramStatus = 'sent';
+      } catch {
+        // Fallback to webhook relay
+      }
+    }
+
+    if (sendTelegram && telegramStatus !== 'sent' && safeTelegramWebhook) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        const tgHookRes = await fetch(safeTelegramWebhook, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            source: 'surin-mec-portal',
+            channel: 'telegram',
+            eventType,
+            telegramChatId: effectiveTelegramChatId || undefined,
+            title: mailSubject,
+            message: fullLineText,
+            actor: actor.displayName,
+            sentAt: new Date().toISOString(),
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (tgHookRes.ok) telegramStatus = 'queued_relay';
+      } catch {
+        // Ignore transient webhook failure
+      }
+    }
+
     if (
       safeGeneralWebhook &&
-      ((sendEmail && emailStatus !== 'sent') || (sendLine && lineStatus === 'unconfigured'))
+      ((sendEmail && emailStatus !== 'sent') ||
+        (sendLine && lineStatus === 'unconfigured') ||
+        (sendTelegram && telegramStatus === 'unconfigured'))
     ) {
       try {
         const controller = new AbortController();
@@ -3611,11 +3683,13 @@ async function startServer(): Promise<void> {
             eventType,
             lineGroupName,
             lineGroupTargetId: validTarget || undefined,
+            telegramChatId: effectiveTelegramChatId || undefined,
             title: mailSubject,
             message: fullLineText,
             recipientEmails: recipients,
             sendEmail: sendEmail && emailStatus !== 'sent',
             sendLine: sendLine && lineStatus === 'unconfigured',
+            sendTelegram: sendTelegram && telegramStatus === 'unconfigured',
             actor: actor.displayName,
             sentAt: new Date().toISOString(),
           }),
@@ -3628,6 +3702,9 @@ async function startServer(): Promise<void> {
           }
           if (sendLine && lineStatus === 'unconfigured') {
             lineStatus = 'queued_relay';
+          }
+          if (sendTelegram && telegramStatus === 'unconfigured') {
+            telegramStatus = 'queued_relay';
           }
         }
       } catch {
@@ -3677,6 +3754,30 @@ async function startServer(): Promise<void> {
       ].slice(0, 200);
     }
 
+    if (sendTelegram) {
+      notificationDeliveryStore = [
+        {
+          id: `deliv-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+          bookingId: referenceId,
+          channel: 'telegram' as const,
+          recipient: effectiveTelegramChatId || 'ไม่ได้ระบุ Telegram Chat ID',
+          subject: mailSubject,
+          message: fullLineText,
+          status: telegramStatus === 'skipped' ? 'unconfigured' : telegramStatus,
+          timestampIso: nowIso,
+          timestampLabel: nowLabel,
+          actorName: actor.displayName,
+          detail: detailLabel,
+        },
+        ...notificationDeliveryStore,
+      ].slice(0, 200);
+    }
+
+    const dispatchSummaryParts = [
+      `Email: ${emailStatus}`,
+      `LINE: ${lineStatus}`,
+      ...(sendTelegram ? [`Telegram: ${telegramStatus}`] : []),
+    ];
     appendServerAuditLog({
       actorName: actor.displayName,
       actorUsername: actor.username,
@@ -3684,7 +3785,7 @@ async function startServer(): Promise<void> {
       category: 'admin_crud',
       action: `แจ้งเตือนคลินิก (${detailLabel})`,
       targetLabel: referenceId,
-      detail: `Email: ${emailStatus} (${recipients.length} ผู้รับ) · LINE: ${lineStatus}`,
+      detail: `${dispatchSummaryParts.join(' · ')}${recipients.length > 0 ? ` (${recipients.length} อีเมล)` : ''}`,
     });
     savePersistedDb();
 
@@ -3692,7 +3793,8 @@ async function startServer(): Promise<void> {
       ok: true,
       emailStatus,
       lineStatus,
-      summaryLabel: `Email: ${emailStatus} · LINE: ${lineStatus}`,
+      telegramStatus,
+      summaryLabel: dispatchSummaryParts.join(' · '),
       formattedLineText: fullLineText,
       mailtoSubject: mailSubject,
       mailtoBody: fullLineText,
@@ -3713,6 +3815,8 @@ async function startServer(): Promise<void> {
     /^[^\s@<>()[\]\\,;:\s@"]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(em);
   const isValidLineTargetId = (id: string): boolean =>
     /^[CU][0-9a-fA-F]{16,64}$/.test(id);
+  const isValidTelegramChatId = (id: string): boolean =>
+    /^(?:@[a-zA-Z0-9_]{5,32}|-?\d{5,20})$/.test(id);
 
   function getServerBangkokTodayIso(now = new Date()): string {
     return new Intl.DateTimeFormat('en-CA', {
@@ -3793,13 +3897,17 @@ async function startServer(): Promise<void> {
     note?: unknown;
     requesterEmail?: unknown;
     requesterLineId?: unknown;
+    requesterTelegramChatId?: unknown;
     approverEmails?: unknown;
     webhookUrl?: unknown;
     lineWebhookUrl?: unknown;
     lineGroupName?: unknown;
     lineGroupTargetId?: unknown;
+    telegramChatId?: unknown;
+    telegramWebhookUrl?: unknown;
     sendEmail?: unknown;
     sendLine?: unknown;
+    sendTelegram?: unknown;
     customHeaderPrefix?: unknown;
     customFooterNote?: unknown;
     actorDisplayName: string;
@@ -3841,6 +3949,10 @@ async function startServer(): Promise<void> {
       : dateSpan;
     const note = sanitizeNotificationText(params.note, 300);
     const requesterLineId = sanitizeNotificationText(params.requesterLineId, 80);
+    const rawRequesterTelegram = sanitizeNotificationText(params.requesterTelegramChatId, 64);
+    const validRequesterTelegram = isValidTelegramChatId(rawRequesterTelegram)
+      ? rawRequesterTelegram
+      : '';
     const lineGroupName =
       sanitizeNotificationText(params.lineGroupName, 120) || 'LINE กลุ่มประสานงานห้องประชุม ศศค.';
     const subjectPrefix = sanitizeNotificationText(params.customHeaderPrefix, 80) || 'ศศค. รพ.สุรินทร์';
@@ -3848,6 +3960,10 @@ async function startServer(): Promise<void> {
     const requestedGroupTarget = sanitizeNotificationText(params.lineGroupTargetId, 80);
     const validatedGroupTargetId = isValidLineTargetId(requestedGroupTarget)
       ? requestedGroupTarget
+      : '';
+    const requestedTelegramChat = sanitizeNotificationText(params.telegramChatId, 64);
+    const validatedTelegramChatId = isValidTelegramChatId(requestedTelegramChat)
+      ? requestedTelegramChat
       : '';
 
     const rawRequesterEmail = sanitizeNotificationText(params.requesterEmail, 120);
@@ -3865,6 +3981,7 @@ async function startServer(): Promise<void> {
 
     const sendEmail = params.sendEmail !== false;
     const sendLine = params.sendLine !== false;
+    const sendTelegram = params.sendTelegram === true;
 
     let stageHeader = `แจ้งผลการพิจารณาคำขอจองห้อง (${decision})`;
     let stageDetailLabel = `สถานะคำขอจอง: ${decision}`;
@@ -3902,6 +4019,7 @@ async function startServer(): Promise<void> {
       `เหตุผลในการจอง: ${bookingReason}`,
       `ผู้ขอจอง: ${bookedBy} (${attendeesCount} คน)`,
       ...(requesterLineId ? [`LINE ผู้ขอจอง: ${requesterLineId}`] : []),
+      ...(validRequesterTelegram ? [`Telegram ผู้ขอจอง: ${validRequesterTelegram}`] : []),
       `${notificationStage === 'booking_cancelled' ? 'ผู้ยกเลิกรายการ' : 'ผู้ดำเนินการ'}: ${params.actorDisplayName}`,
       ...(note ? [`หมายเหตุ: ${note}`] : []),
       `รหัสอ้างอิง: ${bookingId}`,
@@ -3915,11 +4033,15 @@ async function startServer(): Promise<void> {
     let lineStatus: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped' = sendLine
       ? 'unconfigured'
       : 'skipped';
+    let telegramStatus: 'sent' | 'queued_relay' | 'unconfigured' | 'skipped' = sendTelegram
+      ? 'unconfigured'
+      : 'skipped';
 
     const safeGeneralWebhook = isSafeExternalWebhookUrl(
       params.webhookUrl || process.env.GOOGLE_APPS_SCRIPT_URL
     );
     const safeLineWebhook = isSafeExternalWebhookUrl(params.lineWebhookUrl);
+    const safeTelegramWebhook = isSafeExternalWebhookUrl(params.telegramWebhookUrl);
 
     // 1. Direct Resend Email API if configured in server environment
     const resendKey = process.env.RESEND_API_KEY?.trim();
@@ -4013,10 +4135,82 @@ async function startServer(): Promise<void> {
       }
     }
 
-    // 4. SSRF-checked Google Apps Script / Unified Relay (supports both MailApp + LINE Group)
+    // 3b. Direct Telegram Bot API sendMessage (requester chat and/or admin/group chat)
+    const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN?.trim() || '';
+    const envTelegramChatId = process.env.TELEGRAM_DEFAULT_CHAT_ID?.trim() || '';
+    const telegramTargetSet = new Set<string>();
+    if (validRequesterTelegram) telegramTargetSet.add(validRequesterTelegram);
+    if (validatedTelegramChatId) telegramTargetSet.add(validatedTelegramChatId);
+    else if (envTelegramChatId) telegramTargetSet.add(envTelegramChatId);
+    const telegramTargets = Array.from(telegramTargetSet).slice(0, 4);
+
+    if (sendTelegram && telegramBotToken && telegramTargets.length > 0) {
+      let anyTelegramSent = false;
+      for (const chatId of telegramTargets) {
+        try {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 8000);
+          const tgRes = await fetch(
+            `https://api.telegram.org/bot${telegramBotToken}/sendMessage`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: chatId,
+                text: formattedLineText.slice(0, 3900),
+                disable_web_page_preview: true,
+              }),
+              signal: controller.signal,
+            }
+          );
+          clearTimeout(timeout);
+          if (tgRes.ok) anyTelegramSent = true;
+        } catch {
+          // Fallback to webhook relay below
+        }
+      }
+      if (anyTelegramSent) telegramStatus = 'sent';
+    }
+
+    // 3c. SSRF-checked Telegram dedicated webhook relay
+    if (sendTelegram && telegramStatus !== 'sent' && safeTelegramWebhook) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        const tgHookRes = await fetch(safeTelegramWebhook, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            source: 'surin-mec-portal',
+            channel: 'telegram',
+            eventType: 'room_booking',
+            notificationStage,
+            targetDateIso: targetDateIso || undefined,
+            telegramChatId: telegramTargets[0] || undefined,
+            telegramChatIds: telegramTargets,
+            requesterTelegramChatId: validRequesterTelegram || undefined,
+            decision,
+            title: mailtoSubject,
+            message: formattedLineText,
+            sentAt: new Date().toISOString(),
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (tgHookRes.ok) {
+          telegramStatus = 'queued_relay';
+        }
+      } catch {
+        // Ignore transient webhook failure
+      }
+    }
+
+    // 4. SSRF-checked Google Apps Script / Unified Relay (supports MailApp + LINE Group + Telegram)
     if (
       safeGeneralWebhook &&
-      ((sendEmail && emailStatus !== 'sent') || (sendLine && lineStatus === 'unconfigured'))
+      ((sendEmail && emailStatus !== 'sent') ||
+        (sendLine && lineStatus === 'unconfigured') ||
+        (sendTelegram && telegramStatus === 'unconfigured'))
     ) {
       try {
         const controller = new AbortController();
@@ -4032,6 +4226,9 @@ async function startServer(): Promise<void> {
             targetDateIso: targetDateIso || undefined,
             lineGroupName,
             lineGroupTargetId: validatedGroupTargetId || undefined,
+            telegramChatId: telegramTargets[0] || undefined,
+            telegramChatIds: telegramTargets,
+            requesterTelegramChatId: validRequesterTelegram || undefined,
             bookingId,
             decision,
             title: mailtoSubject,
@@ -4040,6 +4237,7 @@ async function startServer(): Promise<void> {
             requesterLineId: requesterLineId || undefined,
             sendEmail: sendEmail && emailStatus !== 'sent',
             sendLine: sendLine && lineStatus === 'unconfigured',
+            sendTelegram: sendTelegram && telegramStatus === 'unconfigured',
             actor: params.actorDisplayName,
             sentAt: new Date().toISOString(),
           }),
@@ -4052,6 +4250,9 @@ async function startServer(): Promise<void> {
           }
           if (sendLine && lineStatus === 'unconfigured') {
             lineStatus = 'queued_relay';
+          }
+          if (sendTelegram && telegramStatus === 'unconfigured') {
+            telegramStatus = 'queued_relay';
           }
         }
       } catch {
@@ -4104,6 +4305,28 @@ async function startServer(): Promise<void> {
       ].slice(0, 200);
     }
 
+    if (sendTelegram) {
+      notificationDeliveryStore = [
+        {
+          id: `deliv-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+          bookingId,
+          channel: 'telegram' as const,
+          recipient:
+            telegramTargets.length > 0
+              ? telegramTargets.join(', ')
+              : 'ไม่ได้ระบุ Telegram Chat ID',
+          subject: mailtoSubject,
+          message: formattedLineText,
+          status: telegramStatus === 'skipped' ? 'unconfigured' : telegramStatus,
+          timestampIso: nowIso,
+          timestampLabel: nowLabel,
+          actorName: params.actorDisplayName,
+          detail: stageDetailLabel,
+        },
+        ...notificationDeliveryStore,
+      ].slice(0, 200);
+    }
+
     appendServerAuditLog({
       actorName: params.actorDisplayName,
       actorUsername: params.actorUsername,
@@ -4111,7 +4334,7 @@ async function startServer(): Promise<void> {
       category: 'admin_crud',
       action: `แจ้งเตือนจองห้อง (${notificationStage === 'day_before' ? 'ก่อนวันจอง 1 วัน' : notificationStage === 'booking_day' ? 'ในวันที่จอง' : notificationStage === 'request_day' ? 'วันที่ขอจอง' : notificationStage === 'booking_cancelled' ? 'ยกเลิกการจองห้อง' : decision})`,
       targetLabel: bookingId,
-      detail: `Email: ${emailStatus}${recipientEmails.length > 0 ? ` (${recipientEmails.length} ผู้รับ)` : ''} · LINE กลุ่ม: ${lineStatus}`,
+      detail: `Email: ${emailStatus}${recipientEmails.length > 0 ? ` (${recipientEmails.length} ผู้รับ)` : ''} · LINE กลุ่ม: ${lineStatus}${sendTelegram ? ` · Telegram: ${telegramStatus}` : ''}`,
     });
     if (!params.skipSave) {
       savePersistedDb();
@@ -4133,13 +4356,24 @@ async function startServer(): Promise<void> {
           : lineStatus === 'skipped'
             ? 'งดส่ง LINE กลุ่ม'
             : 'เตรียมข้อความ LINE กลุ่มสำรอง';
+    const telegramDesc =
+      telegramStatus === 'sent'
+        ? 'ส่ง Telegram แล้ว'
+        : telegramStatus === 'queued_relay'
+          ? 'ส่งต่อ Telegram Relay แล้ว'
+          : telegramStatus === 'skipped'
+            ? 'งดส่ง Telegram'
+            : 'เตรียมข้อความ Telegram สำรอง';
 
     return {
       ok: true,
       notificationStage,
       emailStatus,
       lineStatus,
-      summaryLabel: `${emailDesc} · ${lineDesc}`,
+      telegramStatus,
+      summaryLabel: sendTelegram
+        ? `${emailDesc} · ${lineDesc} · ${telegramDesc}`
+        : `${emailDesc} · ${lineDesc}`,
       formattedLineText,
       mailtoSubject,
       mailtoBody: formattedLineText,
@@ -4156,8 +4390,11 @@ async function startServer(): Promise<void> {
     lineWebhookUrl?: unknown;
     lineGroupName?: unknown;
     lineGroupTargetId?: unknown;
+    telegramChatId?: unknown;
+    telegramWebhookUrl?: unknown;
     sendEmail?: boolean;
     sendLine?: boolean;
+    sendTelegram?: boolean;
     actorDisplayName: string;
     actorUsername: string;
     actorRole: UserRole;
@@ -4188,6 +4425,10 @@ async function startServer(): Promise<void> {
       options.sendLine !== undefined
         ? options.sendLine
         : savedSettings.lineNotifyEnabled !== false;
+    const sendTelegram =
+      options.sendTelegram !== undefined
+        ? options.sendTelegram
+        : savedSettings.telegramNotifyEnabled === true;
 
     const effectiveApproverEmails =
       options.approverEmails !== undefined ? options.approverEmails : savedSettings.approverEmails;
@@ -4205,6 +4446,14 @@ async function startServer(): Promise<void> {
       options.lineGroupTargetId !== undefined
         ? options.lineGroupTargetId
         : savedSettings.lineGroupTargetId;
+    const effectiveTelegramChatId =
+      options.telegramChatId !== undefined
+        ? options.telegramChatId
+        : savedSettings.telegramChatId;
+    const effectiveTelegramWebhookUrl =
+      options.telegramWebhookUrl !== undefined
+        ? options.telegramWebhookUrl
+        : savedSettings.telegramWebhookUrl;
 
     const storedBookings = Array.isArray(portalStateStore.roomBookings)
       ? (portalStateStore.roomBookings as Array<Record<string, unknown>>)
@@ -4299,13 +4548,17 @@ async function startServer(): Promise<void> {
           targetDateIso: due.targetDateIso,
           requesterEmail: booking.requesterEmail,
           requesterLineId: booking.requesterLineId,
+          requesterTelegramChatId: booking.requesterTelegramChatId,
           approverEmails: effectiveApproverEmails,
           webhookUrl: effectiveWebhookUrl,
           lineWebhookUrl: effectiveLineWebhookUrl,
           lineGroupName: effectiveLineGroupName,
           lineGroupTargetId: effectiveLineGroupTargetId,
+          telegramChatId: effectiveTelegramChatId,
+          telegramWebhookUrl: effectiveTelegramWebhookUrl,
           sendEmail,
           sendLine,
+          sendTelegram,
           actorDisplayName: options.actorDisplayName,
           actorUsername: options.actorUsername,
           actorRole: options.actorRole,
@@ -4394,13 +4647,17 @@ async function startServer(): Promise<void> {
       note: body.note,
       requesterEmail: body.requesterEmail,
       requesterLineId: body.requesterLineId,
+      requesterTelegramChatId: body.requesterTelegramChatId,
       approverEmails: body.approverEmails,
       webhookUrl: body.webhookUrl,
       lineWebhookUrl: body.lineWebhookUrl,
       lineGroupName: body.lineGroupName,
       lineGroupTargetId: body.lineGroupTargetId,
+      telegramChatId: body.telegramChatId,
+      telegramWebhookUrl: body.telegramWebhookUrl,
       sendEmail: body.sendEmail,
       sendLine: body.sendLine,
+      sendTelegram: body.sendTelegram,
       customHeaderPrefix: body.customHeaderPrefix,
       customFooterNote: body.customFooterNote,
       actorDisplayName: actor.displayName,
@@ -4421,6 +4678,8 @@ async function startServer(): Promise<void> {
       hasNotificationFromEmail: Boolean(process.env.NOTIFICATION_FROM_EMAIL?.trim()),
       hasLineChannelAccessToken: Boolean(process.env.LINE_CHANNEL_ACCESS_TOKEN?.trim()),
       hasLineDefaultTargetId: Boolean(process.env.LINE_DEFAULT_TARGET_ID?.trim()),
+      hasTelegramBotToken: Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim()),
+      hasTelegramDefaultChatId: Boolean(process.env.TELEGRAM_DEFAULT_CHAT_ID?.trim()),
       hasDefaultAppsScriptUrl: Boolean(process.env.GOOGLE_APPS_SCRIPT_URL?.trim()),
     });
   });
@@ -4463,8 +4722,11 @@ async function startServer(): Promise<void> {
       lineWebhookUrl: body.lineWebhookUrl,
       lineGroupName: body.lineGroupName,
       lineGroupTargetId: body.lineGroupTargetId,
+      telegramChatId: body.telegramChatId,
+      telegramWebhookUrl: body.telegramWebhookUrl,
       sendEmail: body.sendEmail,
       sendLine: body.sendLine,
+      sendTelegram: body.sendTelegram,
       customHeaderPrefix: body.customHeaderPrefix,
       customFooterNote: body.customFooterNote,
       actorDisplayName: actor.displayName,
@@ -4496,8 +4758,11 @@ async function startServer(): Promise<void> {
       lineWebhookUrl: body.lineWebhookUrl,
       lineGroupName: body.lineGroupName,
       lineGroupTargetId: body.lineGroupTargetId,
+      telegramChatId: body.telegramChatId,
+      telegramWebhookUrl: body.telegramWebhookUrl,
       sendEmail: typeof body.sendEmail === 'boolean' ? body.sendEmail : undefined,
       sendLine: typeof body.sendLine === 'boolean' ? body.sendLine : undefined,
+      sendTelegram: typeof body.sendTelegram === 'boolean' ? body.sendTelegram : undefined,
       actorDisplayName: actor.displayName,
       actorUsername: actor.username,
       actorRole: actor.role,
